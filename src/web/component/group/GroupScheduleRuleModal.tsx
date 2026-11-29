@@ -26,6 +26,19 @@ const WEEKDAY_OPTIONS = [
 	{value: 7, label: "Вс"}
 ] as const;
 
+export type ScheduleRuleCalendarGroupField =
+	| {
+			mode: "create";
+			value: string;
+			options: {id: number; name: string}[];
+			error?: string;
+			onChange: (groupId: string) => void;
+	  }
+	| {
+			mode: "edit";
+			groupName: string;
+	  };
+
 export type GroupScheduleRuleModalProps = {
 	open: boolean;
 	mode: "create" | "edit";
@@ -33,6 +46,7 @@ export type GroupScheduleRuleModalProps = {
 	submitting: boolean;
 	bannerError?: string | null;
 	serverFieldErrors?: ScheduleRuleFieldErrors;
+	calendarGroupField?: ScheduleRuleCalendarGroupField;
 	onClose: () => void;
 	onSubmit: (body: PostGroupScheduleRuleV1Request) => void;
 	onClearServerErrors?: () => void;
@@ -48,6 +62,7 @@ const GroupScheduleRuleModal: FC<GroupScheduleRuleModalProps> = ({
 	submitting,
 	bannerError,
 	serverFieldErrors,
+	calendarGroupField,
 	onClose,
 	onSubmit,
 	onClearServerErrors
@@ -191,6 +206,44 @@ const GroupScheduleRuleModal: FC<GroupScheduleRuleModalProps> = ({
 						</p>
 					) : null}
 					<div className="academy-modal__sections">
+						{calendarGroupField?.mode === "create" ? (
+							<label className="academy-field academy-field--full schedule-rule-modal__group">
+								<span className="academy-field__label academy-field__label--required">Группа</span>
+								<select
+									className="academy-field__control"
+									name="group_id"
+									required
+									value={calendarGroupField.value}
+									disabled={submitting}
+									aria-invalid={Boolean(calendarGroupField.error)}
+									onChange={event => calendarGroupField.onChange(event.target.value)}
+								>
+									<option value="">Выберите группу</option>
+									{calendarGroupField.options.map(option => (
+										<option key={option.id} value={option.id}>
+											{option.name}
+										</option>
+									))}
+								</select>
+								{calendarGroupField.error ? (
+									<p className="academy-field__error" role="alert">
+										{calendarGroupField.error}
+									</p>
+								) : null}
+							</label>
+						) : null}
+						{calendarGroupField?.mode === "edit" ? (
+							<label className="academy-field academy-field--full schedule-rule-modal__group">
+								<span className="academy-field__label">Группа</span>
+								<input
+									className="academy-field__control"
+									type="text"
+									value={calendarGroupField.groupName}
+									readOnly
+									aria-readonly="true"
+								/>
+							</label>
+						) : null}
 						<fieldset className="academy-modal__section academy-modal__section--grouped">
 							<legend className="academy-modal__section-title">Тип повтора</legend>
 							<div className="groups-detail__recurrence-tabs" role="group" aria-label="Тип повтора">

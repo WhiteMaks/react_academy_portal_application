@@ -19,6 +19,9 @@ import BranchDetailPage from "./page/BranchDetailPage";
 import HallDetailPage from "./page/HallDetailPage";
 import GroupsPage from "./page/GroupsPage";
 import GroupDetailPage from "./page/GroupDetailPage";
+import SchedulePage from "./page/SchedulePage";
+import AttendancePage from "./page/attendance/AttendancePage";
+import AttendanceGroupPage from "./page/attendance/AttendanceGroupPage";
 
 const HallDetailUrlCleanup: FC = () => {
 	const {branchId, hallId} = useParams<{branchId: string; hallId: string}>();
@@ -135,7 +138,7 @@ const Application: FC = () => {
 			<Route path="/" element={isAdmin ? <HomePage/> : <Navigate to="/login" replace/>}>
 				<Route index element={<SectionPlaceholder section="home"/>}/>
 				<Route path="calendar" element={<Navigate to="/schedule" replace/>}/>
-				<Route path="schedule/*" element={<SectionPlaceholder section="schedule"/>}/>
+				<Route path="schedule/*" element={<SchedulePage/>}/>
 				<Route path="payments/*" element={<SectionPlaceholder section="payments"/>}/>
 				<Route path="groups" element={<GroupsPage/>}/>
 				<Route path="groups/:groupId" element={<GroupDetailPage/>}/>
@@ -148,7 +151,8 @@ const Application: FC = () => {
 					path="gyms/:branchId/halls/:hallId/*"
 					element={<HallDetailUrlCleanup/>}
 				/>
-				<Route path="attendance/*" element={<SectionPlaceholder section="attendance"/>}/>
+				<Route path="attendance" element={<AttendancePage/>}/>
+				<Route path="attendance/groups/:groupId" element={<AttendanceGroupPage/>}/>
 				<Route path="athletes" element={<AthletesPage/>}/>
 				<Route path="athletes/:id" element={<AthleteDetailPage/>}/>
 				<Route path="*" element={<SectionPlaceholder section="notFound"/>}/>

@@ -1,0 +1,1 @@
+export type AttendanceSessionPhase = "completed" | "in_progress" | "upcoming";

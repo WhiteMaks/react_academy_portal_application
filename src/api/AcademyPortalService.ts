@@ -31,6 +31,11 @@ import GetGroupScheduleRulesV1Response from "./models/group/GetGroupScheduleRule
 import PostGroupScheduleRuleV1Request from "./models/group/PostGroupScheduleRuleV1Request";
 import PutGroupScheduleRuleV1Request from "./models/group/PutGroupScheduleRuleV1Request";
 import GroupScheduleRuleV1Response from "./models/group/GroupScheduleRuleV1Response";
+import GetScheduleEventsV1Response from "./models/schedule/GetScheduleEventsV1Response";
+import ScheduleEventV1Response from "./models/schedule/ScheduleEventV1Response";
+import AttendanceSessionSummaryV1Response from "./models/attendance/AttendanceSessionSummaryV1Response";
+import GetGroupAttendanceV1Response from "./models/attendance/GetGroupAttendanceV1Response";
+import PutGroupAttendanceV1Request from "./models/attendance/PutGroupAttendanceV1Request";
 
 class AcademyPortalService {
 	private static instance: AcademyPortalService | null = null;
@@ -74,6 +79,12 @@ class AcademyPortalService {
 	private readonly GROUP_V1: string = this.GROUP + this.V1;
 	private readonly GROUPS: string = this.API + "/groups";
 	private readonly GROUPS_V1: string = this.GROUPS + this.V1;
+
+	private readonly SCHEDULE: string = this.API + "/schedule";
+	private readonly SCHEDULE_V1: string = this.SCHEDULE + this.V1;
+
+	private readonly ATTENDANCE: string = this.API + "/attendance";
+	private readonly ATTENDANCE_V1: string = this.ATTENDANCE + this.V1;
 
 	private constructor(host: string) {
 		this.host = host;
@@ -806,6 +817,124 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getAttendanceSessionsSummaryV1(
+		occurrenceDate: string
+	): Promise<AttendanceSessionSummaryV1Response[]> {
+		const search = new URLSearchParams();
+		search.set("occurrence_date", occurrenceDate);
+		const url = `${this.host}${this.ATTENDANCE_V1}/sessions-summary?${search.toString()}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isAttendanceSessionsSummaryList(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async getGroupAttendanceV1(groupId: string, sessionId: number): Promise<GetGroupAttendanceV1Response> {
+		const search = new URLSearchParams();
+		search.set("session_id", String(sessionId));
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/attendance/v1?${search.toString()}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupAttendanceResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async putGroupAttendanceV1(
+		groupId: string,
+		request: PutGroupAttendanceV1Request
+	): Promise<GetGroupAttendanceV1Response> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/attendance/v1`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "PUT",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupAttendanceResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async getScheduleEventsV1(params: {
+		from: string;
+		to: string;
+		branch_id?: number;
+		hall_id?: number;
+		coach_id?: number;
+		activity_status?: "active" | "inactive";
+	}): Promise<GetScheduleEventsV1Response> {
+		const search = new URLSearchParams();
+		search.set("from", params.from);
+		search.set("to", params.to);
+		if (params.branch_id !== undefined) search.set("branch_id", String(params.branch_id));
+		if (params.hall_id !== undefined) search.set("hall_id", String(params.hall_id));
+		if (params.coach_id !== undefined) search.set("coach_id", String(params.coach_id));
+		if (params.activity_status !== undefined) search.set("activity_status", params.activity_status);
+		const url = `${this.host}${this.SCHEDULE_V1}/events?${search.toString()}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isScheduleEventsResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
 	public async deleteGroupScheduleRuleV1(groupId: string, ruleId: string): Promise<void> {
 		const url =
 			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/schedule-rules/v1/` +
@@ -1049,6 +1178,7 @@ class AcademyPortalService {
 			typeof value.last_name === "string" &&
 			typeof value.first_name === "string" &&
 			typeof value.phone === "string" &&
+			typeof value.birth_date === "string" &&
 			typeof value.activity_status === "string";
 	}
 
@@ -1071,6 +1201,87 @@ class AcademyPortalService {
 		return this.isRecord(value) &&
 			Array.isArray(value.rules) &&
 			value.rules.every(item => this.isGroupScheduleRuleResponse(item));
+	}
+
+	private isScheduleEventCoachEmbed(value: unknown): boolean {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.last_name === "string" &&
+			typeof value.first_name === "string";
+	}
+
+	private isScheduleEventHallEmbed(value: unknown): boolean {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.name === "string" &&
+			typeof value.branch_id === "number" &&
+			typeof value.branch_name === "string";
+	}
+
+	private isScheduleEventResponse(value: unknown): value is ScheduleEventV1Response {
+		return this.isRecord(value) &&
+			typeof value.occurrence_date === "string" &&
+			typeof value.start_time === "string" &&
+			typeof value.end_time === "string" &&
+			typeof value.group_id === "number" &&
+			typeof value.group_name === "string" &&
+			typeof value.rule_id === "number" &&
+			typeof value.recurrence === "string" &&
+			this.isScheduleEventCoachEmbed(value.coach) &&
+			this.isScheduleEventHallEmbed(value.hall);
+	}
+
+	private isScheduleEventsResponse(value: unknown): value is GetScheduleEventsV1Response {
+		return this.isRecord(value) &&
+			Array.isArray(value.events) &&
+			typeof value.from === "string" &&
+			typeof value.to === "string" &&
+			typeof value.total === "number" &&
+			value.events.every(item => this.isScheduleEventResponse(item));
+	}
+
+	private isAttendanceSessionPhase(value: unknown): boolean {
+		return value === "completed" || value === "in_progress" || value === "upcoming";
+	}
+
+	private isAttendanceSessionSummaryRow(value: unknown): value is AttendanceSessionSummaryV1Response {
+		return this.isRecord(value) &&
+			typeof value.session_id === "number" &&
+			typeof value.group_id === "number" &&
+			typeof value.title === "string" &&
+			typeof value.hall_name === "string" &&
+			typeof value.rule_id === "number" &&
+			typeof value.occurrence_date === "string" &&
+			typeof value.start_time === "string" &&
+			typeof value.end_time === "string" &&
+			typeof value.present === "number" &&
+			typeof value.absent === "number" &&
+			typeof value.sick === "number" &&
+			typeof value.unmarked === "number" &&
+			this.isAttendanceSessionPhase(value.session_phase);
+	}
+
+	private isAttendanceSessionsSummaryList(value: unknown): value is AttendanceSessionSummaryV1Response[] {
+		return Array.isArray(value) && value.every(item => this.isAttendanceSessionSummaryRow(item));
+	}
+
+	private isAttendanceMarkResponse(value: unknown): boolean {
+		return this.isRecord(value) &&
+			typeof value.athlete_id === "number" &&
+			typeof value.status === "string" &&
+			typeof value.updated_at === "string";
+	}
+
+	private isGroupAttendanceResponse(value: unknown): value is GetGroupAttendanceV1Response {
+		return this.isRecord(value) &&
+			typeof value.group_id === "number" &&
+			typeof value.session_id === "number" &&
+			typeof value.rule_id === "number" &&
+			typeof value.occurrence_date === "string" &&
+			typeof value.start_time === "string" &&
+			typeof value.end_time === "string" &&
+			Array.isArray(value.marks) &&
+			value.marks.every(item => this.isAttendanceMarkResponse(item));
 	}
 }
 

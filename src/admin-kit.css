@@ -2495,3 +2495,1123 @@
     min-width: 0;
   }
 }
+/* --- pages/schedule.css --- */
+/* Расписание клуба: фильтры, режимы день/неделя/месяц/год, карточки событий.
+ * Breakpoints: app-shell ~1050px / ~700px; год — мини-сетка → agenda при ≤1050px (EPIC B4). */
+
+.schedule-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Перекрываем .data-table-toolbar { display:flex } — иначе селекты сжимаются и «слипаются» */
+.schedule-toolbar__filters.data-table-toolbar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+  align-items: end;
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.schedule-toolbar__filters .academy-field {
+  min-width: 0;
+}
+
+.schedule-toolbar__filters .academy-field__control--toolbar {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.schedule-toolbar__inactive {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 0;
+  padding: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+.schedule-toolbar__inactive input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--gold-deep);
+}
+
+.schedule-toolbar__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.schedule-view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--input-subtle-bg);
+}
+
+.schedule-view-tab {
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.schedule-view-tab:hover {
+  color: var(--ink);
+}
+
+.schedule-view-tab--active,
+.schedule-view-tab[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.schedule-toolbar__period {
+  flex: 1 1 auto;
+  min-width: 12rem;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.schedule-toolbar__period-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.schedule-panel {
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.schedule-panel[hidden] {
+  display: none !important;
+}
+
+/* Карточка события (focusable — React: button или a) */
+
+.schedule-event {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-md);
+  background: var(--input-subtle-bg);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.schedule-event:hover {
+  border-color: var(--gold);
+  background: var(--card);
+}
+
+.schedule-event:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.schedule-event + .schedule-event {
+  margin-top: 6px;
+}
+
+.schedule-event__title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.schedule-event__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--gold-deep);
+}
+
+.schedule-event__hall {
+  font-weight: 600;
+}
+
+.schedule-event__meta {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.schedule-event__coach {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.schedule-event--overlap {
+  border-left-color: var(--red);
+}
+
+.schedule-event--inactive {
+  opacity: 0.72;
+  border-left-color: var(--muted);
+}
+
+.schedule-event--selected {
+  border-color: var(--gold-deep);
+  border-left-width: 4px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent),
+    0 2px 8px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.schedule-event--selected:hover {
+  border-color: var(--gold-deep);
+  background: var(--card);
+}
+
+.schedule-event--selected.schedule-event--overlap {
+  border-left-color: var(--red);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--red) 40%, transparent),
+    0 2px 8px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.schedule-event--selected .schedule-event__title::after {
+  content: " · выбрано";
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold-deep);
+}
+
+/* Неделя */
+
+.schedule-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.schedule-week__col {
+  min-width: 0;
+}
+
+.schedule-week__head {
+  margin: 0 0 8px;
+  padding: 8px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--muted);
+  background: var(--input-subtle-bg);
+  border-radius: var(--radius-md);
+}
+
+.schedule-week__head b {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.schedule-week__head--today {
+  color: var(--gold-deep);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.schedule-week__col--selected .schedule-week__head {
+  color: var(--gold-deep);
+  box-shadow: inset 0 0 0 2px var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, var(--card));
+}
+
+.schedule-week__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* День (agenda) */
+
+.schedule-day {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 0 12px;
+}
+
+.schedule-day__slot {
+  display: contents;
+}
+
+.schedule-day__slot--selected .schedule-day__time {
+  color: var(--gold-deep);
+  font-weight: 800;
+}
+
+.schedule-day__slot--selected .schedule-day__body {
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+}
+
+.schedule-day__time {
+  padding: 10px 0;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-align: right;
+  border-top: 1px solid var(--table-row-border);
+}
+
+.schedule-day__body {
+  padding: 8px 0;
+  border-top: 1px solid var(--table-row-border);
+}
+
+.schedule-day__body--stack .schedule-event + .schedule-event {
+  margin-top: 8px;
+}
+
+/* Месяц */
+
+.schedule-month-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 16px;
+  align-items: start;
+}
+
+.schedule-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.schedule-month__weekday {
+  margin: 0;
+  padding: 6px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.schedule-month__cell {
+  min-height: 72px;
+  padding: 6px 6px 8px;
+  border: 1px solid var(--table-row-border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+
+.schedule-month__cell--muted {
+  background: var(--input-subtle-bg);
+  opacity: 0.65;
+}
+
+.schedule-month__cell--today {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+.schedule-month__cell--selected {
+  border-color: var(--gold);
+  background: var(--input-subtle-bg);
+}
+
+.schedule-month__cell--event-picked {
+  box-shadow:
+    inset 0 0 0 2px var(--gold-deep),
+    0 0 0 2px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+
+.schedule-month__daynum {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-month__dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.schedule-month__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.schedule-month__dot--extra {
+  background: var(--muted);
+}
+
+.schedule-month__more {
+  margin: 4px 0 0;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.schedule-month-detail {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--input-subtle-bg);
+}
+
+.schedule-month-detail h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.schedule-month-detail p {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Год */
+
+.schedule-year__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.schedule-year__mini {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--input-subtle-bg);
+  cursor: pointer;
+}
+
+.schedule-year__mini:hover {
+  border-color: var(--gold);
+}
+
+.schedule-year__mini h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.schedule-year__mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.schedule-year__mini-day {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--card);
+}
+
+.schedule-year__mini-day--busy {
+  background: var(--gold);
+  opacity: 0.35;
+}
+
+.schedule-year__mini-day--busy-strong {
+  background: var(--gold-deep);
+  opacity: 0.55;
+}
+
+.schedule-year__agenda {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.schedule-year__agenda-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  font-size: 14px;
+}
+
+.schedule-year__agenda-item span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Empty / loading / error */
+
+.schedule-empty {
+  padding: 32px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  background: var(--input-subtle-bg);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+}
+
+.schedule-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.schedule-skeleton__bar {
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-shade-from) 0%,
+    var(--skeleton-shade-mid) 50%,
+    var(--skeleton-shade-from) 100%
+  );
+  background-size: 200% 100%;
+  animation: schedule-shimmer 1.2s ease infinite;
+}
+
+.schedule-skeleton__bar--tall {
+  height: 280px;
+}
+
+@keyframes schedule-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.schedule-error-banner {
+  margin-bottom: 14px;
+}
+
+.schedule-event-popover {
+  margin-top: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.schedule-event-popover__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Модалка правила с календаря: выбор группы */
+
+.schedule-rule-modal__group {
+  margin-bottom: 4px;
+}
+
+/* EPIC B4: ≤1050px — годовой обзор как agenda-список вместо 12 мини-месяцев */
+@media (max-width: 1050px) {
+  .schedule-year__grid {
+    display: none;
+  }
+
+  .schedule-year__agenda {
+    display: flex;
+  }
+}
+
+@media (max-width: 900px) {
+  .schedule-month-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .schedule-year__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .schedule-toolbar__filters.data-table-toolbar {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .schedule-toolbar__inactive {
+    margin-left: 0;
+  }
+
+  .schedule-toolbar__nav {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .schedule-view-tabs {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .schedule-view-tab {
+    flex: 1 1 25%;
+    padding-inline: 6px;
+  }
+
+  .schedule-week {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-day {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+}
+/* --- pages/attendance.css --- */
+/* Посещаемость v2 (sessions): сводка по занятиям + деталка session; toolbar даты, phase-бейджи, toggles.
+ * Breakpoints: ~1050px / ~768px / ~700px — согласовано с groups.css и app-shell. */
+
+.attendance-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.attendance-toolbar--list.data-table-toolbar {
+  --attendance-control-height: 42px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.attendance-toolbar .academy-field--date {
+  flex: 0 0 auto;
+  width: min(100%, 168px);
+  min-width: 0;
+}
+
+.attendance-toolbar .academy-field__control--toolbar {
+  flex: none;
+  min-width: 0;
+}
+
+.attendance-date-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--attendance-control-height);
+  min-height: var(--attendance-control-height);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--input-subtle-bg);
+  padding: 0 11px;
+  box-sizing: border-box;
+}
+
+.attendance-date-picker__text {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink);
+  pointer-events: none;
+  user-select: none;
+}
+
+.attendance-date-picker__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  cursor: pointer;
+  color-scheme: light;
+}
+
+.attendance-date-picker__input:focus-visible {
+  opacity: 1;
+  box-shadow: var(--focus-ring);
+}
+
+.attendance-date-picker:has(.attendance-date-picker__input:disabled) {
+  opacity: 0.65;
+}
+
+.attendance-toolbar__date-nav {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 6px;
+  height: var(--attendance-control-height);
+}
+
+.attendance-toolbar__date-nav .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--attendance-control-height);
+  height: var(--attendance-control-height);
+  padding-block: 0;
+  padding-inline: 12px;
+  line-height: 1;
+}
+
+.attendance-detail__session-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.attendance-detail__session-line time {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.attendance-phase {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.attendance-phase--completed {
+  background: var(--status-inactive-bg);
+  color: var(--status-inactive-text);
+}
+
+.attendance-phase--in-progress {
+  background: var(--alert-success-bg);
+  color: var(--alert-success-text);
+  box-shadow: inset 0 0 0 1px var(--alert-success-border);
+}
+
+.attendance-phase--upcoming {
+  background: var(--alert-info-bg);
+  color: var(--alert-info-text);
+  box-shadow: inset 0 0 0 1px var(--alert-info-border);
+}
+
+.attendance-sessions-table__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.attendance-sessions-table__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.attendance-sessions-table__time time {
+  color: var(--ink);
+}
+
+.attendance-sessions-table__phase {
+  white-space: nowrap;
+}
+
+.attendance-sessions-table__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.attendance-count--present {
+  color: var(--alert-success-text);
+}
+
+.attendance-count--absent {
+  color: var(--red);
+}
+
+.attendance-count--sick {
+  color: var(--alert-notice-text);
+}
+
+.attendance-count--unmarked {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+@media (min-width: 701px) {
+  .attendance-sessions-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .attendance-sessions-table th:nth-child(1),
+  .attendance-sessions-table td:nth-child(1) {
+    width: 22%;
+  }
+
+  .attendance-sessions-table th:nth-child(2),
+  .attendance-sessions-table td:nth-child(2) {
+    width: 12%;
+  }
+
+  .attendance-sessions-table th:nth-child(3),
+  .attendance-sessions-table td:nth-child(3) {
+    width: 11%;
+  }
+
+  .attendance-sessions-table th:nth-child(n + 4),
+  .attendance-sessions-table td:nth-child(n + 4) {
+    width: 11.25%;
+    text-align: right;
+  }
+
+  .attendance-sessions-table th:nth-child(3),
+  .attendance-sessions-table td:nth-child(3) {
+    text-align: left;
+  }
+}
+
+@media (max-width: 768px) {
+  .attendance-toolbar .academy-field--date {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .attendance-toolbar__date-nav {
+    width: 100%;
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .attendance-sessions-table__count {
+    text-align: left;
+  }
+
+  .attendance-sessions-table__phase {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .attendance-detail-head .page-head__actions {
+    width: 100%;
+  }
+
+  .attendance-detail-head .page-head__actions .btn--primary {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .attendance-panel__foot--sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-left: -16px;
+    margin-right: -16px;
+    margin-bottom: -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(6px);
+    border-top: 1px solid var(--table-row-border);
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06);
+  }
+}
+
+.attendance-panel {
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.attendance-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--table-row-border);
+}
+
+.attendance-panel__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.attendance-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.attendance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--table-row-border);
+}
+
+.attendance-row:last-child {
+  border-bottom: 0;
+}
+
+.attendance-row__person {
+  min-width: 0;
+}
+
+.attendance-row__name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.attendance-row__name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+
+.attendance-row__meta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.attendance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+.attendance-toggle {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.attendance-toggle:hover {
+  border-color: var(--gold);
+}
+
+.attendance-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.attendance-toggle.is-selected.attendance-toggle--present {
+  background: var(--alert-success-bg);
+  border-color: var(--alert-success-border);
+  color: var(--alert-success-text);
+}
+
+.attendance-toggle.is-selected.attendance-toggle--absent {
+  background: var(--alert-error-bg);
+  border-color: var(--alert-error-border);
+  color: var(--red);
+}
+
+.attendance-toggle.is-selected.attendance-toggle--sick {
+  background: var(--alert-notice-bg);
+  border-color: var(--alert-notice-border);
+  color: var(--alert-notice-text);
+}
+
+.attendance-panel__foot {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--table-row-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.attendance-panel__disclaimer {
+  margin: 0;
+  flex: 1 1 220px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 52rem;
+}
+
+.attendance-panel__save {
+  flex-shrink: 0;
+}
+
+.attendance-empty {
+  padding: 32px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  background: var(--input-subtle-bg);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+}
+
+.attendance-empty__icon {
+  display: block;
+  margin: 0 auto 10px;
+  font-size: 28px;
+  line-height: 1;
+  opacity: 0.45;
+}
+
+.attendance-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.attendance-skeleton--table {
+  padding: 4px 0;
+}
+
+.attendance-skeleton__row {
+  height: 52px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-shade-from) 0%,
+    var(--skeleton-shade-mid) 50%,
+    var(--skeleton-shade-from) 100%
+  );
+  background-size: 200% 100%;
+  animation: attendance-shimmer 1.2s ease infinite;
+}
+
+@keyframes attendance-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .attendance-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .attendance {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .attendance-toggle {
+    flex: 1 1 calc(33.333% - 4px);
+    min-height: 44px;
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+
+  .attendance-panel__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .attendance-panel__save .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .attendance-toggle {
+    flex-basis: 100%;
+  }
+}
