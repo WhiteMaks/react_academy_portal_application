@@ -2,7 +2,7 @@ import React, {ChangeEvent, FC, TextareaHTMLAttributes} from "react";
 import style from "./TextAreaField.module.css";
 
 type NativeTextAreaProps = Pick<TextareaHTMLAttributes<HTMLTextAreaElement>,
-	"disabled" | "maxLength" | "name" | "placeholder" | "readOnly" | "required" | "rows"
+	"autoComplete" | "disabled" | "maxLength" | "name" | "placeholder" | "readOnly" | "required" | "rows"
 >;
 
 export interface TextAreaFieldProps extends NativeTextAreaProps {
@@ -30,8 +30,10 @@ const TextAreaField: FC<TextAreaFieldProps> = ({
 	showRequiredIndicator = false,
 	useDesignKit = false,
 	fullWidth = false,
+	autoComplete,
 	...textareaProps
 }) => {
+	const resolvedAutoComplete = autoComplete ?? (useDesignKit ? "off" : undefined);
 	const errorId = error ? `${id}-error` : undefined;
 	const ariaDescribedBy = [errorId, describedBy].filter(Boolean).join(" ") || undefined;
 
@@ -54,6 +56,7 @@ const TextAreaField: FC<TextAreaFieldProps> = ({
 					{...textareaProps}
 					className="academy-field__control"
 					id={id}
+					autoComplete={resolvedAutoComplete}
 					value={value}
 					onChange={onChange}
 					required={required}

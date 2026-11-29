@@ -21,6 +21,16 @@ import GetBranchHallsV1Response from "./models/hall/GetBranchHallsV1Response";
 import HallV1Response from "./models/hall/HallV1Response";
 import PostHallV1Request from "./models/hall/PostHallV1Request";
 import PutHallV1Request from "./models/hall/PutHallV1Request";
+import GetGroupsV1Response from "./models/group/GetGroupsV1Response";
+import GroupV1Response from "./models/group/GroupV1Response";
+import PostGroupV1Request from "./models/group/PostGroupV1Request";
+import PutGroupV1Request from "./models/group/PutGroupV1Request";
+import GetGroupMembersV1Response from "./models/group/GetGroupMembersV1Response";
+import PostGroupMemberV1Request from "./models/group/PostGroupMemberV1Request";
+import GetGroupScheduleRulesV1Response from "./models/group/GetGroupScheduleRulesV1Response";
+import PostGroupScheduleRuleV1Request from "./models/group/PostGroupScheduleRuleV1Request";
+import PutGroupScheduleRuleV1Request from "./models/group/PutGroupScheduleRuleV1Request";
+import GroupScheduleRuleV1Response from "./models/group/GroupScheduleRuleV1Response";
 
 class AcademyPortalService {
 	private static instance: AcademyPortalService | null = null;
@@ -59,6 +69,11 @@ class AcademyPortalService {
 	private readonly HALL_V1: string = this.HALL + this.V1;
 	private readonly HALLS: string = this.API + "/halls";
 	private readonly HALLS_V1: string = this.HALLS + this.V1;
+
+	private readonly GROUP: string = this.API + "/group";
+	private readonly GROUP_V1: string = this.GROUP + this.V1;
+	private readonly GROUPS: string = this.API + "/groups";
+	private readonly GROUPS_V1: string = this.GROUPS + this.V1;
 
 	private constructor(host: string) {
 		this.host = host;
@@ -529,6 +544,284 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getGroupsV1(params: {
+		q?: string;
+		coach_id?: number;
+		hall_id?: number;
+		activity_status?: string;
+		limit?: number;
+		offset?: number;
+	}): Promise<GetGroupsV1Response> {
+		const search = new URLSearchParams();
+		if (params.q?.trim()) search.set("q", params.q.trim());
+		if (params.coach_id !== undefined) search.set("coach_id", String(params.coach_id));
+		if (params.hall_id !== undefined) search.set("hall_id", String(params.hall_id));
+		if (params.activity_status?.trim()) search.set("activity_status", params.activity_status.trim());
+		if (params.limit !== undefined) search.set("limit", String(params.limit));
+		if (params.offset !== undefined) search.set("offset", String(params.offset));
+		const query = search.toString();
+		const url = this.host + this.GROUPS_V1 + (query ? `?${query}` : "");
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupsListResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async getGroupV1(id: string): Promise<GroupV1Response> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(id)}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async postGroupV1(request: PostGroupV1Request): Promise<GroupV1Response> {
+		const url = this.host + this.GROUP_V1;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 409) throw new ApiError("conflict", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		if (response.status !== 201) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async putGroupV1(id: string, request: PutGroupV1Request): Promise<GroupV1Response> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(id)}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "PUT",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 409) throw new ApiError("conflict", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async getGroupMembersV1(groupId: string): Promise<GetGroupMembersV1Response> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/members/v1`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupMembersResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async postGroupMemberV1(groupId: string, request: PostGroupMemberV1Request): Promise<void> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/members/v1`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 409) throw new ApiError("conflict", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		if (response.status !== 201) throw new ApiError("service", response.status);
+	}
+
+	public async deleteGroupMemberV1(groupId: string, athleteId: string): Promise<void> {
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/members/v1/` +
+			`${encodeURIComponent(athleteId)}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "DELETE", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+	}
+
+	public async getGroupScheduleRulesV1(groupId: string): Promise<GetGroupScheduleRulesV1Response> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/schedule-rules/v1`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupScheduleRulesResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async postGroupScheduleRuleV1(
+		groupId: string,
+		request: PostGroupScheduleRuleV1Request
+	): Promise<GroupScheduleRuleV1Response> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/schedule-rules/v1`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 409) throw new ApiError("conflict", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		if (response.status !== 201) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupScheduleRuleResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async putGroupScheduleRuleV1(
+		groupId: string,
+		ruleId: string,
+		request: PutGroupScheduleRuleV1Request
+	): Promise<GroupScheduleRuleV1Response> {
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/schedule-rules/v1/` +
+			`${encodeURIComponent(ruleId)}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "PUT",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 409) throw new ApiError("conflict", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupScheduleRuleResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async deleteGroupScheduleRuleV1(groupId: string, ruleId: string): Promise<void> {
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/schedule-rules/v1/` +
+			`${encodeURIComponent(ruleId)}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "DELETE", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+	}
+
 	public async postCoachV1(request: PostCoachV1Request): Promise<CoachV1Response> {
 		const url = this.host + this.COACH_V1;
 		let response: Response;
@@ -704,7 +997,6 @@ class AcademyPortalService {
 			typeof value.id === "number" &&
 			typeof value.branch_id === "number" &&
 			typeof value.name === "string" &&
-			typeof value.capacity === "number" &&
 			typeof value.activity_status === "string";
 	}
 
@@ -714,6 +1006,71 @@ class AcademyPortalService {
 			typeof value.limit === "number" &&
 			typeof value.offset === "number" &&
 			value.halls.every(item => this.isHallResponse(item));
+	}
+
+	private isGroupCoachEmbed(value: unknown): boolean {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.last_name === "string" &&
+			typeof value.first_name === "string" &&
+			typeof value.activity_status === "string";
+	}
+
+	private isGroupHallEmbed(value: unknown): boolean {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.name === "string" &&
+			typeof value.activity_status === "string";
+	}
+
+	private isGroupResponse(value: unknown): value is GroupV1Response {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.name === "string" &&
+			typeof value.coach_id === "number" &&
+			typeof value.hall_id === "number" &&
+			typeof value.activity_status === "string" &&
+			typeof value.members_count === "number" &&
+			this.isGroupCoachEmbed(value.coach) &&
+			this.isGroupHallEmbed(value.hall);
+	}
+
+	private isGroupsListResponse(value: unknown): value is GetGroupsV1Response {
+		if (!this.isRecord(value) || !Array.isArray(value.groups)) return false;
+		return typeof value.total === "number" &&
+			typeof value.limit === "number" &&
+			typeof value.offset === "number" &&
+			value.groups.every(item => this.isGroupResponse(item));
+	}
+
+	private isGroupMemberResponse(value: unknown): boolean {
+		return this.isRecord(value) &&
+			typeof value.athlete_id === "number" &&
+			typeof value.last_name === "string" &&
+			typeof value.first_name === "string" &&
+			typeof value.phone === "string" &&
+			typeof value.activity_status === "string";
+	}
+
+	private isGroupMembersResponse(value: unknown): value is GetGroupMembersV1Response {
+		return this.isRecord(value) &&
+			Array.isArray(value.members) &&
+			value.members.every(item => this.isGroupMemberResponse(item));
+	}
+
+	private isGroupScheduleRuleResponse(value: unknown): value is GroupScheduleRuleV1Response {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.group_id === "number" &&
+			typeof value.recurrence === "string" &&
+			typeof value.start_time === "string" &&
+			typeof value.end_time === "string";
+	}
+
+	private isGroupScheduleRulesResponse(value: unknown): value is GetGroupScheduleRulesV1Response {
+		return this.isRecord(value) &&
+			Array.isArray(value.rules) &&
+			value.rules.every(item => this.isGroupScheduleRuleResponse(item));
 	}
 }
 

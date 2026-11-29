@@ -1,8 +1,6 @@
 import PostHallV1Request from "../../../api/models/hall/PostHallV1Request";
 import PutHallV1Request from "../../../api/models/hall/PutHallV1Request";
 import {
-	HALL_CAPACITY_MAX,
-	HALL_CAPACITY_MIN,
 	HALL_FIELD_TOO_LONG_MSG,
 	HALL_NAME_MAX_LEN,
 	HALL_NOTE_MAX_LEN,
@@ -30,15 +28,6 @@ export const validateHallForm = (form: HallFormValues): HallFormValidateResult =
 		errors.subtitle = HALL_FIELD_TOO_LONG_MSG(HALL_SUBTITLE_MAX_LEN);
 	}
 
-	const capacityRaw = form.capacity.trim();
-	if (!capacityRaw) errors.capacity = "Укажите вместимость";
-	else {
-		const capacity = Number(capacityRaw);
-		if (!Number.isInteger(capacity) || capacity < HALL_CAPACITY_MIN || capacity > HALL_CAPACITY_MAX) {
-			errors.capacity = `Укажите вместимость от ${HALL_CAPACITY_MIN} до ${HALL_CAPACITY_MAX} человек`;
-		}
-	}
-
 	const note = form.note.trim();
 	if (note && tooLong(note, HALL_NOTE_MAX_LEN)) {
 		errors.note = HALL_FIELD_TOO_LONG_MSG(HALL_NOTE_MAX_LEN);
@@ -48,8 +37,7 @@ export const validateHallForm = (form: HallFormValues): HallFormValidateResult =
 		return {ok: false, errors};
 	}
 
-	const capacity = Number(capacityRaw);
-	const body: Omit<PostHallV1Request, "branch_id"> = {name, capacity};
+	const body: Omit<PostHallV1Request, "branch_id"> = {name};
 	if (subtitle) body.subtitle = subtitle;
 	if (note) body.note = note;
 	return {ok: true, body};

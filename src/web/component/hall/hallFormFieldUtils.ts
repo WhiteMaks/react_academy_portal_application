@@ -10,7 +10,7 @@ export const clearHallFieldErrorsOnChange = (
 	prev: HallFormFieldErrors,
 	key: keyof HallFormValues
 ): HallFormFieldErrors => {
-	if (key === "name" || key === "subtitle" || key === "capacity" || key === "note") {
+	if (key === "name" || key === "subtitle" || key === "note") {
 		const next = {...prev};
 		delete next[key as HallFormField];
 		return next;

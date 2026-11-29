@@ -13,11 +13,9 @@ import {
 	putBranchV1
 } from "../../data/state/branch/BranchReducer";
 import {activityStatusLabel, formatNoteCell} from "../util/athleteDisplay";
-import {
-	formatBranchHallsSummary,
-	formatHallCapacity,
-	HALL_GROUPS_PLACEHOLDER
-} from "../util/infrastructureDisplay";
+import {formatBranchHallsSummary} from "../util/infrastructureDisplay";
+import {useGroupCountsMap} from "../hook/useGroupCountsMap";
+import {buildGroupsListHref, formatGroupsCountLabel, GROUPS_NONE_LABEL} from "../util/groupCountsDisplay";
 import {useShellChrome} from "../component/app_shell/ShellChromeContext";
 import {logoutUser} from "../../data/state/user/UserTokenReducer";
 import DesignForm from "../component/common/design_form/DesignForm";
@@ -81,6 +79,8 @@ const BranchDetailPage: FC = () => {
 	const [hallCreateFieldErrors, setHallCreateFieldErrors] = useState<HallFormFieldErrors | undefined>();
 	const formCardRef = useRef<HTMLDivElement>(null);
 	const loadedDetailIdRef = useRef<number | null>(null);
+	const hallIds = useMemo(() => halls.map(hall => hall.id), [halls]);
+	const groupCountsByHall = useGroupCountsMap("hall", hallIds);
 
 	useEffect(() => {
 		if (!branchId) return;
@@ -493,21 +493,20 @@ const BranchDetailPage: FC = () => {
 								<tr>
 									<th scope="col">Зал</th>
 									<th scope="col">Описание</th>
-									<th scope="col">Вместимость</th>
 									<th scope="col">Группы</th>
 								</tr>
 							</thead>
 							<tbody>
 								{hallsLoading ? (
 									<tr className="data-table__skeleton">
-										<td colSpan={4}>
+										<td colSpan={3}>
 											<span className="data-table__skeleton-bar data-table__skeleton-bar--short"/>
 										</td>
 									</tr>
 								) : null}
 								{showHallsUnavailable && !showHallsEmpty ? (
 									<tr className="data-table__empty">
-										<td colSpan={4}>Данные недоступны</td>
+										<td colSpan={3}>Данные недоступны</td>
 									</tr>
 								) : null}
 								{!hallsLoading
@@ -536,10 +535,21 @@ const BranchDetailPage: FC = () => {
 													</span>
 												</td>
 												<td data-label="Описание">{formatNoteCell(hall.subtitle)}</td>
-												<td className="branches-detail__capacity" data-label="Вместимость">
-													{formatHallCapacity(hall.capacity)}
+												<td data-label="Группы">
+													{groupCountsByHall[hall.id] === undefined ? (
+														"—"
+													) : groupCountsByHall[hall.id] === 0 ? (
+														GROUPS_NONE_LABEL
+													) : (
+														<Link
+															className="btn btn--link"
+															to={buildGroupsListHref({hall_id: hall.id})}
+															onClick={event => event.stopPropagation()}
+														>
+															{formatGroupsCountLabel(groupCountsByHall[hall.id] ?? 0)}
+														</Link>
+													)}
 												</td>
-												<td data-label="Группы">{HALL_GROUPS_PLACEHOLDER}</td>
 											</tr>
 										);
 									})

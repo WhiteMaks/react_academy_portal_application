@@ -2,7 +2,7 @@ import React, {ChangeEvent, FC, InputHTMLAttributes} from "react";
 import style from "./TextField.module.css";
 
 type NativeInputProps = Pick<InputHTMLAttributes<HTMLInputElement>,
-	"autoComplete" | "disabled" | "inputMode" | "maxLength" | "minLength" | "name" | "pattern" | "placeholder" | "readOnly" | "required" | "type"
+	"autoComplete" | "disabled" | "inputMode" | "maxLength" | "minLength" | "name" | "onBlur" | "pattern" | "placeholder" | "readOnly" | "required" | "type"
 >;
 
 interface TextFieldProps extends NativeInputProps {
@@ -29,8 +29,10 @@ const TextField: FC<TextFieldProps> = ({
 	required = false,
 	showRequiredIndicator = false,
 	useDesignKit = false,
+	autoComplete,
 	...inputProps
 }) => {
+	const resolvedAutoComplete = autoComplete ?? (useDesignKit ? "off" : undefined);
 	const errorId = error ? `${id}-error` : undefined;
 	const ariaDescribedBy = [errorId, describedBy].filter(Boolean).join(" ") || undefined;
 
@@ -50,6 +52,7 @@ const TextField: FC<TextFieldProps> = ({
 					{...inputProps}
 					className="academy-field__control"
 					id={id}
+					autoComplete={resolvedAutoComplete}
 					value={value}
 					onChange={onChange}
 					required={required}

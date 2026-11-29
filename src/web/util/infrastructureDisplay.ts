@@ -7,8 +7,6 @@ export const branchInitials = (name: string): string => {
 	return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
 };
 
-export const formatHallCapacity = (capacity: number): string => `${capacity} человек`;
-
 export const formatHallsCountCell = (
 	active: number | undefined,
 	total: number | undefined
@@ -34,10 +32,9 @@ const hallsWord = (n: number): string => {
 export const formatBranchHallsSummary = (address: string, hallsTotal: number): string =>
 	hallsTotal === 0 ? `${address} · залов пока нет` : `${address} · ${hallsTotal} ${hallsWord(hallsTotal)} в филиале`;
 
-export const formatHallDetailSummary = (capacity: number, subtitle?: string | null): string => {
-	const cap = formatHallCapacity(capacity);
+export const formatHallDetailSummary = (subtitle?: string | null): string => {
 	const sub = subtitle?.trim();
-	return sub ? `Вместимость ${cap} · ${sub.toLowerCase()}` : `Вместимость ${cap}`;
+	return sub ? sub.charAt(0).toLowerCase() + sub.slice(1) : "";
 };
 
 export const HALL_GROUPS_PLACEHOLDER = "Пока не назначены";

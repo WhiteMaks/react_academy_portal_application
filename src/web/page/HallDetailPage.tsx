@@ -22,6 +22,7 @@ import {
 } from "../component/hall/hallFormTypes";
 import {clearHallFieldErrorsOnChange, updateHallFormValue} from "../component/hall/hallFormFieldUtils";
 import {hallFormToPutBody, validateHallForm} from "../component/hall/hallFormValidate";
+import EntityGroupsCountLine from "../component/group/EntityGroupsCountLine";
 
 const DETAIL_VALIDATION_BANNER = "Исправьте ошибки в форме";
 const GENERIC_REQUEST_BANNER = "Не удалось сохранить. Проверьте данные и попробуйте снова.";
@@ -99,7 +100,7 @@ const HallDetailPage: FC = () => {
 
 	const subline = useMemo(() => {
 		if (!detail) return "";
-		return formatHallDetailSummary(detail.capacity, detail.subtitle);
+		return formatHallDetailSummary(detail.subtitle);
 	}, [detail]);
 
 	useEffect(() => {
@@ -405,11 +406,12 @@ const HallDetailPage: FC = () => {
 						idPrefix="hall-detail"
 						sectionHeading="h2"
 						noteAsTextarea
-						showCapacityHint
 						fieldsDisabled={submitting}
 					/>
 				</DesignForm>
 			</div>
+
+			<EntityGroupsCountLine hallId={detail.id} className="entity-groups-count halls-detail__groups-line"/>
 		</>
 	);
 };

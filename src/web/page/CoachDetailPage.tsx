@@ -20,6 +20,7 @@ import {
 } from "../component/coach/coachFormTypes";
 import {clearCoachFieldErrorsOnChange, updateCoachFormValue} from "../component/coach/coachFormFieldUtils";
 import {validateCoachForm} from "../component/coach/coachFormValidate";
+import EntityGroupsCountLine from "../component/group/EntityGroupsCountLine";
 
 const DETAIL_VALIDATION_BANNER = "Проверьте выделенные поля и исправьте ошибки.";
 const PHONE_CONFLICT_BANNER = "Тренер с таким телефоном уже есть в базе";
@@ -381,6 +382,8 @@ const CoachDetailPage: FC = () => {
 					</DesignForm>
 				) : null}
 			</div>
+
+			<EntityGroupsCountLine coachId={detail.id} className="entity-groups-count coaches-detail__groups-line"/>
 		</>
 	);
 };

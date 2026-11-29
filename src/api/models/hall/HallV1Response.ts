@@ -3,7 +3,6 @@ export default interface HallV1Response {
 	branch_id: number;
 	name: string;
 	subtitle?: string | null;
-	capacity: number;
 	note?: string | null;
 	activity_status: string;
 	branch_name?: string | null;

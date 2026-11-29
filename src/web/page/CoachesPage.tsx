@@ -1,5 +1,5 @@
 import React, {FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
-import {useNavigate} from "react-router-dom";
+import {Link, useNavigate} from "react-router-dom";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
 import {createCoach, fetchCoaches} from "../../data/state/coach/CoachReducer";
 import CoachV1Response from "../../api/models/coach/CoachV1Response";
@@ -18,8 +18,10 @@ import {
 } from "../util/athleteDisplay";
 import {logoutUser} from "../../data/state/user/UserTokenReducer";
 
+import {useGroupCountsMap} from "../hook/useGroupCountsMap";
+import {buildGroupsListHref, formatGroupsCountLabel, GROUPS_NONE_LABEL} from "../util/groupCountsDisplay";
+
 const SEARCH_DEBOUNCE_MS = 300;
-const COACH_GROUPS_PLACEHOLDER = "Пока не назначены";
 const PHONE_CONFLICT_BANNER = "Тренер с таким телефоном уже есть в базе";
 const PHONE_CONFLICT_FIELD = "Этот номер уже используется другим тренером";
 
@@ -124,6 +126,9 @@ const CoachesPage: FC = () => {
 			openCoach(coach);
 		}
 	};
+
+	const coachIds = useMemo(() => list.map(coach => coach.id), [list]);
+	const groupCountsByCoach = useGroupCountsMap("coach", coachIds);
 
 	const canPageBack = offset > 0;
 	const canPageForward = offset + limit < total;
@@ -248,7 +253,21 @@ const CoachesPage: FC = () => {
 											</div>
 										</td>
 										<td data-label="Направление">{coach.specialization}</td>
-										<td data-label="Группы">{COACH_GROUPS_PLACEHOLDER}</td>
+										<td data-label="Группы">
+											{groupCountsByCoach[coach.id] === undefined ? (
+												"—"
+											) : groupCountsByCoach[coach.id] === 0 ? (
+												GROUPS_NONE_LABEL
+											) : (
+												<Link
+													className="btn btn--link"
+													to={buildGroupsListHref({coach_id: coach.id})}
+													onClick={event => event.stopPropagation()}
+												>
+													{formatGroupsCountLabel(groupCountsByCoach[coach.id] ?? 0)}
+												</Link>
+											)}
+										</td>
 										<td data-label="Телефон">{coach.phone}</td>
 										<td className="data-table__note" data-label="Примечание">
 											{formatNoteCell(coach.note)}
