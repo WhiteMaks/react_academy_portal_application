@@ -151,7 +151,7 @@ const AthleteBillingSection: FC<AthleteBillingSectionProps> = ({
 				<div>
 					<h2 id="billing-section-title">Тариф и оплата</h2>
 					<p className="athletes-detail__billing-sub">
-						Режим, группа тарификации и допуск при долге.
+						Режим, группа тарификации. Допуск при долге
 					</p>
 				</div>
 				<Link className="btn btn--small" to="/payments">

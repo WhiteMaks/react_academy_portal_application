@@ -257,7 +257,7 @@ const AthleteDetailPage: FC = () => {
 					</div>
 					<div className="page-head__actions">
 						<Link className="btn" to="/athletes">
-							← К списку
+						← К списку
 						</Link>
 					</div>
 				</header>
@@ -321,7 +321,6 @@ const AthleteDetailPage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Карточка спортсмена</p>
 					<h1>
 						{displayName}{" "}
 						<span

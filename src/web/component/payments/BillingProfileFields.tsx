@@ -43,7 +43,7 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 						Режим и группа
 					</h3>
 					{variant === "detail" ? (
-						<p className="billing-profile__hint">Базовая цена — из выбранной группы тарификации.</p>
+						<p className="billing-profile__hint">Базовая цена — из выбранной группы тарификации</p>
 					) : null}
 					<div className="academy-modal__form-grid">
 						<label className="academy-field" htmlFor={`${idPrefix}-billing-mode`}>
@@ -177,8 +177,7 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 								onChange={event => onFieldChange("group_price_multiplier", event.target.value)}
 							/>
 							<p className="academy-field__hint">
-								1,0 — цена группы без изменений; 0,8 — скидка 20&nbsp;%.
-							</p>
+								1,0 — цена группы без изменений; 0,8 — скидка 20&nbsp;%</p>
 						</div>
 					) : null}
 					{showExempt ? (

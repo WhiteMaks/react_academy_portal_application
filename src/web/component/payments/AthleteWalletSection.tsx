@@ -185,7 +185,7 @@ const AthleteWalletSection: FC<AthleteWalletSectionProps> = ({
 				<div>
 					<h2 id="wallet-section-title">Кошелёк и абонементы</h2>
 					<p className="athletes-detail__wallet-sub">
-						Баланс для разовых списаний; месячный абонемент — отдельно от баланса.
+						Баланс для разовых списаний. Месячный абонемент — отдельно от баланса
 					</p>
 				</div>
 				<button type="button" className="btn btn--small btn--gold" onClick={() => void openPaymentModal()}>

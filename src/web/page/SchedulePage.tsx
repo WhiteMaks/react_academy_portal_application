@@ -288,11 +288,9 @@ const SchedulePage: FC = () => {
 		<div id="schedule-root">
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Занятия</p>
 					<h1>Расписание</h1>
 					<p className="page-head__sub">
-						Календарь тренировок групп по филиалам, залам и тренерам.
-					</p>
+						Календарь тренировок групп по филиалам, залам и тренерам</p>
 				</div>
 				<div className="page-head__actions">
 					<button

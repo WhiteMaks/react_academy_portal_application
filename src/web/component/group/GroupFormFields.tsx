@@ -205,8 +205,7 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 						) : null}
 						{showSpecializationArchivedHint ? (
 							<p className="academy-field__hint">
-								Текущее направление в архиве — остаётся выбранным; смена только на активную специализацию.
-							</p>
+								Текущее направление в архиве — остаётся выбранным; смена только на активную специализацию</p>
 						) : null}
 					</div>
 					<TextField

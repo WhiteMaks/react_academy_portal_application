@@ -139,9 +139,8 @@ const AthletesPage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">База клуба</p>
 					<h1>Спортсмены</h1>
-					<p className="page-head__sub">Создание и просмотр карточек спортсменов.</p>
+					<p className="page-head__sub">Создание и просмотр карточек спортсменов</p>
 				</div>
 				<div className="page-head__actions">
 					<button type="button" className="btn btn--gold" aria-haspopup="dialog" onClick={openModal}>
@@ -159,7 +158,7 @@ const AthletesPage: FC = () => {
 						name="q"
 						maxLength={ATHLETES_SEARCH_Q_MAX_LEN}
 						value={searchInput}
-						placeholder="Поиск: ФИО, телефон, дата рождения…"
+						placeholder="ФИО, телефон, дата рождения"
 						aria-label="Поиск: ФИО, телефон, дата рождения"
 						onChange={event => setSearchInput(trimToMax(event.target.value, ATHLETES_SEARCH_Q_MAX_LEN))}
 					/>

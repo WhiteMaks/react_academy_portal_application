@@ -139,8 +139,7 @@ const ScheduleToolbar: FC<ScheduleToolbarProps> = ({
 				<span>Показать неактивные группы</span>
 			</label>
 			<p className="academy-field__hint" id="schedule-inactive-hint" hidden>
-				По умолчанию только активные группы (activity_status=active).
-			</p>
+				По умолчанию только активные группы (activity_status=active)</p>
 
 			<div className="schedule-toolbar__nav">
 				<div className="schedule-view-tabs" role="tablist" aria-label="Масштаб календаря">

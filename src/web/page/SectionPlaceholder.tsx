@@ -11,13 +11,13 @@ export type PlaceholderSection =
 	| "payments"
 	| "notFound";
 
-const SECTION_COPY: Record<Exclude<PlaceholderSection, "notFound" | "home">, {eyebrow: string; title: string}> = {
-	coaches: {eyebrow: "Кадры клуба", title: "Тренеры"},
-	gyms: {eyebrow: "Инфраструктура", title: "Филиалы"},
-	groups: {eyebrow: "Занятия", title: "Группы"},
-	schedule: {eyebrow: "Планирование", title: "Расписание"},
-	attendance: {eyebrow: "Учёт", title: "Посещаемость"},
-	payments: {eyebrow: "Финансы", title: "Платежи"}
+const SECTION_COPY: Record<Exclude<PlaceholderSection, "notFound" | "home">, {title: string}> = {
+	coaches: {title: "Тренеры"},
+	gyms: {title: "Филиалы"},
+	groups: {title: "Группы"},
+	schedule: {title: "Расписание"},
+	attendance: {title: "Посещаемость"},
+	payments: {title: "Платежи"}
 };
 
 interface SectionPlaceholderProps {
@@ -31,7 +31,7 @@ const SectionPlaceholder: FC<SectionPlaceholderProps> = ({section = "home"}) => 
 				<header className="page-head">
 					<div>
 						<h1>Страница не найдена</h1>
-						<p className="page-head__sub">Адрес не соответствует разделу админки.</p>
+						<p className="page-head__sub">Адрес не соответствует разделу админки</p>
 					</div>
 				</header>
 				<p className="academy-app__placeholder">
@@ -46,9 +46,8 @@ const SectionPlaceholder: FC<SectionPlaceholderProps> = ({section = "home"}) => 
 			<>
 				<header className="page-head">
 					<div>
-						<p className="page-head__eyebrow">Панель управления</p>
 						<h1>Добрый день!</h1>
-						<p className="page-head__sub">Раздел в разработке — полный дашборд появится в отдельном эпике.</p>
+						<p className="page-head__sub">Раздел в разработке — полный дашборд появится в отдельном эпике</p>
 					</div>
 				</header>
 				<p className="academy-app__placeholder">
@@ -63,12 +62,11 @@ const SectionPlaceholder: FC<SectionPlaceholderProps> = ({section = "home"}) => 
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">{copy.eyebrow}</p>
 					<h1>{copy.title}</h1>
-					<p className="page-head__sub">Раздел в разработке.</p>
+					<p className="page-head__sub">Раздел в разработке</p>
 				</div>
 			</header>
-			<p className="academy-app__placeholder">Экран будет собран заново по UI kit и утверждённому HTML-макету.</p>
+			<p className="academy-app__placeholder">Экран будет собран заново по UI kit и утверждённому HTML-макету</p>
 		</>
 	);
 };

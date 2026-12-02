@@ -418,8 +418,7 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 								onChange={event => setAmountRubles(event.target.value)}
 							/>
 							<p className="academy-field__hint" id="payment-amount-hint">
-								Фактически полученная сумма в рублях; в API передаётся amount_cents.
-							</p>
+								Фактически полученная сумма в рублях; в API передаётся amount_cents</p>
 							<TextField
 								id="payment-paid-at"
 								label="Дата оплаты"

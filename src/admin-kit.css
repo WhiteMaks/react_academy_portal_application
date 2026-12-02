@@ -64,13 +64,14 @@
 }
 
 .page-head h1 {
-  margin: 5px 0 6px;
+  margin: 0 0 6px;
   font-size: 27px;
   line-height: 1.2;
   letter-spacing: -0.03em;
   font-weight: 600;
 }
 
+/* Одно предложение — без точки в конце; несколько — с точками между ними */
 .page-head__sub {
   margin: 0;
   color: var(--muted);
@@ -108,10 +109,12 @@
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
+  text-decoration: none;
 }
 
 .btn:hover {
   border-color: var(--gold);
+  text-decoration: none;
 }
 
 .btn:focus-visible {
@@ -220,6 +223,22 @@
   transition: background-color 5000s ease-in-out 0s;
 }
 
+select.academy-field__control {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: calc(11px + 10px + 11px);
+  cursor: pointer;
+  background-color: var(--card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2377796f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 10px 6px;
+}
+
+select.academy-field__control.academy-field__control--toolbar {
+  background-color: var(--input-subtle-bg);
+}
+
 .academy-field__error {
   margin: 0;
   font-size: 12px;
@@ -237,12 +256,12 @@
 .academy-field__control--toolbar {
   min-width: 220px;
   flex: 1;
-  background: var(--input-subtle-bg);
+  background-color: var(--input-subtle-bg);
 }
 
 .academy-field__control--search {
   width: min(320px, 30vw);
-  background: var(--input-subtle-bg);
+  background-color: var(--input-subtle-bg);
 }/* --- ui-kit/form-message/form-message.css --- */
 .academy-alert {
   margin: 0 0 16px;
@@ -341,7 +360,7 @@
 
 .data-table__person {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 9px;
   font-weight: 700;
 }
@@ -817,7 +836,7 @@
 .academy-app {
   min-height: 100vh;
   width: 100%;
-  display: flex;
+  display: block;
   background: var(--paper);
   color: var(--ink);
 }
@@ -888,11 +907,14 @@
 
 .academy-app__main {
   margin-left: var(--sidebar-width);
-  width: calc(100% - var(--sidebar-width));
   min-width: 0;
+  box-sizing: border-box;
+  min-height: 100vh;
 }
 
 .academy-app__topbar {
+  box-sizing: border-box;
+  width: 100%;
   height: var(--topbar-height);
   background: var(--topbar-bg);
   border-bottom: 1px solid var(--line);
@@ -1036,7 +1058,6 @@
 
   .academy-app__main {
     margin-left: var(--sidebar-width-md);
-    width: calc(100% - var(--sidebar-width-md));
   }
 
   .academy-app__content {
@@ -1046,8 +1067,7 @@
 
 @media (max-width: 700px) {
   .academy-app__main {
-    margin: 0;
-    width: 100%;
+    margin-left: 0;
   }
 
   body.academy-app:not(.academy-app--gallery) .academy-app__sidebar {
@@ -2716,8 +2736,15 @@
 .schedule-view-tab--active,
 .schedule-view-tab[aria-selected="true"] {
   color: var(--ink);
-  background: var(--card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.schedule-view-tab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
 }
 
 .schedule-toolbar__period {
@@ -2726,6 +2753,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
+  color: var(--ink);
 }
 
 .schedule-toolbar__period-nav {
@@ -3987,10 +4015,10 @@
 }
 
 .payments-overview-table__segment > td {
-  padding: 14px 16px 8px;
+  padding: 14px 16px 12px;
   background: var(--input-subtle-bg);
   border-bottom: 1px solid var(--line);
-  vertical-align: bottom;
+  vertical-align: top;
 }
 
 .payments-overview-table__segment--negative > td {
@@ -4002,15 +4030,40 @@
 }
 
 .payments-overview-table__segment--no-coverage > td {
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line);
 }
 
 .payments-overview-table__segment:first-child > td {
   border-top: none;
+  padding-top: 16px;
+}
+
+.payments-overview-table__segment:not(:first-child) > td {
+  padding-top: 26px;
 }
 
 .payments-overview-table__segment .payments-segment__head {
   margin: 0;
+  display: block;
+}
+
+.payments-overview-table__segment .payments-segment__title {
+  margin: 0 0 6px;
+}
+
+.payments-overview-table__segment:has(+ tr.payments-overview-table__segment-empty) > td {
+  padding-bottom: 8px;
+  border-bottom: 0;
+}
+
+.payments-overview-table__segment-empty > td {
+  padding: 0 16px 14px;
+  background: var(--input-subtle-bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.payments-overview-table__segment-empty .payments-segment__empty {
+  border-radius: 11px;
 }
 
 .payments-overview-table__money--negative {
@@ -4305,6 +4358,49 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 10px;
     row-gap: 0;
+  }
+
+  .payments-overview-table tbody tr.payments-overview-table__segment,
+  .payments-overview-table tbody tr.payments-overview-table__segment-empty {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--input-subtle-bg);
+    box-shadow: var(--shadow);
+  }
+
+  .payments-overview-table tbody tr.payments-overview-table__segment-empty {
+    margin-top: -10px;
+    border-top: 0;
+    border-radius: 0 0 11px 11px;
+    box-shadow: none;
+  }
+
+  .payments-overview-table tbody tr.payments-overview-table__segment:not(:first-child) {
+    margin-top: 18px;
+  }
+
+  .payments-overview-table tbody tr.payments-overview-table__segment > td,
+  .payments-overview-table tbody tr.payments-overview-table__segment-empty > td {
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    background: transparent;
+  }
+
+  .payments-overview-table tbody tr.payments-overview-table__segment:has(+ tr.payments-overview-table__segment-empty) {
+    border-radius: 11px 11px 0 0;
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .payments-overview-table tbody tr.payments-overview-table__segment:has(+ tr.payments-overview-table__segment-empty) > td {
+    padding-bottom: 8px;
+  }
+
+  .payments-overview-table tbody tr.payments-overview-table__segment-empty > td {
+    padding-top: 0;
+    padding-bottom: 14px;
   }
 
   .payments-overview-table tbody td.data-table__cell-primary,

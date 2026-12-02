@@ -92,7 +92,6 @@ const AttendancePage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Контроль занятий</p>
 					<h1>Посещаемость</h1>
 					<p className="page-head__sub">
 						Занятия по расписанию на выбранный день. Строка — одно занятие; откройте, чтобы отметить состав.

@@ -295,8 +295,7 @@ const GroupScheduleRuleModal: FC<GroupScheduleRuleModalProps> = ({
 						{form.recurrence === "daily" ? (
 							<div className="groups-detail__recurrence-panel">
 								<p className="academy-field__hint">
-									Занятие повторяется каждый день в указанное время в зале группы.
-								</p>
+									Занятие повторяется каждый день в указанное время в зале группы</p>
 							</div>
 						) : null}
 
@@ -416,7 +415,7 @@ const GroupScheduleRuleModal: FC<GroupScheduleRuleModalProps> = ({
 										});
 									}}
 								/>
-								<p className="academy-field__hint">Пусто — бессрочно.</p>
+								<p className="academy-field__hint">Пусто — бессрочно</p>
 							</div>
 						</div>
 						<TextField

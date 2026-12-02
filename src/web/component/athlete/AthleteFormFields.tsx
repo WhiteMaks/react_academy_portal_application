@@ -131,8 +131,7 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 					Родитель / законный представитель
 				</SectionTitle>
 				<p className="academy-modal__section-lead">
-					Необязательно — для взрослых спортсменов блок можно оставить пустым.
-				</p>
+					Необязательно — для взрослых спортсменов блок можно оставить пустым</p>
 				<div className="academy-modal__split">
 					<div className="academy-modal__split-col academy-modal__split-col--identity">
 						<TextField

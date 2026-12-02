@@ -267,12 +267,11 @@ const HallDetailPage: FC = () => {
 			<>
 				<header className="page-head">
 					<div>
-						<p className="page-head__eyebrow">Карточка спортзала</p>
 						<h1>Спортзал</h1>
 					</div>
 					<div className="page-head__actions">
 						<Link className="btn" to={branchBackHref}>
-							← К филиалу
+						← К филиалу
 						</Link>
 					</div>
 				</header>
@@ -323,7 +322,6 @@ const HallDetailPage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Карточка спортзала</p>
 					<h1>
 						{displayName}{" "}
 						<span
@@ -379,7 +377,7 @@ const HallDetailPage: FC = () => {
 					</p>
 				) : null}
 				<p className="halls-detail__context-branch">
-					Филиал: <strong>{branchName}</strong>
+					Название: <strong>{branchName}</strong>
 				</p>
 				<TextField
 					useDesignKit

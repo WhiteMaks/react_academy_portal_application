@@ -96,7 +96,6 @@ const PaymentsPage: FC = () => {
 		<div id="payments-root">
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Финансы</p>
 					<h1>Платежи</h1>
 					<p className="page-head__sub">
 						Кошелёк и абонементы: минус на балансе, истекающие абонементы, спортсмены без покрытия. Базовые
@@ -113,7 +112,7 @@ const PaymentsPage: FC = () => {
 						type="search"
 						name="q"
 						maxLength={PAYMENTS_SEARCH_Q_MAX_LEN}
-						placeholder="ФИО спортсмена…"
+						placeholder="ФИО спортсмена"
 						aria-label="Поиск по ФИО спортсмена"
 						value={searchInput}
 						onChange={event =>

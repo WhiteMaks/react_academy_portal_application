@@ -199,9 +199,9 @@ export const formatSchedulePeriodLabel = (view: ScheduleViewMode, from: string, 
 				fromDate.getUTCFullYear() === toDate.getUTCFullYear();
 			const y = toDate.getUTCFullYear();
 			if (sameMonth) {
-				return `Неделя · ${fromDate.getUTCDate()}–${toDate.getUTCDate()} ${MONTHS_GENITIVE[toDate.getUTCMonth()]} ${y}`;
+				return `Неделя · ${fromDate.getUTCDate()} – ${toDate.getUTCDate()} ${MONTHS_GENITIVE[toDate.getUTCMonth()]} ${y}`;
 			}
-			return `Неделя · ${formatDayMonth(from)}–${formatDayMonth(to)} ${y}`;
+			return `Неделя · ${formatDayMonth(from)} – ${formatDayMonth(to)} ${y}`;
 		}
 		case "month":
 			return `Месяц · ${MONTHS_GENITIVE[fromDate.getUTCMonth()]} ${fromDate.getUTCFullYear()}`;

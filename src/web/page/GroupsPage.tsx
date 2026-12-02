@@ -167,9 +167,8 @@ const GroupsPage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Занятия</p>
 					<h1>Группы</h1>
-					<p className="page-head__sub">Состав, тренер, зал и лимит участников.</p>
+					<p className="page-head__sub">Состав, тренер, зал и лимит участников</p>
 				</div>
 				<div className="page-head__actions">
 					<button type="button" className="btn btn--gold" aria-haspopup="dialog" onClick={openModal}>
@@ -187,7 +186,7 @@ const GroupsPage: FC = () => {
 						name="q"
 						maxLength={GROUPS_SEARCH_Q_MAX_LEN}
 						value={searchInput}
-						placeholder="Поиск: название, направление, ФИО тренера…"
+						placeholder="Название, направление, ФИО тренера"
 						aria-label="Поиск: название, направление, ФИО тренера"
 						onChange={event => setSearchInput(trimToMax(event.target.value, GROUPS_SEARCH_Q_MAX_LEN))}
 					/>

@@ -136,9 +136,8 @@ const BranchesPage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Инфраструктура</p>
 					<h1>Филиалы</h1>
-					<p className="page-head__sub">Адреса клуба и спортивные площадки в каждом филиале.</p>
+					<p className="page-head__sub">Адреса клуба и спортивные площадки в каждом филиале</p>
 				</div>
 				<div className="page-head__actions">
 					<button type="button" className="btn btn--gold" aria-haspopup="dialog" onClick={openModal}>
@@ -156,7 +155,7 @@ const BranchesPage: FC = () => {
 						name="q"
 						maxLength={BRANCHES_SEARCH_Q_MAX_LEN}
 						value={searchInput}
-						placeholder="Поиск: название, адрес…"
+						placeholder="Название, адрес"
 						aria-label="Поиск: название, адрес"
 						onChange={event => setSearchInput(trimToMax(event.target.value, BRANCHES_SEARCH_Q_MAX_LEN))}
 					/>

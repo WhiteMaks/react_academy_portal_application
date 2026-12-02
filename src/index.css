@@ -70,7 +70,6 @@ html {
 	font: var(--font);
 	color: var(--ink);
 	-webkit-text-size-adjust: 100%;
-	scrollbar-gutter: stable;
 }
 
 body {
@@ -107,4 +106,12 @@ a {
 body.academy-app {
 	display: block;
 	width: 100%;
+	max-width: 100%;
+	overflow-x: hidden;
+}
+
+body.academy-app #root {
+	display: block;
+	width: 100%;
+	min-height: 100dvh;
 }

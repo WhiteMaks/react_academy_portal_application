@@ -28,7 +28,7 @@ const CoachSpecializationsField: FC<CoachSpecializationsFieldProps> = ({
 			disabled={disabled}
 		>
 			<legend className="academy-field__label academy-field__label--required">Специализации</legend>
-			<p className="academy-field__hint">Минимум одна активная специализация из справочника.</p>
+			<p className="academy-field__hint">Минимум одна активная специализация из справочника</p>
 			<div className="coaches-specializations__list">
 				{options.map(option => {
 					const checked = selectedIds.includes(option.id);

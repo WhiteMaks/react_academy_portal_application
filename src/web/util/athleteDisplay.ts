@@ -44,14 +44,17 @@ export const formatAgeRu = (iso: string): string => {
 	return age === null ? "—" : pluralYears(age);
 };
 
+/** Фамилия Имя Отчество (API: first_name, last_name, patronymic). */
 export const formatPersonName = (first: string, last: string, patronymic?: string | null): string => {
-	const head = [first.trim(), last.trim()].filter(Boolean).join(" ");
-	return patronymic?.trim() ? `${head} ${patronymic.trim()}` : head;
+	const parts = [last.trim(), first.trim()];
+	if (patronymic?.trim()) parts.push(patronymic.trim());
+	return parts.filter(Boolean).join(" ");
 };
 
+/** Инициалы для аватара: первая буква фамилии и имени. */
 export const athleteInitials = (first: string, last: string): string => {
-	const a = first.trim().charAt(0);
-	const b = last.trim().charAt(0);
+	const a = last.trim().charAt(0);
+	const b = first.trim().charAt(0);
 	return `${a}${b}`.toUpperCase();
 };
 

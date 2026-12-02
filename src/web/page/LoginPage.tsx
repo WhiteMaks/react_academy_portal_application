@@ -130,8 +130,8 @@ const LoginPage: FC = () => {
 			ariaLabelledBy="login-title"
 			eyebrow="Панель администратора"
 			title="Вход"
-			lead="Войдите, чтобы управлять клубом: спортсмены, группы, расписание и оплаты."
-			footnote="Доступ только для администратора клуба."
+			lead="Войдите, чтобы управлять клубом: спортсмены, группы, расписание и оплаты"
+			footnote="Доступ только для администратора клуба"
 		>
 			{navigationState.notice && (
 				<FormMessage variant="notice" useDesignKit>{navigationState.notice}</FormMessage>

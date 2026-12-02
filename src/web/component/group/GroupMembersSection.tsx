@@ -30,7 +30,7 @@ const GroupMembersSection: FC<GroupMembersSectionProps> = ({
 			<div className="groups-detail__section-head">
 				<div>
 					<h2 id="members-section-title">Состав</h2>
-					<p className="groups-detail__section-sub">Спортсмены, записанные в группу.</p>
+					<p className="groups-detail__section-sub">Спортсмены, записанные в группу</p>
 				</div>
 				<button type="button" className="btn btn--gold" aria-haspopup="dialog" onClick={onAdd}>
 					＋ Добавить спортсмена
@@ -122,7 +122,7 @@ const GroupMembersSection: FC<GroupMembersSectionProps> = ({
 
 			{isEmpty ? (
 				<div className="groups-detail__empty" id="members-empty">
-					<p>В этой группе пока нет спортсменов.</p>
+					<p>В этой группе пока нет спортсменов</p>
 					<button type="button" className="btn btn--gold" onClick={onAdd}>
 						＋ Добавить спортсмена
 					</button>

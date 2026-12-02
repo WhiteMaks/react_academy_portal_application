@@ -77,8 +77,8 @@ const SpecializationsPage: FC = () => {
 
 	const isCatalogEmpty = !listLoading && listErrorKind === undefined && total === 0 && debouncedQ === "";
 	const pageSub = isCatalogEmpty
-		? "Сначала добавьте хотя бы одно направление — иначе создание групп недоступно."
-		: "Единый справочник направлений клуба для групп и тренеров.";
+		? "Сначала добавьте хотя бы одно направление — иначе создание групп недоступно"
+		: "Единый справочник направлений клуба для групп и тренеров";
 
 	const showEmptyList = !listLoading && listErrorKind === undefined && list.length === 0;
 	const emptyRowMessage =
@@ -206,7 +206,6 @@ const SpecializationsPage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Справочники</p>
 					<h1>Специализации</h1>
 					<p className="page-head__sub">{pageSub}</p>
 				</div>
@@ -226,7 +225,7 @@ const SpecializationsPage: FC = () => {
 						name="q"
 						maxLength={SPECIALIZATIONS_SEARCH_Q_MAX_LEN}
 						value={searchInput}
-						placeholder="Поиск по названию…"
+						placeholder="По названию"
 						aria-label="Поиск по названию"
 						onChange={event =>
 							setSearchInput(trimToMax(event.target.value, SPECIALIZATIONS_SEARCH_Q_MAX_LEN))

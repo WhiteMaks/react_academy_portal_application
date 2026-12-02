@@ -481,7 +481,6 @@ const GroupDetailPage: FC = () => {
 			<>
 				<header className="page-head">
 					<div>
-						<p className="page-head__eyebrow">Занятия</p>
 						<h1>
 							Группа{" "}
 							<span className="data-table__status data-table__status--active">Активна</span>
@@ -489,7 +488,7 @@ const GroupDetailPage: FC = () => {
 					</div>
 					<div className="page-head__actions">
 						<Link className="btn" to="/groups">
-							← К списку
+						← К списку
 						</Link>
 					</div>
 				</header>
@@ -545,7 +544,6 @@ const GroupDetailPage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Занятия</p>
 					<h1>
 						{displayName}{" "}
 						<span

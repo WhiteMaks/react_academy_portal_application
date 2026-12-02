@@ -243,7 +243,6 @@ const AttendanceGroupPage: FC = () => {
 		<>
 			<header className="page-head attendance-detail-head">
 				<div>
-					<p className="page-head__eyebrow">Контроль занятий</p>
 					<h1 id="attendance-group-heading">{groupTitle || "Группа"}</h1>
 					{!loading && sessionLine ? (
 						<p className="page-head__sub attendance-detail__session-line" id="attendance-group-session-line">
@@ -289,7 +288,7 @@ const AttendanceGroupPage: FC = () => {
 					) : null}
 					{errorKind === "session" ? (
 						<Link className="btn btn--small" to={backHref}>
-							К списку
+						← К списку
 						</Link>
 					) : null}
 				</p>

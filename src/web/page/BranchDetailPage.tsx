@@ -314,7 +314,6 @@ const BranchDetailPage: FC = () => {
 			<>
 				<header className="page-head">
 					<div>
-						<p className="page-head__eyebrow">Карточка филиала</p>
 						<h1>
 							Филиал{" "}
 							<span className="data-table__status data-table__status--active">Активен</span>
@@ -322,7 +321,7 @@ const BranchDetailPage: FC = () => {
 					</div>
 					<div className="page-head__actions">
 						<Link className="btn" to="/gyms">
-							← К списку
+						← К списку
 						</Link>
 					</div>
 				</header>
@@ -377,7 +376,6 @@ const BranchDetailPage: FC = () => {
 		<>
 			<header className="page-head">
 				<div>
-					<p className="page-head__eyebrow">Карточка филиала</p>
 					<h1>
 						{displayName}{" "}
 						<span
@@ -559,7 +557,7 @@ const BranchDetailPage: FC = () => {
 					</div>
 				) : (
 					<div className="branches-detail__halls-empty">
-						<p>В этом филиале пока нет спортзалов.</p>
+						<p>В этом филиале пока нет спортзалов</p>
 						<button type="button" className="btn btn--gold" onClick={openHallModal}>
 							＋ Добавить зал
 						</button>

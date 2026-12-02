@@ -131,19 +131,9 @@ const PaymentsOverviewSection: FC<PaymentsOverviewSectionProps> = ({
 			sectionClass: "payments-segment payments-segment--negative",
 			titleId: "payments-negative-title",
 			title: "Минус на балансе",
-			subtitle: "Долг за разовые списания после явки.",
+			subtitle: "Долг за разовые списания после явки",
 			emptyText: "Нет спортсменов с отрицательным балансом",
 			rows: negativeBalance
-		},
-		{
-			segment: "subscription_expiring",
-			segmentRowClass: "payments-overview-table__segment payments-overview-table__segment--expiring",
-			sectionClass: "payments-segment payments-segment--expiring",
-			titleId: "payments-expiring-title",
-			title: "Абонемент скоро закончится",
-			subtitle: "До конца месячного — не больше 5 дней.",
-			emptyText: "Нет истекающих месячных абонементов",
-			rows: subscriptionExpiring
 		},
 		{
 			segment: "no_coverage",
@@ -152,9 +142,19 @@ const PaymentsOverviewSection: FC<PaymentsOverviewSectionProps> = ({
 			countMuted: true,
 			titleId: "payments-no-coverage-title",
 			title: "Нет покрытия",
-			subtitle: "Нет месячного абонемента или баланса на разовое — явка с предупреждением.",
+			subtitle: "Нет месячного абонемента или баланса на разовое — явка с предупреждением",
 			emptyText: "Все спортсмены с активным покрытием",
 			rows: noCoverage
+		},
+		{
+			segment: "subscription_expiring",
+			segmentRowClass: "payments-overview-table__segment payments-overview-table__segment--expiring",
+			sectionClass: "payments-segment payments-segment--expiring",
+			titleId: "payments-expiring-title",
+			title: "Абонемент скоро закончится",
+			subtitle: "До конца месячного — не больше 5 дней",
+			emptyText: "Нет истекающих месячных абонементов",
+			rows: subscriptionExpiring
 		}
 	];
 
@@ -221,28 +221,30 @@ const PaymentsOverviewSection: FC<PaymentsOverviewSectionProps> = ({
 						{segments.map(item => (
 							<Fragment key={item.segment}>
 								<tr className={item.segmentRowClass}>
-									<td colSpan={8}>
+									<td colSpan={7}>
 										<div className="payments-segment__head">
-											<h2 className="payments-segment__title" id={item.titleId}>
-												{item.title}
-												<span
-													className={
-														item.countMuted
-															? "payments-segment__count payments-segment__count--muted"
-															: "payments-segment__count"
-													}
-													aria-label={`${item.rows.length} спортсмена`}
-												>
-													{item.rows.length}
-												</span>
-											</h2>
-											<p className="payments-segment__sub">{item.subtitle}</p>
+											<div>
+												<h2 className="payments-segment__title" id={item.titleId}>
+													{item.title}
+													<span
+														className={
+															item.countMuted
+																? "payments-segment__count payments-segment__count--muted"
+																: "payments-segment__count"
+														}
+														aria-label={`${item.rows.length} спортсмена`}
+													>
+														{item.rows.length}
+													</span>
+												</h2>
+												<p className="payments-segment__sub">{item.subtitle}</p>
+											</div>
 										</div>
 									</td>
 								</tr>
 								{item.rows.length === 0 ? (
-									<tr>
-										<td colSpan={8}>
+									<tr className="payments-overview-table__segment-empty">
+										<td colSpan={7}>
 											<p className="payments-segment__empty" role="status">
 												{item.emptyText}
 											</p>
