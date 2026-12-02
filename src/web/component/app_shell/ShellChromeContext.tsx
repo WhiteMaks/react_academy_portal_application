@@ -32,6 +32,9 @@ export const useShellChrome = (): ShellChromeContextValue => {
 	return ctx;
 };
 
+const crumbTrailKey = (trail: CrumbSegment[] | null): string =>
+	trail == null ? "" : JSON.stringify(trail);
+
 export const useShellPageChrome = (options: {
 	mobileTitle?: string | null;
 	crumbTrail?: CrumbSegment[] | null;
@@ -39,6 +42,7 @@ export const useShellPageChrome = (options: {
 	const {setMobileTitleOverride, setCrumbTrail} = useShellChrome();
 	const mobileTitle = options.mobileTitle ?? null;
 	const crumbTrail = options.crumbTrail ?? null;
+	const trailKey = crumbTrailKey(crumbTrail);
 
 	React.useEffect(() => {
 		setMobileTitleOverride(mobileTitle);
@@ -47,7 +51,8 @@ export const useShellPageChrome = (options: {
 			setMobileTitleOverride(null);
 			setCrumbTrail(null);
 		};
-	}, [mobileTitle, crumbTrail, setMobileTitleOverride, setCrumbTrail]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- trailKey вместо ссылки crumbTrail
+	}, [mobileTitle, trailKey, setMobileTitleOverride, setCrumbTrail]);
 };
 
 export const useShellPageChromeSetter = () => {

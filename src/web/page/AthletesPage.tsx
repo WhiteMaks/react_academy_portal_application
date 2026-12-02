@@ -44,10 +44,15 @@ const AthletesPage: FC = () => {
 	}, [searchInput]);
 
 	useEffect(() => {
-		if (searchParams.get("modal") === "open") {
+		if (searchParams.get("modal") === "open" || searchParams.get("create") === "1") {
 			setModalOpen(true);
+			if (searchParams.get("create") === "1") {
+				const next = new URLSearchParams(searchParams);
+				next.delete("create");
+				setSearchParams(next, {replace: true});
+			}
 		}
-	}, [searchParams]);
+	}, [searchParams, setSearchParams]);
 
 	const loadList = useCallback(
 		(q: string, nextOffset: number) => {

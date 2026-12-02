@@ -4797,3 +4797,681 @@ select.academy-field__control.academy-field__control--toolbar {
   color: var(--muted);
   line-height: 1.35;
 }
+
+/* === EPIC-HOME-001: home dashboard (design pages/home + ui-kit) === */
+/*
+ * KPI-карточки дашборда (EPIC-HOME-001).
+ * React: числа из API; в макете — placeholder «—».
+ * min-height на .stat-card — резерв высоты против layout shift при подгрузке total.
+ */
+
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+/* 2×2 при средней ширине — см. home.css @1050; 1 col @700 */
+.stat-cards--grid-2x2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stat-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 108px;
+  padding: 18px 19px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.stat-card::after {
+  content: "";
+  position: absolute;
+  right: -22px;
+  top: -35px;
+  width: 100px;
+  height: 100px;
+  border: 1px solid var(--stat-card-ring);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.stat-card__icon {
+  position: absolute;
+  right: 17px;
+  top: 18px;
+  font-size: 20px;
+  color: var(--stat-card-icon);
+  line-height: 1;
+}
+
+.stat-card__label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stat-card__value {
+  margin: 7px 0 2px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.stat-card__foot {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+  min-height: 1.35em;
+}
+
+.stat-card__foot--ok {
+  color: var(--green);
+}
+
+.stat-card__foot--warn {
+  color: var(--alert-notice-text);
+}
+
+.stat-card__foot:empty {
+  min-height: 1.35em;
+}
+
+@media (max-width: 700px) {
+  .stat-cards {
+    gap: 8px;
+  }
+
+  .stat-card {
+    min-height: 96px;
+    padding: 13px;
+  }
+
+  .stat-card__value {
+    font-size: 23px;
+  }
+
+  .stat-card__label,
+  .stat-card__foot {
+    font-size: 10px;
+  }
+
+  .stat-card__icon {
+    font-size: 15px;
+    right: 10px;
+    top: 12px;
+  }
+}
+
+/*
+ * Сетка главной: основная колонка + сайдбар; панели и карточки популярных групп.
+ */
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.9fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dashboard-grid__main,
+.dashboard-grid__aside {
+  min-width: 0;
+}
+
+.dashboard-panel {
+  margin-bottom: 16px;
+  padding: 19px;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.dashboard-panel:last-child {
+  margin-bottom: 0;
+}
+
+.dashboard-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dashboard-panel__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dashboard-panel__meta {
+  flex-shrink: 0;
+}
+
+.dashboard-panel__empty {
+  margin: 0;
+  padding: 12px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.popular-group-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.popular-group-card {
+  padding: 15px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+a.popular-group-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.popular-group-card:hover {
+  border-color: var(--gold);
+}
+
+.popular-group-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.popular-group-card__top h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.popular-group-card__coach {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.popular-group-card__meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.popular-group-card__meta span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.status-pill--active {
+  background: var(--session-in-progress-bg);
+  color: var(--session-in-progress-text);
+}
+
+.status-pill--attention {
+  background: var(--alert-notice-bg);
+  color: var(--alert-notice-text);
+}
+
+.status-pill--muted {
+  background: var(--status-inactive-bg);
+  color: var(--status-inactive-text);
+}
+
+@media (max-width: 1050px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .popular-group-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-panel {
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .popular-group-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/*
+ * Расписание на сегодня: полоска дней недели и строки занятий.
+ * session_phase: upcoming | in_progress | completed
+ */
+
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.week-strip__day {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 3px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: none;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.week-strip__day:hover {
+  border-color: var(--gold);
+}
+
+.week-strip__day b {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.week-strip__day--today {
+  background: var(--alert-notice-bg);
+  border-color: var(--alert-notice-border);
+}
+
+.training-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--table-row-border);
+}
+
+.training-row:first-child {
+  border-top: 0;
+}
+
+.training-row__time {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.training-row__title {
+  display: block;
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.training-row__meta {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.training-row__link {
+  display: contents;
+  color: inherit;
+  text-decoration: none;
+}
+
+.session-phase-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.session-phase-pill--in_progress {
+  background: var(--session-in-progress-bg);
+  color: var(--session-in-progress-text);
+}
+
+.session-phase-pill--upcoming {
+  background: var(--alert-notice-bg);
+  color: var(--alert-notice-text);
+}
+
+.session-phase-pill--completed {
+  background: var(--status-inactive-bg);
+  color: var(--status-inactive-text);
+}
+
+@media (max-width: 700px) {
+  .week-strip {
+    gap: 3px;
+  }
+
+  .week-strip__day {
+    padding: 7px 1px;
+    font-size: 9px;
+  }
+
+  .week-strip__day b {
+    font-size: 10px;
+  }
+
+  .training-row {
+    grid-template-columns: 59px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 0;
+  }
+
+  .training-row .session-phase-pill {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .training-row__title {
+    font-size: 12px;
+  }
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.quick-actions__item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--table-head-bg);
+  text-align: left;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.quick-actions__item:hover {
+  border-color: var(--gold);
+  background: var(--quick-actions-hover-bg);
+}
+
+.quick-actions__icon {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--quick-actions-icon);
+  font-size: 19px;
+  line-height: 1;
+}
+
+@media (max-width: 700px) {
+  .quick-actions {
+    gap: 7px;
+  }
+
+  .quick-actions__item {
+    padding: 11px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 375px) {
+  .quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .quick-actions__item {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 140px;
+  }
+}
+.activity-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-list__item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 12px;
+}
+
+.activity-list__item a {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: inherit;
+  text-decoration: none;
+  width: 100%;
+}
+
+.activity-list__item a:hover b {
+  color: var(--link-gold);
+}
+
+.activity-list__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.activity-list__icon--payment {
+  background: var(--activity-icon-payment-bg);
+  color: var(--red);
+}
+
+.activity-list__icon--subscription {
+  background: var(--activity-icon-subscription-bg);
+  color: var(--blue);
+}
+
+.activity-list__icon--attendance {
+  background: var(--activity-icon-attendance-bg);
+  color: var(--activity-icon-attendance-text);
+}
+
+.activity-list__body b {
+  display: block;
+  font-size: 13px;
+}
+
+.activity-list__body small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.activity-list__more {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--link-gold);
+  font: inherit;
+  font-weight: 750;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.activity-list__more:hover {
+  text-decoration: underline;
+}
+
+.activity-list__ok {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/*
+ * Главная / дашборд — page-scoped: KPI брейкпоинты, ошибки секций, skeleton.
+ */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.home-dashboard {
+  max-width: var(--content-max);
+}
+
+/* KPI: 4 колонки → 2×2 @1050 → 1 col @700 */
+@media (max-width: 1050px) {
+  .home-dashboard .stat-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .home-dashboard .stat-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.home-section-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--alert-error-border);
+  background: var(--alert-error-bg);
+  color: var(--red);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.home-section-error__actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-section-error[aria-live="polite"] {
+  /* React: объявлять ошибку загрузки секции */
+}
+
+.home-empty-hint {
+  margin: 0;
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Skeleton — загрузка без fullscreen spinner */
+.home-skeleton-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.home-skeleton-stat,
+.home-skeleton-block,
+.home-skeleton-row {
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-shade-from) 0%,
+    var(--skeleton-shade-mid) 50%,
+    var(--skeleton-shade-from) 100%
+  );
+  background-size: 200% 100%;
+  animation: home-shimmer 1.2s ease-in-out infinite;
+}
+
+.home-skeleton-stat {
+  min-height: 108px;
+}
+
+.home-skeleton-block {
+  min-height: 180px;
+  margin-bottom: 16px;
+}
+
+.home-skeleton-row {
+  height: 52px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-md);
+}
+
+@keyframes home-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (max-width: 1050px) {
+  .home-skeleton-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .home-skeleton-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .home-skeleton-stat {
+    min-height: 96px;
+  }
+}
+
+/* Gallery states */
+.academy-app--gallery .home-dashboard {
+  max-width: none;
+}

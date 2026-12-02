@@ -1,5 +1,5 @@
 import React, {FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
-import {useNavigate} from "react-router-dom";
+import {useNavigate, useSearchParams} from "react-router-dom";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
 import {
 	createBranch,
@@ -23,6 +23,7 @@ const BRANCH_NAME_CONFLICT_FIELD = "Филиал с таким название�
 const BranchesPage: FC = () => {
 	const dispatch = useGlobalDispatch();
 	const navigate = useNavigate();
+	const [searchParams, setSearchParams] = useSearchParams();
 	const {list, total, limit, offset, listLoading, listErrorKind, createLoading, hallCounts} = useGlobalSelector(
 		state => state.branchReducer
 	);
@@ -60,6 +61,19 @@ const BranchesPage: FC = () => {
 		void dispatch(fetchBranchHallCounts(list.map(branch => branch.id)));
 	}, [dispatch, list, listLoading]);
 
+	useEffect(() => {
+		if (searchParams.get("modal") === "open" || searchParams.get("create") === "1") {
+			setCreateBanner(null);
+			setCreateFieldErrors(undefined);
+			setModalOpen(true);
+			if (searchParams.get("create") === "1") {
+				const next = new URLSearchParams(searchParams);
+				next.delete("create");
+				setSearchParams(next, {replace: true});
+			}
+		}
+	}, [searchParams, setSearchParams]);
+
 	const openModal = () => {
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
@@ -71,6 +85,11 @@ const BranchesPage: FC = () => {
 		setModalOpen(false);
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
+		if (searchParams.get("modal") === "open") {
+			const next = new URLSearchParams(searchParams);
+			next.delete("modal");
+			setSearchParams(next, {replace: true});
+		}
 	};
 
 	const handleCreate = async (body: PostBranchV1Request) => {

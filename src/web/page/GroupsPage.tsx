@@ -29,7 +29,7 @@ const GROUP_NAME_CONFLICT_FIELD = "Группа с таким названием
 const GroupsPage: FC = () => {
 	const dispatch = useGlobalDispatch();
 	const navigate = useNavigate();
-	const [searchParams] = useSearchParams();
+	const [searchParams, setSearchParams] = useSearchParams();
 	const coachIdParam = searchParams.get("coach_id");
 	const hallIdParam = searchParams.get("hall_id");
 	const coachIdFilter =
@@ -86,6 +86,19 @@ const GroupsPage: FC = () => {
 		}
 	}, [listErrorKind, dispatch]);
 
+	useEffect(() => {
+		if (searchParams.get("modal") === "open" || searchParams.get("create") === "1") {
+			setCreateBanner(null);
+			setCreateFieldErrors(undefined);
+			setModalOpen(true);
+			if (searchParams.get("create") === "1") {
+				const next = new URLSearchParams(searchParams);
+				next.delete("create");
+				setSearchParams(next, {replace: true});
+			}
+		}
+	}, [searchParams, setSearchParams]);
+
 	const openModal = () => {
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
@@ -97,6 +110,11 @@ const GroupsPage: FC = () => {
 		setModalOpen(false);
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
+		if (searchParams.get("modal") === "open") {
+			const next = new URLSearchParams(searchParams);
+			next.delete("modal");
+			setSearchParams(next, {replace: true});
+		}
 	};
 
 	const handleCreate = async (body: PostGroupV1Request) => {

@@ -1,5 +1,5 @@
 import React, {FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
-import {Link, useNavigate} from "react-router-dom";
+import {Link, useNavigate, useSearchParams} from "react-router-dom";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
 import {createCoach, fetchCoaches} from "../../data/state/coach/CoachReducer";
 import CoachV1Response from "../../api/models/coach/CoachV1Response";
@@ -29,6 +29,7 @@ const PHONE_CONFLICT_FIELD = "Этот номер уже используетс�
 const CoachesPage: FC = () => {
 	const dispatch = useGlobalDispatch();
 	const navigate = useNavigate();
+	const [searchParams, setSearchParams] = useSearchParams();
 	const {list, total, limit, offset, listLoading, listErrorKind, createLoading} = useGlobalSelector(
 		state => state.coachReducer
 	);
@@ -61,6 +62,19 @@ const CoachesPage: FC = () => {
 		}
 	}, [listErrorKind, dispatch]);
 
+	useEffect(() => {
+		if (searchParams.get("modal") === "open" || searchParams.get("create") === "1") {
+			setCreateBanner(null);
+			setCreateFieldErrors(undefined);
+			setModalOpen(true);
+			if (searchParams.get("create") === "1") {
+				const next = new URLSearchParams(searchParams);
+				next.delete("create");
+				setSearchParams(next, {replace: true});
+			}
+		}
+	}, [searchParams, setSearchParams]);
+
 	const openModal = () => {
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
@@ -72,6 +86,11 @@ const CoachesPage: FC = () => {
 		setModalOpen(false);
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
+		if (searchParams.get("modal") === "open") {
+			const next = new URLSearchParams(searchParams);
+			next.delete("modal");
+			setSearchParams(next, {replace: true});
+		}
 	};
 
 	const handleCreate = async (body: PostCoachV1Request) => {

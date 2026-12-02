@@ -10,6 +10,7 @@ import LogoutPage from "./page/LogoutPage";
 import SessionCheckPage from "./page/SessionCheckPage";
 import AdminBootstrapPage from "./page/AdminBootstrapPage";
 import SectionPlaceholder from "./page/SectionPlaceholder";
+import HomeDashboardPage from "./page/HomeDashboardPage";
 import AthletesPage from "./page/AthletesPage";
 import AthleteDetailPage from "./page/AthleteDetailPage";
 import CoachesPage from "./page/CoachesPage";
@@ -138,7 +139,7 @@ const Application: FC = () => {
 			<Route path="/login" element={<LoginPage/>}/>
 			<Route path="/logout" element={isAdmin ? <LogoutPage/> : <Navigate to="/login" replace/>}/>
 			<Route path="/" element={isAdmin ? <HomePage/> : <Navigate to="/login" replace/>}>
-				<Route index element={<SectionPlaceholder section="home"/>}/>
+				<Route index element={<HomeDashboardPage/>}/>
 				<Route path="calendar" element={<Navigate to="/schedule" replace/>}/>
 				<Route path="schedule/*" element={<SchedulePage/>}/>
 				<Route path="payments/*" element={<PaymentsPage/>}/>
