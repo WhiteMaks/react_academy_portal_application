@@ -6,7 +6,9 @@ export default interface GroupV1Response {
 	name: string;
 	coach_id: number;
 	hall_id: number;
-	direction?: string | null;
+	specialization_id: number;
+	specialization_name: string;
+	specialization_archived: boolean;
 	age_label?: string | null;
 	note?: string | null;
 	activity_status: string;

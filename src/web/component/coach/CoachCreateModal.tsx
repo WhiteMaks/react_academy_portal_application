@@ -1,4 +1,7 @@
 import React, {FC, FormEvent, useEffect, useRef, useState} from "react";
+import AcademyPortalService from "../../../api/AcademyPortalService";
+import SpecializationV1Response from "../../../api/models/specialization/SpecializationV1Response";
+import {fetchAllActiveSpecializations} from "../../../api/util/fetchAllActiveSpecializations";
 import PostCoachV1Request from "../../../api/models/coach/PostCoachV1Request";
 import DesignForm from "../common/design_form/DesignForm";
 import {FORM_CHECK_BANNER, focusFirstFieldByName} from "../common/design_form/formContract";
@@ -11,7 +14,7 @@ import {
 	CoachFormValues,
 	EMPTY_COACH_FORM
 } from "./coachFormTypes";
-import {clearCoachFieldErrorsOnChange, updateCoachFormValue} from "./coachFormFieldUtils";
+import {clearCoachFieldErrorsOnChange, toggleCoachSpecializationId, updateCoachFormValue} from "./coachFormFieldUtils";
 import {validateCoachForm} from "./coachFormValidate";
 
 export type CoachCreateModalProps = {
@@ -39,6 +42,8 @@ const CoachCreateModal: FC<CoachCreateModalProps> = ({
 	const [form, setForm] = useState<CoachFormValues>(EMPTY_COACH_FORM);
 	const [clientErrors, setClientErrors] = useState<CoachFormFieldErrors>({});
 	const [formCheckBanner, setFormCheckBanner] = useState<string | null>(null);
+	const [specializationOptions, setSpecializationOptions] = useState<SpecializationV1Response[]>([]);
+	const [optionsLoading, setOptionsLoading] = useState(false);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 	const dialogRef = useRef<HTMLDivElement>(null);
 	const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -59,6 +64,25 @@ const CoachCreateModal: FC<CoachCreateModalProps> = ({
 		}
 		wasOpenRef.current = open;
 	}, [open, onClearServerErrors]);
+
+	useEffect(() => {
+		if (!open) return;
+		let cancelled = false;
+		setOptionsLoading(true);
+		void fetchAllActiveSpecializations(AcademyPortalService.getInstance())
+			.then(options => {
+				if (!cancelled) setSpecializationOptions(options);
+			})
+			.catch(() => {
+				if (!cancelled) setSpecializationOptions([]);
+			})
+			.finally(() => {
+				if (!cancelled) setOptionsLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [open]);
 
 	useEffect(() => {
 		if (open) return;
@@ -100,11 +124,19 @@ const CoachCreateModal: FC<CoachCreateModalProps> = ({
 		setForm(prev => updateCoachFormValue(prev, key, value));
 		setClientErrors(prev => clearCoachFieldErrorsOnChange(prev, key));
 		setFormCheckBanner(null);
+		onClearServerErrors?.();
+	};
+
+	const onSpecializationToggle = (id: number, checked: boolean) => {
+		setForm(prev => toggleCoachSpecializationId(prev, id, checked));
+		setClientErrors(prev => clearCoachFieldErrorsOnChange(prev, "specialization_ids"));
+		setFormCheckBanner(null);
+		onClearServerErrors?.();
 	};
 
 	const handleSubmit = (event: FormEvent) => {
 		event.preventDefault();
-		if (submitting) return;
+		if (submitting || optionsLoading) return;
 		onClearServerErrors?.();
 		const result = validateCoachForm(form);
 		if (!result.ok) {
@@ -156,13 +188,20 @@ const CoachCreateModal: FC<CoachCreateModalProps> = ({
 						form={form}
 						fieldError={fieldError}
 						onFieldChange={onFieldChange}
+						onSpecializationToggle={onSpecializationToggle}
+						specializationOptions={specializationOptions}
+						fieldsDisabled={submitting || optionsLoading}
 						idPrefix="coach-create"
 					/>
 					<footer className="academy-modal__actions">
 						<button type="button" className="btn" disabled={submitting} onClick={onClose}>
 							Отмена
 						</button>
-						<button type="submit" className="btn btn--gold" disabled={submitting}>
+						<button
+							type="submit"
+							className="btn btn--gold"
+							disabled={submitting || optionsLoading || specializationOptions.length === 0}
+						>
 							Сохранить
 						</button>
 					</footer>

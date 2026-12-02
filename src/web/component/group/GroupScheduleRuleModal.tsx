@@ -13,6 +13,7 @@ import {
 	ScheduleRuleFormValues
 } from "./scheduleRuleFormTypes";
 import {validateScheduleRuleForm} from "./scheduleRuleFormValidate";
+import {maskRuDateInput} from "../../util/athleteDisplay";
 import {maskTimeInput, normalizeTime24OnBlur, TIME_24_PLACEHOLDER} from "../../util/timeInput";
 import PostGroupScheduleRuleV1Request from "../../../api/models/group/PostGroupScheduleRuleV1Request";
 
@@ -272,13 +273,15 @@ const GroupScheduleRuleModal: FC<GroupScheduleRuleModalProps> = ({
 									required
 									name="once_date"
 									label="Дата занятия"
-									type="date"
+									inputMode="numeric"
+									placeholder="дд.мм.гггг"
+									autoComplete="off"
 									value={form.once_date}
 									error={fieldError("once_date")}
 									invalid={Boolean(fieldError("once_date"))}
 									readOnly={submitting}
 									onChange={event => {
-										setForm(prev => ({...prev, once_date: event.target.value}));
+										setForm(prev => ({...prev, once_date: maskRuDateInput(event.target.value)}));
 										setClientErrors(prev => {
 											const copy = {...prev};
 											delete copy.once_date;
@@ -397,10 +400,21 @@ const GroupScheduleRuleModal: FC<GroupScheduleRuleModalProps> = ({
 									id="rule-until-date"
 									name="until_date"
 									label="Повторять по дату (необязательно)"
-									type="date"
+									inputMode="numeric"
+									placeholder="дд.мм.гггг"
+									autoComplete="off"
 									value={form.until_date}
+									error={fieldError("until_date")}
+									invalid={Boolean(fieldError("until_date"))}
 									readOnly={submitting}
-									onChange={event => setForm(prev => ({...prev, until_date: event.target.value}))}
+									onChange={event => {
+										setForm(prev => ({...prev, until_date: maskRuDateInput(event.target.value)}));
+										setClientErrors(prev => {
+											const copy = {...prev};
+											delete copy.until_date;
+											return copy;
+										});
+									}}
 								/>
 								<p className="academy-field__hint">Пусто — бессрочно.</p>
 							</div>

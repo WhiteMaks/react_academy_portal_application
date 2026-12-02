@@ -2,7 +2,6 @@ import PostGroupV1Request from "../../../api/models/group/PostGroupV1Request";
 import PutGroupV1Request from "../../../api/models/group/PutGroupV1Request";
 import {
 	GROUP_AGE_LABEL_MAX_LEN,
-	GROUP_DIRECTION_MAX_LEN,
 	GROUP_FIELD_TOO_LONG_MSG,
 	GROUP_NAME_MAX_LEN,
 	GROUP_NOTE_MAX_LEN
@@ -34,9 +33,9 @@ const sharedScalarValidation = (form: GroupFormValues, errors: GroupFormFieldErr
 		}
 	}
 
-	const direction = form.direction.trim();
-	if (direction && tooLong(direction, GROUP_DIRECTION_MAX_LEN)) {
-		errors.direction = GROUP_FIELD_TOO_LONG_MSG(GROUP_DIRECTION_MAX_LEN);
+	const specializationId = Number(form.specialization_id);
+	if (!form.specialization_id.trim() || !Number.isSafeInteger(specializationId) || specializationId <= 0) {
+		errors.specialization_id = "Выберите специализацию";
 	}
 
 	const ageLabel = form.age_label.trim();
@@ -49,7 +48,14 @@ const sharedScalarValidation = (form: GroupFormValues, errors: GroupFormFieldErr
 		errors.note = GROUP_FIELD_TOO_LONG_MSG(GROUP_NOTE_MAX_LEN);
 	}
 
-	return {name, coachId, hallId: includeHall ? Number(form.hall_id) : undefined, direction, ageLabel, note};
+	return {
+		name,
+		coachId,
+		hallId: includeHall ? Number(form.hall_id) : undefined,
+		specializationId,
+		ageLabel,
+		note
+	};
 };
 
 export const validateGroupCreateForm = (form: GroupFormValues): GroupFormValidateResult => {
@@ -61,9 +67,9 @@ export const validateGroupCreateForm = (form: GroupFormValues): GroupFormValidat
 	const body: PostGroupV1Request = {
 		name: parsed.name,
 		coach_id: parsed.coachId,
-		hall_id: parsed.hallId as number
+		hall_id: parsed.hallId as number,
+		specialization_id: parsed.specializationId
 	};
-	if (parsed.direction) body.direction = parsed.direction;
 	if (parsed.ageLabel) body.age_label = parsed.ageLabel;
 	if (parsed.note) body.note = parsed.note;
 	return {ok: true, body};
@@ -79,9 +85,9 @@ export const validateGroupDetailForm = (
 	}
 	const putBody: Omit<PutGroupV1Request, "activity_status"> = {
 		name: parsed.name,
-		coach_id: parsed.coachId
+		coach_id: parsed.coachId,
+		specialization_id: parsed.specializationId
 	};
-	if (parsed.direction) putBody.direction = parsed.direction;
 	if (parsed.ageLabel) putBody.age_label = parsed.ageLabel;
 	if (parsed.note) putBody.note = parsed.note;
 	return {ok: true, putBody};

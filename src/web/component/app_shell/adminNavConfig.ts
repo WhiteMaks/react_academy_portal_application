@@ -10,6 +10,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 	{path: "/athletes", label: "Спортсмены", icon: "♙", match: p => p.startsWith("/athletes")},
 	{path: "/coaches", label: "Тренеры", icon: "♟", match: p => p.startsWith("/coaches")},
 	{path: "/gyms", label: "Филиалы", icon: "▦", match: p => p.startsWith("/gyms")},
+	{path: "/specializations", label: "Специализации", icon: "◎", match: p => p.startsWith("/specializations")},
 	{path: "/groups", label: "Группы", icon: "◉", match: p => p.startsWith("/groups")},
 	{path: "/schedule", label: "Расписание", icon: "▣", match: p => p.startsWith("/schedule")},
 	{path: "/attendance", label: "Посещаемость", icon: "✓", match: p => p.startsWith("/attendance")},

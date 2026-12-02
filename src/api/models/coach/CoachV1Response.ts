@@ -1,3 +1,5 @@
+import CoachSpecializationEmbedV1 from "./CoachSpecializationEmbedV1";
+
 export default interface CoachV1Response {
 	id: number;
 	last_name: string;
@@ -5,7 +7,8 @@ export default interface CoachV1Response {
 	patronymic?: string | null;
 	birth_date: string;
 	phone: string;
-	specialization: string;
+	specialization_ids: number[];
+	specializations: CoachSpecializationEmbedV1[];
 	note?: string | null;
 	activity_status: string;
 	archived_at?: string | null;

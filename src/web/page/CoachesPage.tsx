@@ -17,6 +17,7 @@ import {
 	formatPersonName
 } from "../util/athleteDisplay";
 import {logoutUser} from "../../data/state/user/UserTokenReducer";
+import {formatCoachSpecializationsCell} from "../util/coachSpecializationsDisplay";
 
 import {useGroupCountsMap} from "../hook/useGroupCountsMap";
 import {buildGroupsListHref, formatGroupsCountLabel, GROUPS_NONE_LABEL} from "../util/groupCountsDisplay";
@@ -139,7 +140,7 @@ const CoachesPage: FC = () => {
 				<div>
 					<p className="page-head__eyebrow">Команда</p>
 					<h1>Тренеры</h1>
-					<p className="page-head__sub">Специализация, контакты и закреплённые группы.</p>
+					<p className="page-head__sub">Специализации, контакты и закреплённые группы.</p>
 				</div>
 				<div className="page-head__actions">
 					<button type="button" className="btn btn--gold" aria-haspopup="dialog" onClick={openModal}>
@@ -192,7 +193,7 @@ const CoachesPage: FC = () => {
 					<thead>
 						<tr>
 							<th scope="col">Тренер</th>
-							<th scope="col">Направление</th>
+							<th scope="col">Специализации</th>
 							<th scope="col">Группы</th>
 							<th scope="col">Телефон</th>
 							<th scope="col">Примечание</th>
@@ -220,6 +221,7 @@ const CoachesPage: FC = () => {
 							? list.map(coach => {
 								const name = formatPersonName(coach.first_name, coach.last_name, coach.patronymic);
 								const status = activityStatusLabel(coach.activity_status);
+								const specsCell = formatCoachSpecializationsCell(coach);
 								return (
 									<tr
 										key={coach.id}
@@ -252,7 +254,9 @@ const CoachesPage: FC = () => {
 												</span>
 											</div>
 										</td>
-										<td data-label="Направление">{coach.specialization}</td>
+										<td data-label="Специализации" title={specsCell.title}>
+											{specsCell.display}
+										</td>
 										<td data-label="Группы">
 											{groupCountsByCoach[coach.id] === undefined ? (
 												"—"

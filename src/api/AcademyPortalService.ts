@@ -36,6 +36,21 @@ import ScheduleEventV1Response from "./models/schedule/ScheduleEventV1Response";
 import AttendanceSessionSummaryV1Response from "./models/attendance/AttendanceSessionSummaryV1Response";
 import GetGroupAttendanceV1Response from "./models/attendance/GetGroupAttendanceV1Response";
 import PutGroupAttendanceV1Request from "./models/attendance/PutGroupAttendanceV1Request";
+import GetPaymentsOverviewV1Response from "./models/payments/GetPaymentsOverviewV1Response";
+import PaymentOverviewAthleteV1 from "./models/payments/PaymentOverviewAthleteV1";
+import PostPaymentRecordV1Request from "./models/payments/PostPaymentRecordV1Request";
+import PaymentRecordV1Response from "./models/payments/PaymentRecordV1Response";
+import AthleteBillingProfileV1Response from "./models/payments/AthleteBillingProfileV1Response";
+import PatchAthleteBillingProfileV1Request from "./models/payments/PatchAthleteBillingProfileV1Request";
+import GroupPricingV1Response from "./models/payments/GroupPricingV1Response";
+import PutGroupPricingV1Request from "./models/payments/PutGroupPricingV1Request";
+import GetAthleteWalletV1Response from "./models/payments/GetAthleteWalletV1Response";
+import AthleteSubscriptionV1 from "./models/payments/AthleteSubscriptionV1";
+import WalletLedgerEntryV1 from "./models/payments/WalletLedgerEntryV1";
+import GetSpecializationsV1Response from "./models/specialization/GetSpecializationsV1Response";
+import SpecializationV1Response from "./models/specialization/SpecializationV1Response";
+import PostSpecializationV1Request from "./models/specialization/PostSpecializationV1Request";
+import PutSpecializationV1Request from "./models/specialization/PutSpecializationV1Request";
 
 class AcademyPortalService {
 	private static instance: AcademyPortalService | null = null;
@@ -80,11 +95,19 @@ class AcademyPortalService {
 	private readonly GROUPS: string = this.API + "/groups";
 	private readonly GROUPS_V1: string = this.GROUPS + this.V1;
 
+	private readonly SPECIALIZATION: string = this.API + "/specialization";
+	private readonly SPECIALIZATION_V1: string = this.SPECIALIZATION + this.V1;
+	private readonly SPECIALIZATIONS: string = this.API + "/specializations";
+	private readonly SPECIALIZATIONS_V1: string = this.SPECIALIZATIONS + this.V1;
+
 	private readonly SCHEDULE: string = this.API + "/schedule";
 	private readonly SCHEDULE_V1: string = this.SCHEDULE + this.V1;
 
 	private readonly ATTENDANCE: string = this.API + "/attendance";
 	private readonly ATTENDANCE_V1: string = this.ATTENDANCE + this.V1;
+
+	private readonly PAYMENTS: string = this.API + "/payments";
+	private readonly PAYMENTS_V1: string = this.PAYMENTS + this.V1;
 
 	private constructor(host: string) {
 		this.host = host;
@@ -555,10 +578,129 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getSpecializationsV1(params: {
+		q?: string;
+		activity_status?: string;
+		include_archived?: boolean;
+		limit?: number;
+		offset?: number;
+	}): Promise<GetSpecializationsV1Response> {
+		const search = new URLSearchParams();
+		if (params.q?.trim()) search.set("q", params.q.trim());
+		if (params.activity_status?.trim()) search.set("activity_status", params.activity_status.trim());
+		if (params.include_archived !== undefined) {
+			search.set("include_archived", params.include_archived ? "true" : "false");
+		}
+		if (params.limit !== undefined) search.set("limit", String(params.limit));
+		if (params.offset !== undefined) search.set("offset", String(params.offset));
+		const query = search.toString();
+		const url = this.host + this.SPECIALIZATIONS_V1 + (query ? `?${query}` : "");
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isSpecializationsListResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async getSpecializationV1(id: string): Promise<SpecializationV1Response> {
+		const url = `${this.host}${this.SPECIALIZATIONS_V1}/${encodeURIComponent(id)}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isSpecializationResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async postSpecializationV1(request: PostSpecializationV1Request): Promise<SpecializationV1Response> {
+		const url = this.host + this.SPECIALIZATION_V1;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 409) throw new ApiError("conflict", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		if (response.status !== 201) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isSpecializationResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async putSpecializationV1(
+		id: string,
+		request: PutSpecializationV1Request
+	): Promise<SpecializationV1Response> {
+		const url = `${this.host}${this.SPECIALIZATIONS_V1}/${encodeURIComponent(id)}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "PUT",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 409) throw new ApiError("conflict", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isSpecializationResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
 	public async getGroupsV1(params: {
 		q?: string;
 		coach_id?: number;
 		hall_id?: number;
+		specialization_id?: number;
 		activity_status?: string;
 		limit?: number;
 		offset?: number;
@@ -567,6 +709,9 @@ class AcademyPortalService {
 		if (params.q?.trim()) search.set("q", params.q.trim());
 		if (params.coach_id !== undefined) search.set("coach_id", String(params.coach_id));
 		if (params.hall_id !== undefined) search.set("hall_id", String(params.hall_id));
+		if (params.specialization_id !== undefined) {
+			search.set("specialization_id", String(params.specialization_id));
+		}
 		if (params.activity_status?.trim()) search.set("activity_status", params.activity_status.trim());
 		if (params.limit !== undefined) search.set("limit", String(params.limit));
 		if (params.offset !== undefined) search.set("offset", String(params.offset));
@@ -899,6 +1044,192 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getPaymentsOverviewV1(params: {
+		q?: string;
+		billing_mode?: string;
+		include_inactive?: boolean;
+	}): Promise<GetPaymentsOverviewV1Response> {
+		const search = new URLSearchParams();
+		if (params.q) search.set("q", params.q);
+		if (params.billing_mode) search.set("billing_mode", params.billing_mode);
+		if (params.include_inactive) search.set("include_inactive", "true");
+		const qs = search.toString();
+		const url = `${this.host}${this.PAYMENTS_V1}/overview${qs ? `?${qs}` : ""}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isPaymentsOverviewResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async postPaymentRecordV1(request: PostPaymentRecordV1Request): Promise<PaymentRecordV1Response> {
+		const url = `${this.host}${this.PAYMENTS_V1}/records`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isPaymentRecordResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async getAthleteWalletV1(
+		athleteId: string,
+		params?: {ledger_limit?: number}
+	): Promise<GetAthleteWalletV1Response> {
+		const search = new URLSearchParams();
+		if (params?.ledger_limit != null) search.set("ledger_limit", String(params.ledger_limit));
+		const qs = search.toString();
+		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/wallet${qs ? `?${qs}` : ""}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isAthleteWalletResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async getAthleteBillingProfileV1(athleteId: string): Promise<AthleteBillingProfileV1Response> {
+		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/billing-profile`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isAthleteBillingProfileResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async patchAthleteBillingProfileV1(
+		athleteId: string,
+		request: PatchAthleteBillingProfileV1Request
+	): Promise<AthleteBillingProfileV1Response> {
+		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/billing-profile`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "PATCH",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isAthleteBillingProfileResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async getGroupPricingV1(groupId: string): Promise<GroupPricingV1Response> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/pricing`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupPricingResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async putGroupPricingV1(groupId: string, request: PutGroupPricingV1Request): Promise<GroupPricingV1Response> {
+		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/pricing`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "PUT",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupPricingResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
 	public async getScheduleEventsV1(params: {
 		from: string;
 		to: string;
@@ -1086,6 +1417,10 @@ class AcademyPortalService {
 			value.athletes.every(item => this.isAthleteResponse(item));
 	}
 
+	private isCoachSpecializationEmbed(value: unknown): boolean {
+		return this.isRecord(value) && typeof value.id === "number" && typeof value.name === "string";
+	}
+
 	private isCoachResponse(value: unknown): value is CoachV1Response {
 		return this.isRecord(value) &&
 			typeof value.id === "number" &&
@@ -1093,7 +1428,10 @@ class AcademyPortalService {
 			typeof value.first_name === "string" &&
 			typeof value.birth_date === "string" &&
 			typeof value.phone === "string" &&
-			typeof value.specialization === "string" &&
+			Array.isArray(value.specialization_ids) &&
+			value.specialization_ids.every((id: unknown) => typeof id === "number") &&
+			Array.isArray(value.specializations) &&
+			value.specializations.every(item => this.isCoachSpecializationEmbed(item)) &&
 			typeof value.activity_status === "string";
 	}
 
@@ -1152,12 +1490,30 @@ class AcademyPortalService {
 			typeof value.activity_status === "string";
 	}
 
+	private isSpecializationResponse(value: unknown): value is SpecializationV1Response {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.name === "string" &&
+			typeof value.activity_status === "string";
+	}
+
+	private isSpecializationsListResponse(value: unknown): value is GetSpecializationsV1Response {
+		if (!this.isRecord(value) || !Array.isArray(value.specializations)) return false;
+		return typeof value.total === "number" &&
+			typeof value.limit === "number" &&
+			typeof value.offset === "number" &&
+			value.specializations.every(item => this.isSpecializationResponse(item));
+	}
+
 	private isGroupResponse(value: unknown): value is GroupV1Response {
 		return this.isRecord(value) &&
 			typeof value.id === "number" &&
 			typeof value.name === "string" &&
 			typeof value.coach_id === "number" &&
 			typeof value.hall_id === "number" &&
+			typeof value.specialization_id === "number" &&
+			typeof value.specialization_name === "string" &&
+			typeof value.specialization_archived === "boolean" &&
 			typeof value.activity_status === "string" &&
 			typeof value.members_count === "number" &&
 			this.isGroupCoachEmbed(value.coach) &&
@@ -1272,16 +1628,139 @@ class AcademyPortalService {
 			typeof value.updated_at === "string";
 	}
 
+	private isPaymentAlertResponse(value: unknown): boolean {
+		return this.isRecord(value) &&
+			typeof value.athlete_id === "number" &&
+			typeof value.code === "string" &&
+			typeof value.label === "string";
+	}
+
+	private isAttendanceWarningResponse(value: unknown): boolean {
+		return this.isRecord(value) &&
+			typeof value.athlete_id === "number" &&
+			typeof value.code === "string" &&
+			typeof value.message === "string";
+	}
+
 	private isGroupAttendanceResponse(value: unknown): value is GetGroupAttendanceV1Response {
+		if (!this.isRecord(value) ||
+			typeof value.group_id !== "number" ||
+			typeof value.session_id !== "number" ||
+			typeof value.rule_id !== "number" ||
+			typeof value.occurrence_date !== "string" ||
+			typeof value.start_time !== "string" ||
+			typeof value.end_time !== "string" ||
+			!Array.isArray(value.marks) ||
+			!value.marks.every(item => this.isAttendanceMarkResponse(item))) {
+			return false;
+		}
+		if (value.payment_alerts !== undefined &&
+			(!Array.isArray(value.payment_alerts) ||
+				!value.payment_alerts.every(item => this.isPaymentAlertResponse(item)))) {
+			return false;
+		}
+		if (value.warnings !== undefined &&
+			(!Array.isArray(value.warnings) ||
+				!value.warnings.every(item => this.isAttendanceWarningResponse(item)))) {
+			return false;
+		}
+		return true;
+	}
+
+	private isPaymentOverviewRow(value: unknown): value is PaymentOverviewAthleteV1 {
+		return this.isRecord(value) &&
+			typeof value.athlete_id === "number" &&
+			typeof value.last_name === "string" &&
+			typeof value.first_name === "string" &&
+			typeof value.billing_mode === "string" &&
+			typeof value.balance_cents === "number" &&
+			typeof value.training_access_when_in_debt === "string";
+	}
+
+	private isPaymentsOverviewResponse(value: unknown): value is GetPaymentsOverviewV1Response {
+		return this.isRecord(value) &&
+			Array.isArray(value.negative_balance) &&
+			Array.isArray(value.subscription_expiring) &&
+			Array.isArray(value.no_coverage) &&
+			value.negative_balance.every(row => this.isPaymentOverviewRow(row)) &&
+			value.subscription_expiring.every(row => this.isPaymentOverviewRow(row)) &&
+			value.no_coverage.every(row => this.isPaymentOverviewRow(row));
+	}
+
+	private isPaymentRecordResponse(value: unknown): value is PaymentRecordV1Response {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.athlete_id === "number" &&
+			typeof value.kind === "string" &&
+			typeof value.amount_cents === "number" &&
+			typeof value.paid_at === "string" &&
+			typeof value.method === "string" &&
+			typeof value.created_at === "string" &&
+			typeof value.balance_cents_after === "number";
+	}
+
+	private isAthleteSubscriptionResponse(value: unknown): value is AthleteSubscriptionV1 {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.subscription_type === "string" &&
+			typeof value.status === "string" &&
+			typeof value.created_at === "string" &&
+			typeof value.updated_at === "string";
+	}
+
+	private isWalletLedgerEntryResponse(value: unknown): value is WalletLedgerEntryV1 {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.entry_kind === "string" &&
+			typeof value.amount_cents === "number" &&
+			typeof value.balance_after_cents === "number" &&
+			typeof value.created_at === "string";
+	}
+
+	private isAthleteWalletResponse(value: unknown): value is GetAthleteWalletV1Response {
+		return this.isRecord(value) &&
+			typeof value.athlete_id === "number" &&
+			typeof value.balance_cents === "number" &&
+			(value.ledger_total_count === undefined || typeof value.ledger_total_count === "number") &&
+			Array.isArray(value.subscriptions) &&
+			Array.isArray(value.ledger) &&
+			value.subscriptions.every(item => this.isAthleteSubscriptionResponse(item)) &&
+			value.ledger.every(item => this.isWalletLedgerEntryResponse(item));
+	}
+
+	private isAthleteBillingProfileResponse(value: unknown): value is AthleteBillingProfileV1Response {
+		if (
+			!this.isRecord(value) ||
+			typeof value.athlete_id !== "number" ||
+			typeof value.billing_mode !== "string" ||
+			typeof value.tariff_override !== "string" ||
+			typeof value.is_exempt !== "boolean" ||
+			typeof value.training_access_when_in_debt !== "string" ||
+			typeof value.updated_at !== "string"
+		) {
+			return false;
+		}
+		if (value.pricing_group_options !== undefined) {
+			if (!Array.isArray(value.pricing_group_options)) return false;
+			if (
+				!value.pricing_group_options.every(
+					item =>
+						this.isRecord(item) && typeof item.id === "number" && typeof item.name === "string"
+				)
+			) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private isGroupPricingResponse(value: unknown): value is GroupPricingV1Response {
 		return this.isRecord(value) &&
 			typeof value.group_id === "number" &&
-			typeof value.session_id === "number" &&
-			typeof value.rule_id === "number" &&
-			typeof value.occurrence_date === "string" &&
-			typeof value.start_time === "string" &&
-			typeof value.end_time === "string" &&
-			Array.isArray(value.marks) &&
-			value.marks.every(item => this.isAttendanceMarkResponse(item));
+			typeof value.monthly_default_cents === "number" &&
+			typeof value.session_default_cents === "number" &&
+			typeof value.effective_from === "string" &&
+			typeof value.updated_at === "string";
 	}
 }
 

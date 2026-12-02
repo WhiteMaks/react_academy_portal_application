@@ -1,7 +1,7 @@
 import React, {ChangeEvent, FC} from "react";
+import {Link} from "react-router-dom";
 import {
 	GROUP_AGE_LABEL_MAX_LEN,
-	GROUP_DIRECTION_MAX_LEN,
 	GROUP_NAME_MAX_LEN,
 	GROUP_NOTE_MAX_LEN
 } from "../../../api/constants/groupFieldLimits";
@@ -10,6 +10,7 @@ import TextAreaField from "../common/text_area_field/TextAreaField";
 import {formatGroupCoachName, formatHallWithBranch} from "../../util/groupDisplay";
 import CoachV1Response from "../../../api/models/coach/CoachV1Response";
 import HallV1Response from "../../../api/models/hall/HallV1Response";
+import {SpecializationSelectOption} from "../../../api/util/mergeCurrentSpecializationOption";
 import {GroupFormField, GroupFormValues} from "./groupFormTypes";
 
 export type GroupFormFieldsProps = {
@@ -23,6 +24,8 @@ export type GroupFormFieldsProps = {
 	mode: "create" | "detail";
 	coachOptions: CoachV1Response[];
 	hallOptions?: HallV1Response[];
+	specializationOptions: SpecializationSelectOption[];
+	showSpecializationArchivedHint?: boolean;
 	showSectionLead?: boolean;
 };
 
@@ -37,10 +40,13 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 	mode,
 	coachOptions,
 	hallOptions = [],
+	specializationOptions,
+	showSpecializationArchivedHint = false,
 	showSectionLead = false
 }) => {
 	const SectionTitle = sectionHeading;
 	const blockTitleId = `${idPrefix}-group-block-title`;
+	const specsEmpty = specializationOptions.length === 0;
 
 	const renderSelectField = (
 		name: GroupFormField,
@@ -71,7 +77,7 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 					autoComplete="off"
 					value={value}
 					required={required}
-					disabled={fieldsDisabled}
+					disabled={fieldsDisabled || (name === "specialization_id" && specsEmpty)}
 					aria-invalid={Boolean(error)}
 					aria-labelledby={`${id}-label`}
 					aria-describedby={errorId}
@@ -180,19 +186,29 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 							</p>
 						</label>
 					)}
-					<TextField
-						useDesignKit
-						id={`${idPrefix}-direction`}
-						name="direction"
-						label="Направление"
-						maxLength={GROUP_DIRECTION_MAX_LEN}
-						placeholder={mode === "create" ? "Кикбоксинг, каратэ…" : undefined}
-						value={form.direction}
-						error={fieldError("direction")}
-						invalid={Boolean(fieldError("direction"))}
-						readOnly={fieldsDisabled}
-						onChange={event => onFieldChange("direction", event.target.value)}
-					/>
+					<div>
+						{renderSelectField(
+							"specialization_id",
+							"Направление",
+							form.specialization_id,
+							true,
+							specializationOptions,
+							"Выберите специализацию"
+						)}
+						{mode === "create" && specsEmpty ? (
+							<p className="academy-field__hint">
+								<Link className="btn btn--link" to="/specializations" onClick={event => event.stopPropagation()}>
+									Добавьте специализацию
+								</Link>{" "}
+								в справочнике, чтобы создать группу.
+							</p>
+						) : null}
+						{showSpecializationArchivedHint ? (
+							<p className="academy-field__hint">
+								Текущее направление в архиве — остаётся выбранным; смена только на активную специализацию.
+							</p>
+						) : null}
+					</div>
 					<TextField
 						useDesignKit
 						id={`${idPrefix}-age`}

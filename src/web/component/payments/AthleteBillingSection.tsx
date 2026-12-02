@@ -1,0 +1,238 @@
+import React, {FC, FormEvent, useCallback, useEffect, useState} from "react";
+import {Link} from "react-router-dom";
+import AcademyPortalService from "../../../api/AcademyPortalService";
+import {toApiFailure} from "../../../api/ApiError";
+import {AthletePricingGroupOptionV1} from "../../../api/models/payments/AthleteBillingProfileV1Response";
+import {billingProfileGroupOptions} from "../../util/billingProfileGroupOptions";
+import DesignForm from "../common/design_form/DesignForm";
+import {FORM_CHECK_BANNER, focusFirstFieldByName} from "../common/design_form/formContract";
+import FormCheckBanner from "../common/form_check_banner/FormCheckBanner";
+import {
+	BILLING_PROFILE_FIELD_FOCUS_ORDER,
+	BillingProfileFormField,
+	BillingProfileFormFieldErrors,
+	BillingProfileFormValues,
+	EMPTY_BILLING_PROFILE_FORM,
+	billingProfileResponseToForm,
+	isBillingProfileFormDirty
+} from "./billingProfileFormTypes";
+import {validateBillingProfileForm} from "./billingProfileFormValidate";
+import BillingProfileFields from "./BillingProfileFields";
+import {billingModeSelectLabel, trainingAccessClass, trainingAccessLabel} from "../../util/paymentsDisplay";
+
+export type AthleteBillingSectionProps = {
+	athleteId: string;
+	athleteName: string;
+	onUnauthorized: () => void;
+};
+
+const AthleteBillingSection: FC<AthleteBillingSectionProps> = ({
+	athleteId,
+	athleteName,
+	onUnauthorized
+}) => {
+	const [form, setForm] = useState<BillingProfileFormValues>(EMPTY_BILLING_PROFILE_FORM);
+	const [baseline, setBaseline] = useState<BillingProfileFormValues>(EMPTY_BILLING_PROFILE_FORM);
+	const [clientErrors, setClientErrors] = useState<BillingProfileFormFieldErrors>({});
+	const [formCheckBanner, setFormCheckBanner] = useState<string | null>(null);
+	const [bannerError, setBannerError] = useState<string | null>(null);
+	const [pageSuccess, setPageSuccess] = useState<string | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [submitting, setSubmitting] = useState(false);
+	const [groupOptions, setGroupOptions] = useState<AthletePricingGroupOptionV1[]>([]);
+	const [summaryMode, setSummaryMode] = useState("—");
+	const [summaryGroup, setSummaryGroup] = useState("—");
+	const [summaryAccess, setSummaryAccess] = useState("deny");
+
+	const loadProfile = useCallback(async () => {
+		setLoading(true);
+		setBannerError(null);
+		const service = AcademyPortalService.getInstance();
+		try {
+			const profile = await service.getAthleteBillingProfileV1(athleteId);
+			const groups = billingProfileGroupOptions(profile);
+			const values = billingProfileResponseToForm(profile);
+			setForm(values);
+			setBaseline(values);
+			setGroupOptions(groups);
+			setSummaryMode(billingModeSelectLabel(profile.billing_mode));
+			const groupName =
+				groups.find(g => g.id === profile.pricing_group_id)?.name ??
+				(profile.pricing_group_id ? String(profile.pricing_group_id) : "—");
+			setSummaryGroup(groupName);
+			setSummaryAccess(profile.training_access_when_in_debt);
+		} catch (error) {
+			const failure = toApiFailure(error);
+			if (failure.kind === "unauthorized") {
+				onUnauthorized();
+				return;
+			}
+			setBannerError("Не удалось загрузить тариф. Проверьте соединение и попробуйте снова.");
+		} finally {
+			setLoading(false);
+		}
+	}, [athleteId, onUnauthorized]);
+
+	useEffect(() => {
+		void loadProfile();
+	}, [loadProfile]);
+
+	const fieldError = (field: BillingProfileFormField): string | undefined => clientErrors[field];
+
+	const onFieldChange = (field: BillingProfileFormField, value: string) => {
+		setForm(prev => ({...prev, [field]: value}));
+		setClientErrors(prev => {
+			const next = {...prev};
+			delete next[field];
+			return next;
+		});
+		setFormCheckBanner(null);
+		setBannerError(null);
+		setPageSuccess(null);
+	};
+
+	const focusFirstInvalidField = (errors: BillingProfileFormFieldErrors) => {
+		const names = BILLING_PROFILE_FIELD_FOCUS_ORDER.filter(field => errors[field]);
+		focusFirstFieldByName(document.getElementById("athleteBillingForm"), names);
+	};
+
+	const handleReset = () => {
+		setForm(baseline);
+		setClientErrors({});
+		setFormCheckBanner(null);
+		setBannerError(null);
+	};
+
+	const handleSubmit = (event: FormEvent) => {
+		event.preventDefault();
+		if (submitting || loading) return;
+		const result = validateBillingProfileForm(form);
+		if (!result.ok) {
+			setClientErrors(result.errors);
+			setFormCheckBanner(FORM_CHECK_BANNER);
+			focusFirstInvalidField(result.errors);
+			return;
+		}
+		setClientErrors({});
+		setFormCheckBanner(null);
+		setBannerError(null);
+		setSubmitting(true);
+		const service = AcademyPortalService.getInstance();
+		void service
+			.patchAthleteBillingProfileV1(athleteId, result.body)
+			.then(async profile => {
+				const values = billingProfileResponseToForm(profile);
+				const groups = billingProfileGroupOptions(profile);
+				setForm(values);
+				setBaseline(values);
+				setGroupOptions(groups);
+				setSummaryMode(billingModeSelectLabel(profile.billing_mode));
+				const groupName =
+					groups.find(g => g.id === profile.pricing_group_id)?.name ??
+					(profile.pricing_group_id ? String(profile.pricing_group_id) : "—");
+				setSummaryGroup(groupName);
+				setSummaryAccess(profile.training_access_when_in_debt);
+				setPageSuccess("Тариф сохранён.");
+			})
+			.catch(error => {
+				const failure = toApiFailure(error);
+				if (failure.kind === "unauthorized") {
+					onUnauthorized();
+					return;
+				}
+				setBannerError("Не удалось сохранить тариф. Проверьте сеть и попробуйте снова.");
+			})
+			.finally(() => setSubmitting(false));
+	};
+
+	return (
+		<section className="athletes-detail__billing-section" aria-labelledby="billing-section-title">
+			<header className="athletes-detail__billing-head">
+				<div>
+					<h2 id="billing-section-title">Тариф и оплата</h2>
+					<p className="athletes-detail__billing-sub">
+						Режим, группа тарификации и допуск при долге.
+					</p>
+				</div>
+				<Link className="btn btn--small" to="/payments">
+					Перейти к платежам
+				</Link>
+			</header>
+
+			<dl className="billing-profile__summary" aria-label="Текущий тариф (сводка)">
+				<div>
+					<dt>Режим</dt>
+					<dd>{summaryMode}</dd>
+				</div>
+				<div>
+					<dt>Группа тарификации</dt>
+					<dd>{summaryGroup}</dd>
+				</div>
+				<div>
+					<dt>Допуск при долге</dt>
+					<dd>
+						<span className={`data-table__status ${trainingAccessClass(summaryAccess)}`}>
+							{trainingAccessLabel(summaryAccess)}
+						</span>
+					</dd>
+				</div>
+			</dl>
+
+			{pageSuccess ? (
+				<p className="academy-alert academy-alert--success" role="status">
+					{pageSuccess}
+				</p>
+			) : null}
+
+			<div
+				className={
+					loading
+						? "athletes-detail__billing-card athletes-detail__billing-card--loading"
+						: "athletes-detail__billing-card"
+				}
+			>
+				{loading ? (
+					<div className="athletes-detail__loading" role="status" aria-live="polite">
+						<div className="data-table__spinner" aria-hidden="true"/>
+						<p className="athletes-detail__loading-text">Загрузка тарифа…</p>
+					</div>
+				) : null}
+				{formCheckBanner ? <FormCheckBanner message={formCheckBanner}/> : null}
+				{bannerError && !formCheckBanner ? <FormCheckBanner message={bannerError}/> : null}
+				<DesignForm
+					id="athleteBillingForm"
+					className="billing-profile__form athletes-detail__billing-form"
+					onSubmit={handleSubmit}
+					aria-hidden={loading || undefined}
+				>
+					<BillingProfileFields
+						form={form}
+						fieldError={fieldError}
+						onFieldChange={onFieldChange}
+						groupOptions={groupOptions}
+						idPrefix="athlete-billing"
+						athleteName={athleteName}
+						variant="detail"
+						fieldsDisabled={submitting || loading}
+					/>
+					<footer className="athletes-detail__billing-actions">
+						<button
+							type="button"
+							className="btn"
+							id="billing-reset"
+							disabled={submitting || loading || !isBillingProfileFormDirty(form, baseline)}
+							onClick={handleReset}
+						>
+							Отменить изменения
+						</button>
+						<button type="submit" className="btn btn--gold" disabled={submitting || loading}>
+							Сохранить тариф
+						</button>
+					</footer>
+				</DesignForm>
+			</div>
+		</section>
+	);
+};
+
+export default AthleteBillingSection;

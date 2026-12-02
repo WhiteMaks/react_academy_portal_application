@@ -1,5 +1,6 @@
 import GroupScheduleRuleV1Response from "../../../api/models/group/GroupScheduleRuleV1Response";
 import {scheduleTimeToApi} from "../../util/groupScheduleDisplay";
+import {formatDateRu, ruDateMaskToIso} from "../../util/athleteDisplay";
 import {normalizeTime24} from "../../util/timeInput";
 import PostGroupScheduleRuleV1Request from "../../../api/models/group/PostGroupScheduleRuleV1Request";
 
@@ -33,11 +34,11 @@ export const EMPTY_SCHEDULE_RULE_FORM: ScheduleRuleFormValues = {
 
 export const ruleResponseToFormValues = (rule: GroupScheduleRuleV1Response): ScheduleRuleFormValues => ({
 	recurrence: rule.recurrence as ScheduleRecurrence,
-	once_date: rule.once_date ?? "",
+	once_date: rule.once_date ? formatDateRu(rule.once_date) : "",
 	days_of_week: [...(rule.days_of_week ?? [])],
 	start_time: rule.start_time.slice(0, 5),
 	end_time: rule.end_time.slice(0, 5),
-	until_date: rule.until_date ?? "",
+	until_date: rule.until_date ? formatDateRu(rule.until_date) : "",
 	note: rule.note ?? ""
 });
 
@@ -55,9 +56,15 @@ export const scheduleRuleFormToBody = (
 		end_time: scheduleTimeToApi(end),
 		note: note || undefined
 	};
-	if (form.until_date.trim()) body.until_date = form.until_date.trim();
+	if (form.until_date.trim()) {
+		const untilIso = ruDateMaskToIso(form.until_date);
+		if (!untilIso) return null;
+		body.until_date = untilIso;
+	}
 	if (form.recurrence === "once") {
-		body.once_date = form.once_date.trim();
+		const onceIso = ruDateMaskToIso(form.once_date);
+		if (!onceIso) return null;
+		body.once_date = onceIso;
 	}
 	if (form.recurrence === "weekly") {
 		body.days_of_week = [...form.days_of_week].sort((a, b) => a - b);

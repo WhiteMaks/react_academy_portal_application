@@ -5,6 +5,9 @@ import CoachV1Response from "../../api/models/coach/CoachV1Response";
 import PutGroupV1Request from "../../api/models/group/PutGroupV1Request";
 import {toApiFailure} from "../../api/ApiError";
 import {fetchAllActiveCoaches} from "../../api/util/fetchAllActiveCoaches";
+import {fetchAllActiveSpecializations} from "../../api/util/fetchAllActiveSpecializations";
+import {mergeCurrentSpecializationOption} from "../../api/util/mergeCurrentSpecializationOption";
+import SpecializationV1Response from "../../api/models/specialization/SpecializationV1Response";
 import GroupMemberV1Response from "../../api/models/group/GroupMemberV1Response";
 import GroupScheduleRuleV1Response from "../../api/models/group/GroupScheduleRuleV1Response";
 import PostGroupScheduleRuleV1Request from "../../api/models/group/PostGroupScheduleRuleV1Request";
@@ -43,6 +46,7 @@ import GroupScheduleRuleModal from "../component/group/GroupScheduleRuleModal";
 import GroupScheduleSection from "../component/group/GroupScheduleSection";
 import {ScheduleRuleFieldErrors} from "../component/group/scheduleRuleFormTypes";
 import {formatGroupDetailSubline, formatGroupMemberName, groupActivityStatusLabel} from "../util/groupDisplay";
+import GroupPricingSection from "../component/payments/GroupPricingSection";
 
 const DETAIL_VALIDATION_BANNER = "Исправьте ошибки в форме";
 const GROUP_NAME_CONFLICT_BANNER = "Группа с таким названием уже есть";
@@ -73,7 +77,8 @@ const embedCoachToOption = (coach: {
 	patronymic: coach.patronymic,
 	birth_date: "2000-01-01",
 	phone: "+70000000000",
-	specialization: "—",
+	specialization_ids: [],
+	specializations: [],
 	activity_status: coach.activity_status,
 	created_at: "",
 	updated_at: ""
@@ -110,6 +115,7 @@ const GroupDetailPage: FC = () => {
 	const [pageSuccess, setPageSuccess] = useState<string | null>(null);
 	const [submitMode, setSubmitMode] = useState<SubmitMode>(null);
 	const [coachOptions, setCoachOptions] = useState<CoachV1Response[]>([]);
+	const [activeSpecializations, setActiveSpecializations] = useState<SpecializationV1Response[]>([]);
 	const formCardRef = useRef<HTMLDivElement>(null);
 	const loadedDetailIdRef = useRef<number | null>(null);
 	const [memberModalOpen, setMemberModalOpen] = useState(false);
@@ -141,13 +147,18 @@ const GroupDetailPage: FC = () => {
 
 	useEffect(() => {
 		let cancelled = false;
-		void fetchAllActiveCoaches(AcademyPortalService.getInstance())
-			.then(coaches => {
+		const service = AcademyPortalService.getInstance();
+		void Promise.all([fetchAllActiveCoaches(service), fetchAllActiveSpecializations(service)])
+			.then(([coaches, specializations]) => {
 				if (cancelled) return;
 				setCoachOptions(coaches);
+				setActiveSpecializations(specializations);
 			})
 			.catch(() => {
-				if (!cancelled) setCoachOptions([]);
+				if (!cancelled) {
+					setCoachOptions([]);
+					setActiveSpecializations([]);
+				}
 			});
 		return () => {
 			cancelled = true;
@@ -190,6 +201,15 @@ const GroupDetailPage: FC = () => {
 		if (hasCoach) return coachOptions;
 		return [embedCoachToOption(detail.coach), ...coachOptions];
 	}, [coachOptions, detail]);
+
+	const specializationSelectOptions = useMemo(() => {
+		if (!detail) return mergeCurrentSpecializationOption(activeSpecializations);
+		return mergeCurrentSpecializationOption(activeSpecializations, {
+			specialization_id: detail.specialization_id,
+			specialization_name: detail.specialization_name,
+			specialization_archived: detail.specialization_archived
+		});
+	}, [activeSpecializations, detail]);
 
 	const displayName = detail?.name ?? "Группа";
 	const subline = useMemo(() => (detail ? formatGroupDetailSubline(detail) : ""), [detail]);
@@ -592,11 +612,18 @@ const GroupDetailPage: FC = () => {
 							sectionHeading="h2"
 							noteAsTextarea
 							coachOptions={coachSelectOptions}
+							specializationOptions={specializationSelectOptions}
+							showSpecializationArchivedHint={Boolean(detail?.specialization_archived)}
 							fieldsDisabled={submitting}
 						/>
 					</DesignForm>
 				) : null}
 			</div>
+
+			<GroupPricingSection
+				groupId={groupId}
+				onUnauthorized={() => void dispatch(logoutUser())}
+			/>
 
 			<GroupMembersSection
 				members={members}

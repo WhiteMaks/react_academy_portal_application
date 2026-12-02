@@ -4,7 +4,7 @@ export default interface PutCoachV1Request {
 	patronymic?: string;
 	birth_date: string;
 	phone: string;
-	specialization: string;
+	specialization_ids: number[];
 	note?: string;
 	activity_status: string;
 }

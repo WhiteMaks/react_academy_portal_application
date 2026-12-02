@@ -2,7 +2,7 @@ export type GroupFormField =
 	| "name"
 	| "coach_id"
 	| "hall_id"
-	| "direction"
+	| "specialization_id"
 	| "age_label"
 	| "note";
 
@@ -13,7 +13,7 @@ export type GroupFormValues = {
 	coach_id: string;
 	hall_id: string;
 	hall_display: string;
-	direction: string;
+	specialization_id: string;
 	age_label: string;
 	note: string;
 };
@@ -23,7 +23,7 @@ export const EMPTY_GROUP_FORM: GroupFormValues = {
 	coach_id: "",
 	hall_id: "",
 	hall_display: "",
-	direction: "",
+	specialization_id: "",
 	age_label: "",
 	note: ""
 };
@@ -32,7 +32,7 @@ export const GROUP_FIELD_FOCUS_ORDER: GroupFormField[] = [
 	"name",
 	"coach_id",
 	"hall_id",
-	"direction",
+	"specialization_id",
 	"age_label",
 	"note"
 ];

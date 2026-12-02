@@ -3,7 +3,7 @@ import {
 	COACH_FIELD_TOO_LONG_MSG,
 	COACH_NAME_MAX_LEN,
 	COACH_NOTE_MAX_LEN,
-	COACH_SPECIALIZATION_MAX_LEN
+	COACH_SPECIALIZATION_IDS_MAX_LEN
 } from "../../../api/constants/coachFieldLimits";
 import {normalizePhoneE164, validateBirthDateMask} from "../../util/athleteDisplay";
 import {CoachFormFieldErrors, CoachFormValues} from "./coachFormTypes";
@@ -39,10 +39,11 @@ export const validateCoachForm = (form: CoachFormValues): CoachFormValidateResul
 	if (!phoneRaw) errors.phone = "Укажите номер с «+» и кодом страны";
 	else if (!phone) errors.phone = "Укажите номер с «+» и кодом страны";
 
-	const specialization = form.specialization.trim();
-	if (!specialization) errors.specialization = "Укажите специализацию";
-	else if (tooLong(specialization, COACH_SPECIALIZATION_MAX_LEN)) {
-		errors.specialization = COACH_FIELD_TOO_LONG_MSG(COACH_SPECIALIZATION_MAX_LEN);
+	const specializationIds = Array.from(new Set(form.specialization_ids)).filter(id => id > 0);
+	if (specializationIds.length === 0) {
+		errors.specialization_ids = "Выберите хотя бы одну специализацию";
+	} else if (specializationIds.length > COACH_SPECIALIZATION_IDS_MAX_LEN) {
+		errors.specialization_ids = `Не больше ${COACH_SPECIALIZATION_IDS_MAX_LEN} специализаций`;
 	}
 
 	const note = form.note.trim();
@@ -59,7 +60,7 @@ export const validateCoachForm = (form: CoachFormValues): CoachFormValidateResul
 		first_name: firstName,
 		birth_date: coachBirth.iso as string,
 		phone: phone as string,
-		specialization
+		specialization_ids: specializationIds
 	};
 	if (patronymic) body.patronymic = patronymic;
 	if (note) body.note = note;

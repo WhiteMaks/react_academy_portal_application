@@ -4,6 +4,6 @@ export default interface PostCoachV1Request {
 	patronymic?: string;
 	birth_date: string;
 	phone: string;
-	specialization: string;
+	specialization_ids: number[];
 	note?: string;
 }

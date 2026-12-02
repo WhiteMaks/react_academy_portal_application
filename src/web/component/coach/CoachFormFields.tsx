@@ -2,17 +2,20 @@ import React, {FC} from "react";
 import {
 	COACH_NAME_MAX_LEN,
 	COACH_NOTE_MAX_LEN,
-	COACH_PHONE_INPUT_MAX_LEN,
-	COACH_SPECIALIZATION_MAX_LEN
+	COACH_PHONE_INPUT_MAX_LEN
 } from "../../../api/constants/coachFieldLimits";
+import SpecializationV1Response from "../../../api/models/specialization/SpecializationV1Response";
 import TextField from "../common/text_field/TextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
+import CoachSpecializationsField from "./CoachSpecializationsField";
 import {CoachFormField, CoachFormValues} from "./coachFormTypes";
 
 export type CoachFormFieldsProps = {
 	form: CoachFormValues;
 	fieldError: (field: CoachFormField) => string | undefined;
 	onFieldChange: (key: keyof CoachFormValues, value: string) => void;
+	onSpecializationToggle: (id: number, checked: boolean) => void;
+	specializationOptions: SpecializationV1Response[];
 	idPrefix?: string;
 	sectionHeading?: "h2" | "h3";
 	noteAsTextarea?: boolean;
@@ -23,6 +26,8 @@ const CoachFormFields: FC<CoachFormFieldsProps> = ({
 	form,
 	fieldError,
 	onFieldChange,
+	onSpecializationToggle,
+	specializationOptions,
 	idPrefix = "coach",
 	sectionHeading = "h3",
 	noteAsTextarea = false,
@@ -120,20 +125,13 @@ const CoachFormFields: FC<CoachFormFieldsProps> = ({
 						<p className="academy-modal__col-hint">
 							С кодом страны, с «+». Пробелы и дефисы можно — сохраним только цифры после «+».
 						</p>
-						<TextField
-							useDesignKit
-							showRequiredIndicator
-							required
-							id={`${idPrefix}-specialization`}
-							name="specialization"
-							label="Специализация"
-							placeholder="Кикбоксинг, каратэ…"
-							maxLength={COACH_SPECIALIZATION_MAX_LEN}
-							value={form.specialization}
-							error={fieldError("specialization")}
-							invalid={Boolean(fieldError("specialization"))}
-							readOnly={fieldsDisabled}
-							onChange={e => onFieldChange("specialization", e.target.value)}
+						<CoachSpecializationsField
+							idPrefix={idPrefix}
+							options={specializationOptions}
+							selectedIds={form.specialization_ids}
+							error={fieldError("specialization_ids")}
+							disabled={fieldsDisabled}
+							onToggle={onSpecializationToggle}
 						/>
 					</div>
 				</div>

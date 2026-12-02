@@ -18,7 +18,15 @@ import {
 	CoachFormValues,
 	EMPTY_COACH_FORM
 } from "../component/coach/coachFormTypes";
-import {clearCoachFieldErrorsOnChange, updateCoachFormValue} from "../component/coach/coachFormFieldUtils";
+import {
+	clearCoachFieldErrorsOnChange,
+	toggleCoachSpecializationId,
+	updateCoachFormValue
+} from "../component/coach/coachFormFieldUtils";
+import AcademyPortalService from "../../api/AcademyPortalService";
+import SpecializationV1Response from "../../api/models/specialization/SpecializationV1Response";
+import {fetchAllActiveSpecializations} from "../../api/util/fetchAllActiveSpecializations";
+import {formatCoachSpecializationsJoined} from "../util/coachSpecializationsDisplay";
 import {validateCoachForm} from "../component/coach/coachFormValidate";
 import EntityGroupsCountLine from "../component/group/EntityGroupsCountLine";
 
@@ -49,6 +57,7 @@ const CoachDetailPage: FC = () => {
 	const [submitMode, setSubmitMode] = useState<SubmitMode>(null);
 	const formCardRef = useRef<HTMLDivElement>(null);
 	const loadedDetailIdRef = useRef<number | null>(null);
+	const [specializationOptions, setSpecializationOptions] = useState<SpecializationV1Response[]>([]);
 
 	useEffect(() => {
 		if (!id) return;
@@ -66,6 +75,20 @@ const CoachDetailPage: FC = () => {
 			navigate("/coaches", {replace: true});
 		}
 	}, [detailErrorKind, dispatch, navigate]);
+
+	useEffect(() => {
+		let cancelled = false;
+		void fetchAllActiveSpecializations(AcademyPortalService.getInstance())
+			.then(options => {
+				if (!cancelled) setSpecializationOptions(options);
+			})
+			.catch(() => {
+				if (!cancelled) setSpecializationOptions([]);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, []);
 
 	useEffect(() => {
 		if (!detail) return;
@@ -89,7 +112,8 @@ const CoachDetailPage: FC = () => {
 
 	const subline = useMemo(() => {
 		if (!detail) return "";
-		return `${formatAgeRu(detail.birth_date)} · дата рождения ${formatDateRu(detail.birth_date)} · ${detail.specialization} · телефон ${detail.phone}`;
+		const specs = formatCoachSpecializationsJoined(detail) || "—";
+		return `${formatAgeRu(detail.birth_date)} · дата рождения ${formatDateRu(detail.birth_date)} · ${specs} · телефон ${detail.phone}`;
 	}, [detail]);
 
 	useEffect(() => {
@@ -127,6 +151,14 @@ const CoachDetailPage: FC = () => {
 				return next;
 			});
 		}
+	};
+
+	const onSpecializationToggle = (id: number, checked: boolean) => {
+		setForm(prev => toggleCoachSpecializationId(prev, id, checked));
+		setClientErrors(prev => clearCoachFieldErrorsOnChange(prev, "specialization_ids"));
+		setServerFieldErrors(prev => clearCoachFieldErrorsOnChange(prev, "specialization_ids"));
+		setFormBanner(null);
+		setPageSuccess(null);
 	};
 
 	const runPut = async (body: PutCoachV1Request, mode: SubmitMode) => {
@@ -374,6 +406,8 @@ const CoachDetailPage: FC = () => {
 							form={form}
 							fieldError={fieldError}
 							onFieldChange={onFieldChange}
+							onSpecializationToggle={onSpecializationToggle}
+							specializationOptions={specializationOptions}
 							idPrefix="coach-detail"
 							sectionHeading="h2"
 							noteAsTextarea

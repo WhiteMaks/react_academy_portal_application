@@ -25,6 +25,8 @@ import {
 } from "../component/athlete/athleteFormTypes";
 import {clearAthleteFieldErrorsOnChange, updateAthleteFormValue} from "../component/athlete/athleteFormFieldUtils";
 import {validateAthleteForm} from "../component/athlete/athleteFormValidate";
+import AthleteBillingSection from "../component/payments/AthleteBillingSection";
+import AthleteWalletSection from "../component/payments/AthleteWalletSection";
 
 const DETAIL_VALIDATION_BANNER = "Проверьте выделенные поля и исправьте ошибки.";
 const PHONE_CONFLICT_BANNER = "Спортсмен с таким телефоном уже есть в базе";
@@ -393,6 +395,20 @@ const AthleteDetailPage: FC = () => {
 					</DesignForm>
 				) : null}
 			</div>
+
+			<AthleteWalletSection
+				athleteId={id}
+				athleteFirstName={detail.first_name}
+				athleteLastName={detail.last_name}
+				athletePatronymic={detail.patronymic}
+				onUnauthorized={() => void dispatch(logoutUser())}
+			/>
+
+			<AthleteBillingSection
+				athleteId={id}
+				athleteName={displayName}
+				onUnauthorized={() => void dispatch(logoutUser())}
+			/>
 		</>
 	);
 };

@@ -40,7 +40,7 @@ const athletesWord = (n: number): string => {
 export const formatMembersCount = (members: number): string => `${members} ${athletesWord(members)}`;
 
 export const formatGroupMetaLine = (group: GroupV1Response): string =>
-	[group.direction?.trim(), group.age_label?.trim()].filter(Boolean).join(" · ");
+	[group.specialization_name?.trim(), group.age_label?.trim()].filter(Boolean).join(" · ");
 
 export const formatGroupMemberName = (first: string, last: string, patronymic?: string | null): string => {
 	const head = [last.trim(), first.trim()].filter(Boolean).join(" ");
@@ -49,7 +49,7 @@ export const formatGroupMemberName = (first: string, last: string, patronymic?: 
 
 export const formatGroupDetailSubline = (group: GroupV1Response): string => {
 	const parts = [
-		[group.direction?.trim(), group.age_label?.trim()].filter(Boolean).join(" · "),
+		[group.specialization_name?.trim(), group.age_label?.trim()].filter(Boolean).join(" · "),
 		formatMembersCount(group.members_count),
 		`${group.hall.name}, ${group.hall.branch_name?.trim() || "—"}`
 	].filter(part => part && part !== "—");
@@ -59,18 +59,4 @@ export const formatGroupDetailSubline = (group: GroupV1Response): string => {
 export const formatScheduleSummaryCell = (summary?: string | null): string => {
 	const trimmed = summary?.trim();
 	return trimmed ? trimmed : "—";
-};
-
-const DIRECTION_FILTER_MATCH: Record<string, RegExp> = {
-	kickboxing: /кикбоксинг/i,
-	karate: /каратэ/i,
-	mma: /мма/i
-};
-
-export const groupMatchesDirectionFilter = (group: GroupV1Response, filter: string): boolean => {
-	if (!filter) return true;
-	const pattern = DIRECTION_FILTER_MATCH[filter];
-	if (!pattern) return true;
-	const direction = group.direction?.trim() ?? "";
-	return pattern.test(direction);
 };

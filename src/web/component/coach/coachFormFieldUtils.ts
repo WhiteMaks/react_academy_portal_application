@@ -2,7 +2,6 @@ import {
 	COACH_NAME_MAX_LEN,
 	COACH_NOTE_MAX_LEN,
 	COACH_PHONE_INPUT_MAX_LEN,
-	COACH_SPECIALIZATION_MAX_LEN,
 	trimToMax
 } from "../../../api/constants/coachFieldLimits";
 import {maskBirthDateInput} from "../../util/athleteDisplay";
@@ -21,12 +20,21 @@ export const updateCoachFormValue = (
 		next = maskBirthDateInput(value);
 	} else if (key === "phone") {
 		next = maskPhoneInput(value, COACH_PHONE_INPUT_MAX_LEN);
-	} else if (key === "specialization") {
-		next = trimToMax(value, COACH_SPECIALIZATION_MAX_LEN);
 	} else {
 		next = trimToMax(value, COACH_NAME_MAX_LEN);
 	}
 	return {...form, [key]: next};
+};
+
+export const toggleCoachSpecializationId = (
+	form: CoachFormValues,
+	id: number,
+	checked: boolean
+): CoachFormValues => {
+	const set = new Set(form.specialization_ids);
+	if (checked) set.add(id);
+	else set.delete(id);
+	return {...form, specialization_ids: Array.from(set).sort((a, b) => a - b)};
 };
 
 export const clearCoachFieldErrorsOnChange = (

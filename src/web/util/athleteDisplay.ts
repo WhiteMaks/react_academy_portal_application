@@ -120,6 +120,35 @@ export const isBirthDateNotAfterToday = (iso: string): boolean => {
 	return birthLocal.getTime() <= today.getTime();
 };
 
+/** Любая календарная дата в UI и формах (не дата рождения). API — ISO `YYYY-MM-DD`. */
+export const RU_DATE_INVALID_MSG = "Укажите дату в формате дд.мм.гггг";
+
+export const maskRuDateInput = maskBirthDateInput;
+export const isCompleteRuDateMask = isCompleteBirthDateMask;
+export const ruDateMaskToIso = birthDateMaskToIso;
+export const isoDateToRuMask = formatDateRu;
+
+export const todayRuDateMask = (): string => {
+	const now = new Date();
+	const y = now.getFullYear();
+	const m = String(now.getMonth() + 1).padStart(2, "0");
+	const d = String(now.getDate()).padStart(2, "0");
+	return formatDateRu(`${y}-${m}-${d}`);
+};
+
+export const validateRuDateMask = (mask: string): {iso: string | null; error?: string} => {
+	const trimmed = mask.trim();
+	if (!trimmed) return {iso: null};
+	if (!isCompleteRuDateMask(trimmed)) {
+		return {iso: null, error: RU_DATE_INVALID_MSG};
+	}
+	const iso = ruDateMaskToIso(trimmed);
+	if (!iso) {
+		return {iso: null, error: RU_DATE_INVALID_MSG};
+	}
+	return {iso};
+};
+
 export const validateBirthDateMask = (mask: string): {iso: string | null; error?: string} => {
 	if (!isCompleteBirthDateMask(mask.trim())) {
 		return {iso: null, error: BIRTH_DATE_INVALID_MSG};

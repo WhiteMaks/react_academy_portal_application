@@ -7,7 +7,7 @@ export const groupResponseToFormValues = (group: GroupV1Response): GroupFormValu
 	coach_id: String(group.coach_id),
 	hall_id: String(group.hall_id),
 	hall_display: formatGroupHallDisplay(group.hall),
-	direction: group.direction?.trim() ?? "",
+	specialization_id: String(group.specialization_id),
 	age_label: group.age_label?.trim() ?? "",
 	note: group.note?.trim() ?? ""
 });
@@ -15,6 +15,6 @@ export const groupResponseToFormValues = (group: GroupV1Response): GroupFormValu
 export const isGroupFormDirty = (form: GroupFormValues, baseline: GroupFormValues): boolean =>
 	form.name !== baseline.name ||
 	form.coach_id !== baseline.coach_id ||
-	form.direction !== baseline.direction ||
+	form.specialization_id !== baseline.specialization_id ||
 	form.age_label !== baseline.age_label ||
 	form.note !== baseline.note;

@@ -9,6 +9,8 @@ import coachReducer from "./coach/CoachReducer";
 import branchReducer from "./branch/BranchReducer";
 import hallReducer from "./hall/HallReducer";
 import groupReducer from "./group/GroupReducer";
+import paymentReducer from "./payments/PaymentReducer";
+import specializationReducer from "./specialization/SpecializationReducer";
 const globalReducer = combineReducers({
 	microserviceReducer: microserviceReducer,
 	userTokenReducer: userTokenReducer,
@@ -18,7 +20,9 @@ const globalReducer = combineReducers({
 	coachReducer: coachReducer,
 	branchReducer: branchReducer,
 	hallReducer: hallReducer,
-	groupReducer: groupReducer
+	groupReducer: groupReducer,
+	paymentReducer: paymentReducer,
+	specializationReducer: specializationReducer
 });
 
 export const initGlobalStore = () => {

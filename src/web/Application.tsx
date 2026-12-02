@@ -15,6 +15,7 @@ import AthleteDetailPage from "./page/AthleteDetailPage";
 import CoachesPage from "./page/CoachesPage";
 import CoachDetailPage from "./page/CoachDetailPage";
 import BranchesPage from "./page/BranchesPage";
+import SpecializationsPage from "./page/SpecializationsPage";
 import BranchDetailPage from "./page/BranchDetailPage";
 import HallDetailPage from "./page/HallDetailPage";
 import GroupsPage from "./page/GroupsPage";
@@ -22,6 +23,7 @@ import GroupDetailPage from "./page/GroupDetailPage";
 import SchedulePage from "./page/SchedulePage";
 import AttendancePage from "./page/attendance/AttendancePage";
 import AttendanceGroupPage from "./page/attendance/AttendanceGroupPage";
+import PaymentsPage from "./page/payments/PaymentsPage";
 
 const HallDetailUrlCleanup: FC = () => {
 	const {branchId, hallId} = useParams<{branchId: string; hallId: string}>();
@@ -139,7 +141,8 @@ const Application: FC = () => {
 				<Route index element={<SectionPlaceholder section="home"/>}/>
 				<Route path="calendar" element={<Navigate to="/schedule" replace/>}/>
 				<Route path="schedule/*" element={<SchedulePage/>}/>
-				<Route path="payments/*" element={<SectionPlaceholder section="payments"/>}/>
+				<Route path="payments/*" element={<PaymentsPage/>}/>
+				<Route path="specializations" element={<SpecializationsPage/>}/>
 				<Route path="groups" element={<GroupsPage/>}/>
 				<Route path="groups/:groupId" element={<GroupDetailPage/>}/>
 				<Route path="coaches" element={<CoachesPage/>}/>

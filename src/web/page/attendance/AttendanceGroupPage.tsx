@@ -5,6 +5,8 @@ import {toApiFailure} from "../../../api/ApiError";
 import {AttendanceSessionPhase} from "../../../api/models/attendance/AttendanceSessionPhase";
 import GroupMemberV1Response from "../../../api/models/group/GroupMemberV1Response";
 import PutGroupAttendanceV1Request from "../../../api/models/attendance/PutGroupAttendanceV1Request";
+import AthletePaymentAlertV1 from "../../../api/models/attendance/AthletePaymentAlertV1";
+import AttendanceWarningV1 from "../../../api/models/attendance/AttendanceWarningV1";
 import {useGlobalDispatch} from "../../../data/state/store";
 import {logoutUser} from "../../../data/state/user/UserTokenReducer";
 import AttendanceMemberRow, {AttendanceStatus} from "../../component/attendance/AttendanceMemberRow";
@@ -77,6 +79,9 @@ const AttendanceGroupPage: FC = () => {
 	const [savePending, setSavePending] = useState(false);
 	const [saveBanner, setSaveBanner] = useState<string | null>(null);
 	const [pageSuccess, setPageSuccess] = useState<string | null>(null);
+	const [saveWarning, setSaveWarning] = useState<string | null>(null);
+	const [paymentAlerts, setPaymentAlerts] = useState<Map<number, AthletePaymentAlertV1>>(new Map());
+	const [walletWarnings, setWalletWarnings] = useState<Map<number, AttendanceWarningV1>>(new Map());
 
 	const athleteIds = useMemo(() => members.map(member => member.athlete_id), [members]);
 	const isDirty = useMemo(
@@ -98,6 +103,8 @@ const AttendanceGroupPage: FC = () => {
 		setErrorKind(undefined);
 		setSaveBanner(null);
 		setPageSuccess(null);
+		setSaveWarning(null);
+		setWalletWarnings(new Map());
 		try {
 			const [group, membersResponse, attendanceResponse, summaryRows] = await Promise.all([
 				service.getGroupV1(groupId),
@@ -114,6 +121,8 @@ const AttendanceGroupPage: FC = () => {
 			setMembers(memberList);
 			setLocalMarks(marks);
 			setServerMarks(marks);
+			const alerts = attendanceResponse.payment_alerts ?? [];
+			setPaymentAlerts(new Map(alerts.map(alert => [alert.athlete_id, alert])));
 			const summaryMatch = summaryRows.find(row => row.session_id === sessionId);
 			setSessionPhase(summaryMatch?.session_phase ?? null);
 		} catch (error) {
@@ -179,12 +188,23 @@ const AttendanceGroupPage: FC = () => {
 		setSavePending(true);
 		setSaveBanner(null);
 		setPageSuccess(null);
+		setSaveWarning(null);
 		try {
 			const response = await service.putGroupAttendanceV1(groupId, body);
 			const nextMarks = marksFromResponse(members, response.marks);
 			setLocalMarks(nextMarks);
 			setServerMarks(nextMarks);
+			const alerts = response.payment_alerts ?? [];
+			setPaymentAlerts(new Map(alerts.map(alert => [alert.athlete_id, alert])));
+			const warnings = response.warnings ?? [];
+			setWalletWarnings(new Map(warnings.map(warning => [warning.athlete_id, warning])));
 			setPageSuccess(SAVE_SUCCESS);
+			if (warnings.length > 0) {
+				const count = new Set(warnings.map(warning => warning.athlete_id)).size;
+				setSaveWarning(
+					`После сохранения: у ${count} спортсменов есть предупреждения по кошельку. Явка сохранена — отметки не блокируются.`
+				);
+			}
 		} catch (error) {
 			const failure = toApiFailure(error);
 			if (failure.kind === "unauthorized") {
@@ -287,6 +307,12 @@ const AttendanceGroupPage: FC = () => {
 				</p>
 			) : null}
 
+			{saveWarning ? (
+				<p className="academy-alert academy-alert--notice attendance-wallet-banner" role="status">
+					{saveWarning}
+				</p>
+			) : null}
+
 			<section
 				className="attendance-panel"
 				aria-label="Состав и отметки посещаемости за занятие"
@@ -316,6 +342,8 @@ const AttendanceGroupPage: FC = () => {
 								key={member.athlete_id}
 								member={member}
 								status={localMarks[member.athlete_id] ?? null}
+								paymentAlert={paymentAlerts.get(member.athlete_id)}
+								walletWarning={walletWarnings.get(member.athlete_id)}
 								onStatus={status => onStatus(member.athlete_id, status)}
 							/>
 						))}
@@ -324,8 +352,8 @@ const AttendanceGroupPage: FC = () => {
 
 				<footer className="attendance-panel__foot attendance-panel__foot--sticky">
 					<p className="attendance-panel__disclaimer">
-						Посещение и оплата фиксируются отдельно. Болезнь не списывает занятие автоматически — правила
-						списания задаются клубом.
+						При «Пришёл»: месячный → без списания; иначе пакет → −1 занятие; иначе разовое с баланса
+						(возможен минус). Отсутствие покрытия не блокирует явку.
 					</p>
 					<div className="attendance-panel__save">
 						<button

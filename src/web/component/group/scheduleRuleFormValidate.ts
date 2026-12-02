@@ -2,6 +2,7 @@ import {SCHEDULE_RULE_NOTE_MAX_LEN} from "../../../api/constants/groupFieldLimit
 import {GROUP_FIELD_TOO_LONG_MSG} from "../../../api/constants/groupFieldLimits";
 import {isScheduleEndAfterStart} from "../../util/groupScheduleDisplay";
 import {isValidTime24} from "../../util/timeInput";
+import {RU_DATE_INVALID_MSG, validateRuDateMask} from "../../util/athleteDisplay";
 import {ScheduleRuleFieldErrors, ScheduleRuleFormValues, scheduleRuleFormToBody} from "./scheduleRuleFormTypes";
 import PostGroupScheduleRuleV1Request from "../../../api/models/group/PostGroupScheduleRuleV1Request";
 
@@ -29,8 +30,16 @@ export const validateScheduleRuleForm = (
 		errors.end_time = END_TIME_ERROR;
 	}
 
-	if (form.recurrence === "once" && !form.once_date.trim()) {
-		errors.once_date = ONCE_DATE_ERROR;
+	if (form.recurrence === "once") {
+		if (!form.once_date.trim()) {
+			errors.once_date = ONCE_DATE_ERROR;
+		} else if (validateRuDateMask(form.once_date).error) {
+			errors.once_date = RU_DATE_INVALID_MSG;
+		}
+	}
+
+	if (form.until_date.trim() && validateRuDateMask(form.until_date).error) {
+		errors.until_date = RU_DATE_INVALID_MSG;
 	}
 
 	if (form.recurrence === "weekly" && form.days_of_week.length === 0) {

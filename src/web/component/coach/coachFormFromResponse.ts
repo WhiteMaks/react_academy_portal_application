@@ -2,13 +2,16 @@ import CoachV1Response from "../../../api/models/coach/CoachV1Response";
 import {formatDateRu} from "../../util/athleteDisplay";
 import {CoachFormValues} from "./coachFormTypes";
 
+const idsEqual = (a: number[], b: number[]): boolean =>
+	a.length === b.length && a.every((id, index) => id === b[index]);
+
 export const coachResponseToFormValues = (detail: CoachV1Response): CoachFormValues => ({
 	last_name: detail.last_name,
 	first_name: detail.first_name,
 	patronymic: detail.patronymic?.trim() ?? "",
 	birth_date: formatDateRu(detail.birth_date),
 	phone: detail.phone,
-	specialization: detail.specialization,
+	specialization_ids: [...detail.specialization_ids],
 	note: detail.note?.trim() ?? ""
 });
 
@@ -18,5 +21,5 @@ export const isCoachFormDirty = (form: CoachFormValues, baseline: CoachFormValue
 	form.patronymic !== baseline.patronymic ||
 	form.birth_date !== baseline.birth_date ||
 	form.phone !== baseline.phone ||
-	form.specialization !== baseline.specialization ||
+	!idsEqual(form.specialization_ids, baseline.specialization_ids) ||
 	form.note !== baseline.note;

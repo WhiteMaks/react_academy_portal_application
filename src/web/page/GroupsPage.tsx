@@ -1,5 +1,8 @@
 import React, {ChangeEvent, FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
 import {useNavigate, useSearchParams} from "react-router-dom";
+import AcademyPortalService from "../../api/AcademyPortalService";
+import SpecializationV1Response from "../../api/models/specialization/SpecializationV1Response";
+import {fetchAllActiveSpecializations} from "../../api/util/fetchAllActiveSpecializations";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
 import {createGroup, fetchGroups} from "../../data/state/group/GroupReducer";
 import GroupV1Response from "../../api/models/group/GroupV1Response";
@@ -15,8 +18,7 @@ import {
 	formatMembersCount,
 	formatScheduleSummaryCell,
 	groupActivityStatusLabel,
-	groupInitials,
-	groupMatchesDirectionFilter
+	groupInitials
 } from "../util/groupDisplay";
 import {logoutUser} from "../../data/state/user/UserTokenReducer";
 
@@ -40,7 +42,12 @@ const GroupsPage: FC = () => {
 
 	const [searchInput, setSearchInput] = useState("");
 	const [debouncedQ, setDebouncedQ] = useState("");
-	const [directionFilter, setDirectionFilter] = useState("");
+	const [specializationFilter, setSpecializationFilter] = useState("");
+	const [filterOptions, setFilterOptions] = useState<SpecializationV1Response[]>([]);
+	const specializationIdFilter =
+		specializationFilter && Number.isSafeInteger(Number(specializationFilter))
+			? Number(specializationFilter)
+			: undefined;
 	const [modalOpen, setModalOpen] = useState(false);
 	const [createBanner, setCreateBanner] = useState<string | null>(null);
 	const [createFieldErrors, setCreateFieldErrors] = useState<GroupFormFieldErrors | undefined>();
@@ -57,27 +64,27 @@ const GroupsPage: FC = () => {
 					q,
 					offset: nextOffset,
 					coach_id: coachIdFilter,
-					hall_id: hallIdFilter
+					hall_id: hallIdFilter,
+					specialization_id: specializationIdFilter
 				})
 			);
 		},
-		[dispatch, coachIdFilter, hallIdFilter]
+		[dispatch, coachIdFilter, hallIdFilter, specializationIdFilter]
 	);
 
 	useEffect(() => {
 		loadList(debouncedQ, 0);
-	}, [debouncedQ, loadList, coachIdFilter, hallIdFilter]);
+	}, [debouncedQ, loadList, coachIdFilter, hallIdFilter, specializationIdFilter]);
+
+	useEffect(() => {
+		void fetchAllActiveSpecializations(AcademyPortalService.getInstance()).then(setFilterOptions).catch(() => setFilterOptions([]));
+	}, []);
 
 	useEffect(() => {
 		if (listErrorKind === "unauthorized") {
 			void dispatch(logoutUser());
 		}
 	}, [listErrorKind, dispatch]);
-
-	const filteredList = useMemo(
-		() => list.filter(group => groupMatchesDirectionFilter(group, directionFilter)),
-		[directionFilter, list]
-	);
 
 	const openModal = () => {
 		setCreateBanner(null);
@@ -121,10 +128,10 @@ const GroupsPage: FC = () => {
 		}
 	};
 
-	const showEmptyList = !listLoading && listErrorKind === undefined && filteredList.length === 0;
+	const showEmptyList = !listLoading && listErrorKind === undefined && list.length === 0;
 	const showUnavailable = listErrorKind !== undefined && list.length === 0;
 	const emptyRowMessage =
-		debouncedQ !== "" || directionFilter !== ""
+		debouncedQ !== "" || specializationFilter !== ""
 			? "По запросу групп не найдено"
 			: "Пока нет групп";
 
@@ -149,8 +156,8 @@ const GroupsPage: FC = () => {
 		}
 	};
 
-	const onDirectionChange = (event: ChangeEvent<HTMLSelectElement>) => {
-		setDirectionFilter(event.target.value);
+	const onSpecializationFilterChange = (event: ChangeEvent<HTMLSelectElement>) => {
+		setSpecializationFilter(event.target.value);
 	};
 
 	const canPageBack = offset > 0;
@@ -185,19 +192,21 @@ const GroupsPage: FC = () => {
 						onChange={event => setSearchInput(trimToMax(event.target.value, GROUPS_SEARCH_Q_MAX_LEN))}
 					/>
 				</label>
-				<label className="academy-field academy-field--direction">
+				<label className="academy-field academy-field--specialization-filter">
 					<span className="academy-field__label">Направление</span>
 					<select
 						className="academy-field__control academy-field__control--toolbar"
-						name="direction_filter"
+						name="specialization_id"
 						aria-label="Фильтр по направлению"
-						value={directionFilter}
-						onChange={onDirectionChange}
+						value={specializationFilter}
+						onChange={onSpecializationFilterChange}
 					>
 						<option value="">Все направления</option>
-						<option value="kickboxing">Кикбоксинг</option>
-						<option value="karate">Каратэ</option>
-						<option value="mma">ММА</option>
+						{filterOptions.map(option => (
+							<option key={option.id} value={option.id}>
+								{option.name}
+							</option>
+						))}
 					</select>
 				</label>
 			</div>
@@ -256,7 +265,7 @@ const GroupsPage: FC = () => {
 							</tr>
 						) : null}
 						{!listLoading
-							? filteredList.map(group => {
+							? list.map(group => {
 								const status = groupActivityStatusLabel(group.activity_status);
 								const coachName = formatGroupCoachName(
 									group.coach.first_name,
@@ -290,7 +299,7 @@ const GroupsPage: FC = () => {
 															{status.text}
 														</span>
 													</span>
-													<span className="data-table__meta">{meta || group.direction || "—"}</span>
+													<span className="data-table__meta">{meta || "—"}</span>
 												</span>
 											</div>
 										</td>

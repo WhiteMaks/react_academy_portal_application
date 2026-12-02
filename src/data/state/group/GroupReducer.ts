@@ -20,6 +20,7 @@ export interface GroupsListParams {
 	offset: number;
 	coach_id?: number;
 	hall_id?: number;
+	specialization_id?: number;
 	activity_status?: string;
 }
 
@@ -85,6 +86,7 @@ export const fetchGroups = createAsyncThunk<GetGroupsV1Response, GroupsListParam
 				q: params.q || undefined,
 				coach_id: params.coach_id,
 				hall_id: params.hall_id,
+				specialization_id: params.specialization_id,
 				activity_status: params.activity_status,
 				limit: LIST_LIMIT,
 				offset: params.offset
