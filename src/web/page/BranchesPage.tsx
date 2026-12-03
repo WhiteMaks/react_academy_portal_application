@@ -1,11 +1,7 @@
 import React, {FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
-import {
-	createBranch,
-	fetchBranchHallCounts,
-	fetchBranches
-} from "../../data/state/branch/BranchReducer";
+import {createBranch, fetchBranches} from "../../data/state/branch/BranchReducer";
 import BranchV1Response from "../../api/models/branch/BranchV1Response";
 import PostBranchV1Request from "../../api/models/branch/PostBranchV1Request";
 import {BRANCHES_SEARCH_Q_MAX_LEN, trimToMax} from "../../api/constants/branchFieldLimits";
@@ -24,7 +20,7 @@ const BranchesPage: FC = () => {
 	const dispatch = useGlobalDispatch();
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
-	const {list, total, limit, offset, listLoading, listErrorKind, createLoading, hallCounts} = useGlobalSelector(
+	const {list, total, limit, offset, listLoading, listErrorKind, createLoading} = useGlobalSelector(
 		state => state.branchReducer
 	);
 
@@ -55,11 +51,6 @@ const BranchesPage: FC = () => {
 			void dispatch(logoutUser());
 		}
 	}, [listErrorKind, dispatch]);
-
-	useEffect(() => {
-		if (listLoading || list.length === 0) return;
-		void dispatch(fetchBranchHallCounts(list.map(branch => branch.id)));
-	}, [dispatch, list, listLoading]);
 
 	useEffect(() => {
 		if (searchParams.get("modal") === "open" || searchParams.get("create") === "1") {
@@ -235,7 +226,6 @@ const BranchesPage: FC = () => {
 						{!listLoading
 							? list.map(branch => {
 								const status = activityStatusLabel(branch.activity_status);
-								const counts = hallCounts[branch.id];
 								return (
 									<tr
 										key={branch.id}
@@ -267,7 +257,7 @@ const BranchesPage: FC = () => {
 										</td>
 										<td data-label="Адрес">{branch.address}</td>
 										<td className="data-table__halls-count" data-label="Залы">
-											{formatHallsCountCell(counts?.active, counts?.total)}
+											{formatHallsCountCell(branch.halls_active, branch.halls_total)}
 										</td>
 										<td className="data-table__note" data-label="Примечание">
 											{formatNoteCell(branch.note)}

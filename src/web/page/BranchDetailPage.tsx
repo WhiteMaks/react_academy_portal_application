@@ -14,7 +14,6 @@ import {
 } from "../../data/state/branch/BranchReducer";
 import {activityStatusLabel, formatNoteCell} from "../util/athleteDisplay";
 import {formatBranchHallsSummary} from "../util/infrastructureDisplay";
-import {useGroupCountsMap} from "../hook/useGroupCountsMap";
 import {buildGroupsListHref, formatGroupsCountLabel, GROUPS_NONE_LABEL} from "../util/groupCountsDisplay";
 import {useShellChrome} from "../component/app_shell/ShellChromeContext";
 import {logoutUser} from "../../data/state/user/UserTokenReducer";
@@ -79,9 +78,6 @@ const BranchDetailPage: FC = () => {
 	const [hallCreateFieldErrors, setHallCreateFieldErrors] = useState<HallFormFieldErrors | undefined>();
 	const formCardRef = useRef<HTMLDivElement>(null);
 	const loadedDetailIdRef = useRef<number | null>(null);
-	const hallIds = useMemo(() => halls.map(hall => hall.id), [halls]);
-	const groupCountsByHall = useGroupCountsMap("hall", hallIds);
-
 	useEffect(() => {
 		if (!branchId) return;
 		void dispatch(fetchBranchDetail(branchId));
@@ -534,9 +530,9 @@ const BranchDetailPage: FC = () => {
 												</td>
 												<td data-label="Описание">{formatNoteCell(hall.subtitle)}</td>
 												<td data-label="Группы">
-													{groupCountsByHall[hall.id] === undefined ? (
+													{hall.groups_count === undefined ? (
 														"—"
-													) : groupCountsByHall[hall.id] === 0 ? (
+													) : hall.groups_count === 0 ? (
 														GROUPS_NONE_LABEL
 													) : (
 														<Link
@@ -544,7 +540,7 @@ const BranchDetailPage: FC = () => {
 															to={buildGroupsListHref({hall_id: hall.id})}
 															onClick={event => event.stopPropagation()}
 														>
-															{formatGroupsCountLabel(groupCountsByHall[hall.id] ?? 0)}
+															{formatGroupsCountLabel(hall.groups_count)}
 														</Link>
 													)}
 												</td>

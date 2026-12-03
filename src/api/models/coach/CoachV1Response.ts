@@ -11,6 +11,7 @@ export default interface CoachV1Response {
 	specializations: CoachSpecializationEmbedV1[];
 	note?: string | null;
 	activity_status: string;
+	groups_count?: number;
 	archived_at?: string | null;
 	created_at: string;
 	updated_at: string;

@@ -19,7 +19,6 @@ import {
 import {logoutUser} from "../../data/state/user/UserTokenReducer";
 import {formatCoachSpecializationsCell} from "../util/coachSpecializationsDisplay";
 
-import {useGroupCountsMap} from "../hook/useGroupCountsMap";
 import {buildGroupsListHref, formatGroupsCountLabel, GROUPS_NONE_LABEL} from "../util/groupCountsDisplay";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -147,9 +146,6 @@ const CoachesPage: FC = () => {
 		}
 	};
 
-	const coachIds = useMemo(() => list.map(coach => coach.id), [list]);
-	const groupCountsByCoach = useGroupCountsMap("coach", coachIds);
-
 	const canPageBack = offset > 0;
 	const canPageForward = offset + limit < total;
 
@@ -276,9 +272,9 @@ const CoachesPage: FC = () => {
 											{specsCell.display}
 										</td>
 										<td data-label="Группы">
-											{groupCountsByCoach[coach.id] === undefined ? (
+											{coach.groups_count === undefined ? (
 												"—"
-											) : groupCountsByCoach[coach.id] === 0 ? (
+											) : coach.groups_count === 0 ? (
 												GROUPS_NONE_LABEL
 											) : (
 												<Link
@@ -286,7 +282,7 @@ const CoachesPage: FC = () => {
 													to={buildGroupsListHref({coach_id: coach.id})}
 													onClick={event => event.stopPropagation()}
 												>
-													{formatGroupsCountLabel(groupCountsByCoach[coach.id] ?? 0)}
+													{formatGroupsCountLabel(coach.groups_count)}
 												</Link>
 											)}
 										</td>

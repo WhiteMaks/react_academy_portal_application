@@ -1,16 +1,9 @@
 import React, {FC, useCallback, useEffect, useMemo, useState} from "react";
 import AcademyPortalService from "../../api/AcademyPortalService";
-import BranchV1Response from "../../api/models/branch/BranchV1Response";
-import CoachV1Response from "../../api/models/coach/CoachV1Response";
-import HallV1Response from "../../api/models/hall/HallV1Response";
 import GroupScheduleRuleV1Response from "../../api/models/group/GroupScheduleRuleV1Response";
 import PostGroupScheduleRuleV1Request from "../../api/models/group/PostGroupScheduleRuleV1Request";
 import ScheduleEventV1Response from "../../api/models/schedule/ScheduleEventV1Response";
 import {toApiFailure} from "../../api/ApiError";
-import {fetchAllActiveBranches} from "../../api/util/fetchAllActiveBranches";
-import {fetchAllActiveCoaches} from "../../api/util/fetchAllActiveCoaches";
-import {fetchAllActiveHalls} from "../../api/util/fetchAllActiveHalls";
-import {fetchAllGroupsByStatus} from "../../api/util/fetchAllGroupsByStatus";
 import {
 	createGroupScheduleRule,
 	deleteGroupScheduleRule,
@@ -28,6 +21,7 @@ import ScheduleToolbar from "../component/schedule/ScheduleToolbar";
 import ScheduleWeekView from "../component/schedule/ScheduleWeekView";
 import ScheduleYearView from "../component/schedule/ScheduleYearView";
 import {useScheduleEventsQuery} from "../component/schedule/useScheduleEventsQuery";
+import {useScheduleFilterOptions} from "../component/schedule/useScheduleFilterOptions";
 import {useScheduleUrlState} from "../component/schedule/useScheduleUrlState";
 import {formatScheduleRuleWhen, formatScheduleTimeRange} from "../util/groupScheduleDisplay";
 
@@ -50,12 +44,9 @@ const SchedulePage: FC = () => {
 		showInactive: state.filters.showInactive
 	});
 
-	const [branches, setBranches] = useState<BranchV1Response[]>([]);
-	const [halls, setHalls] = useState<HallV1Response[]>([]);
-	const [coaches, setCoaches] = useState<CoachV1Response[]>([]);
-	const [groupOptions, setGroupOptions] = useState<{id: number; name: string}[]>([]);
-	const [inactiveGroupIds, setInactiveGroupIds] = useState<Set<number>>(new Set());
-	const [dictionariesLoading, setDictionariesLoading] = useState(true);
+	const filterOptions = useScheduleFilterOptions(state.filters.showInactive);
+	const {branches, halls, coaches, groupOptions, inactiveGroupIds, loading: dictionariesLoading} =
+		filterOptions;
 
 	const [selectedEvent, setSelectedEvent] = useState<ScheduleEventV1Response | null>(null);
 
@@ -75,57 +66,6 @@ const SchedulePage: FC = () => {
 	const [ruleFieldErrors, setRuleFieldErrors] = useState<ScheduleRuleFieldErrors | undefined>();
 
 	const service = useMemo(() => AcademyPortalService.getInstance(), []);
-
-	useEffect(() => {
-		let cancelled = false;
-		setDictionariesLoading(true);
-		void Promise.all([
-			fetchAllActiveBranches(service),
-			fetchAllActiveHalls(service),
-			fetchAllActiveCoaches(service),
-			fetchAllGroupsByStatus(service, "active")
-		])
-			.then(([branchList, hallList, coachList, groups]) => {
-				if (cancelled) return;
-				setBranches(branchList);
-				setHalls(hallList);
-				setCoaches(coachList);
-				setGroupOptions(groups.map(g => ({id: g.id, name: g.name})));
-			})
-			.catch(() => {
-				if (!cancelled) {
-					setBranches([]);
-					setHalls([]);
-					setCoaches([]);
-					setGroupOptions([]);
-				}
-			})
-			.finally(() => {
-				if (!cancelled) setDictionariesLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [service]);
-
-	useEffect(() => {
-		if (!state.filters.showInactive) {
-			setInactiveGroupIds(new Set());
-			return;
-		}
-		let cancelled = false;
-		void fetchAllGroupsByStatus(service, "inactive")
-			.then(groups => {
-				if (cancelled) return;
-				setInactiveGroupIds(new Set(groups.map(g => g.id)));
-			})
-			.catch(() => {
-				if (!cancelled) setInactiveGroupIds(new Set());
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [service, state.filters.showInactive]);
 
 	useEffect(() => {
 		if (eventsQuery.errorKind === "unauthorized") {

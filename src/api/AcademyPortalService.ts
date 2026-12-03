@@ -32,7 +32,12 @@ import PostGroupScheduleRuleV1Request from "./models/group/PostGroupScheduleRule
 import PutGroupScheduleRuleV1Request from "./models/group/PutGroupScheduleRuleV1Request";
 import GroupScheduleRuleV1Response from "./models/group/GroupScheduleRuleV1Response";
 import GetScheduleEventsV1Response from "./models/schedule/GetScheduleEventsV1Response";
+import GetScheduleFilterOptionsV1Response from "./models/schedule/GetScheduleFilterOptionsV1Response";
 import ScheduleEventV1Response from "./models/schedule/ScheduleEventV1Response";
+import ScheduleFilterBranchOptionV1 from "./models/schedule/ScheduleFilterBranchOptionV1";
+import ScheduleFilterCoachOptionV1 from "./models/schedule/ScheduleFilterCoachOptionV1";
+import ScheduleFilterGroupOptionV1 from "./models/schedule/ScheduleFilterGroupOptionV1";
+import ScheduleFilterHallOptionV1 from "./models/schedule/ScheduleFilterHallOptionV1";
 import AttendanceSessionSummaryV1Response from "./models/attendance/AttendanceSessionSummaryV1Response";
 import GetGroupAttendanceV1Response from "./models/attendance/GetGroupAttendanceV1Response";
 import PutGroupAttendanceV1Request from "./models/attendance/PutGroupAttendanceV1Request";
@@ -1230,6 +1235,32 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getScheduleFilterOptionsV1(params: {
+		include_inactive_groups?: boolean;
+	}): Promise<GetScheduleFilterOptionsV1Response> {
+		const search = new URLSearchParams();
+		search.set("include_inactive_groups", params.include_inactive_groups ? "true" : "false");
+		const url = `${this.host}${this.SCHEDULE_V1}/filter-options?${search.toString()}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isScheduleFilterOptionsResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
 	public async getScheduleEventsV1(params: {
 		from: string;
 		to: string;
@@ -1585,6 +1616,52 @@ class AcademyPortalService {
 			typeof value.recurrence === "string" &&
 			this.isScheduleEventCoachEmbed(value.coach) &&
 			this.isScheduleEventHallEmbed(value.hall);
+	}
+
+	private isScheduleFilterBranchOption(value: unknown): value is ScheduleFilterBranchOptionV1 {
+		return this.isRecord(value) && typeof value.id === "number" && typeof value.name === "string";
+	}
+
+	private isScheduleFilterHallOption(value: unknown): value is ScheduleFilterHallOptionV1 {
+		return (
+			this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.branch_id === "number" &&
+			typeof value.name === "string" &&
+			typeof value.branch_name === "string"
+		);
+	}
+
+	private isScheduleFilterCoachOption(value: unknown): value is ScheduleFilterCoachOptionV1 {
+		return (
+			this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.first_name === "string" &&
+			typeof value.last_name === "string"
+		);
+	}
+
+	private isScheduleFilterGroupOption(value: unknown): value is ScheduleFilterGroupOptionV1 {
+		return (
+			this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.name === "string" &&
+			typeof value.activity_status === "string"
+		);
+	}
+
+	private isScheduleFilterOptionsResponse(value: unknown): value is GetScheduleFilterOptionsV1Response {
+		return (
+			this.isRecord(value) &&
+			Array.isArray(value.branches) &&
+			value.branches.every(item => this.isScheduleFilterBranchOption(item)) &&
+			Array.isArray(value.halls) &&
+			value.halls.every(item => this.isScheduleFilterHallOption(item)) &&
+			Array.isArray(value.coaches) &&
+			value.coaches.every(item => this.isScheduleFilterCoachOption(item)) &&
+			Array.isArray(value.groups) &&
+			value.groups.every(item => this.isScheduleFilterGroupOption(item))
+		);
 	}
 
 	private isScheduleEventsResponse(value: unknown): value is GetScheduleEventsV1Response {

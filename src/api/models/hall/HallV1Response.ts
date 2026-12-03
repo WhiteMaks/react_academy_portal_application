@@ -5,6 +5,7 @@ export default interface HallV1Response {
 	subtitle?: string | null;
 	note?: string | null;
 	activity_status: string;
+	groups_count?: number;
 	branch_name?: string | null;
 	branch_address?: string | null;
 	branch_activity_status?: string | null;

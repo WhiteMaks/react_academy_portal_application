@@ -1,4 +1,4 @@
-import {createAsyncThunk, createSlice, PayloadAction} from "@reduxjs/toolkit";
+import {createAsyncThunk, createSlice} from "@reduxjs/toolkit";
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import {ApiErrorKind, ApiFailure, toApiFailure} from "../../../api/ApiError";
 import GetBranchesV1Response from "../../../api/models/branch/GetBranchesV1Response";
@@ -11,19 +11,12 @@ import PostHallV1Request from "../../../api/models/hall/PostHallV1Request";
 import {BRANCHES_LIST_DEFAULT_LIMIT} from "../../../api/constants/branchFieldLimits";
 import {fetchAllBranchHalls} from "../../../api/util/fetchAllBranchHalls";
 
-const countHallsOnPage = (halls: HallV1Response[]): {active: number; total: number} => ({
-	active: halls.filter(h => h.activity_status === "active").length,
-	total: halls.length
-});
-
 const LIST_LIMIT = BRANCHES_LIST_DEFAULT_LIMIT;
 
 export interface BranchesListParams {
 	q: string;
 	offset: number;
 }
-
-export type BranchHallCounts = {active: number; total: number};
 
 interface BranchesState {
 	list: BranchV1Response[];
@@ -34,8 +27,6 @@ interface BranchesState {
 	listLoading: boolean;
 	listErrorKind?: ApiErrorKind;
 	listRequestId?: string;
-	hallCounts: Record<number, BranchHallCounts>;
-	hallCountsLoading: boolean;
 	createLoading: boolean;
 	createErrorKind?: ApiErrorKind;
 	detail?: BranchV1Response;
@@ -59,8 +50,6 @@ const initialState: BranchesState = {
 	offset: 0,
 	query: "",
 	listLoading: false,
-	hallCounts: {},
-	hallCountsLoading: false,
 	createLoading: false,
 	detailLoading: false,
 	updateLoading: false,
@@ -82,33 +71,6 @@ export const fetchBranches = createAsyncThunk<GetBranchesV1Response, BranchesLis
 		}
 	}
 );
-
-export const fetchBranchHallCounts = createAsyncThunk<
-	Record<number, BranchHallCounts>,
-	number[],
-	{rejectValue: ApiFailure}
->("branches/hallCounts", async (branchIds, {rejectWithValue}) => {
-	try {
-		const counts: Record<number, BranchHallCounts> = {};
-		await Promise.all(
-			branchIds.map(async branchId => {
-				try {
-					const response = await fetchAllBranchHalls(service, String(branchId));
-					const fromPage = countHallsOnPage(response.halls);
-					counts[branchId] = {
-						active: fromPage.active,
-						total: response.total
-					};
-				} catch {
-					/* skip single branch */
-				}
-			})
-		);
-		return counts;
-	} catch (error) {
-		return rejectWithValue(toApiFailure(error));
-	}
-});
 
 export const fetchBranchDetail = createAsyncThunk<BranchV1Response, string, {rejectValue: ApiFailure}>(
 	"branches/detail",
@@ -183,12 +145,6 @@ export const branchSlice = createSlice({
 			state.hallsErrorKind = undefined;
 			state.createHallLoading = false;
 			state.createHallErrorKind = undefined;
-		},
-		patchBranchHallCount: (
-			state,
-			action: PayloadAction<{branchId: number; counts: BranchHallCounts}>
-		) => {
-			state.hallCounts[action.payload.branchId] = action.payload.counts;
 		}
 	},
 	extraReducers: builder => {
@@ -214,16 +170,6 @@ export const branchSlice = createSlice({
 			state.listErrorKind = action.payload?.kind ?? "service";
 			state.listRequestId = undefined;
 		});
-		builder.addCase(fetchBranchHallCounts.pending, state => {
-			state.hallCountsLoading = true;
-		});
-		builder.addCase(fetchBranchHallCounts.fulfilled, (state, action) => {
-			state.hallCountsLoading = false;
-			state.hallCounts = {...state.hallCounts, ...action.payload};
-		});
-		builder.addCase(fetchBranchHallCounts.rejected, state => {
-			state.hallCountsLoading = false;
-		});
 		builder.addCase(fetchBranchDetail.pending, state => {
 			state.detailLoading = true;
 			state.detailErrorKind = undefined;
@@ -246,7 +192,12 @@ export const branchSlice = createSlice({
 			state.detail = action.payload;
 			const index = state.list.findIndex(item => item.id === action.payload.id);
 			if (index >= 0) {
-				state.list[index] = action.payload;
+				const prev = state.list[index];
+				state.list[index] = {
+					...action.payload,
+					halls_active: action.payload.halls_active ?? prev.halls_active,
+					halls_total: action.payload.halls_total ?? prev.halls_total
+				};
 			}
 		});
 		builder.addCase(putBranchV1.rejected, (state, action) => {
@@ -263,7 +214,6 @@ export const branchSlice = createSlice({
 				state.list = [action.payload, ...state.list];
 				state.total += 1;
 			}
-			state.hallCounts[action.payload.id] = {active: 0, total: 0};
 		});
 		builder.addCase(createBranch.rejected, (state, action) => {
 			state.createLoading = false;
@@ -278,11 +228,6 @@ export const branchSlice = createSlice({
 			state.hallsLoading = false;
 			state.halls = action.payload.halls;
 			state.hallsTotal = action.payload.total;
-			const branchId = state.hallsBranchId;
-			if (branchId !== undefined) {
-				const counts = countHallsOnPage(action.payload.halls);
-				state.hallCounts[branchId] = {active: counts.active, total: action.payload.total};
-			}
 		});
 		builder.addCase(fetchBranchHalls.rejected, (state, action) => {
 			state.hallsLoading = false;
@@ -297,11 +242,6 @@ export const branchSlice = createSlice({
 			if (state.hallsBranchId === action.payload.branch_id) {
 				state.halls = [action.payload, ...state.halls];
 				state.hallsTotal += 1;
-				const prev = state.hallCounts[action.payload.branch_id] ?? {active: 0, total: 0};
-				state.hallCounts[action.payload.branch_id] = {
-					active: prev.active + (action.payload.activity_status === "active" ? 1 : 0),
-					total: prev.total + 1
-				};
 			}
 		});
 		builder.addCase(createHall.rejected, (state, action) => {

@@ -1,7 +1,7 @@
 import React, {ChangeEvent, FC} from "react";
-import BranchV1Response from "../../../api/models/branch/BranchV1Response";
-import CoachV1Response from "../../../api/models/coach/CoachV1Response";
-import HallV1Response from "../../../api/models/hall/HallV1Response";
+import ScheduleFilterBranchOptionV1 from "../../../api/models/schedule/ScheduleFilterBranchOptionV1";
+import ScheduleFilterCoachOptionV1 from "../../../api/models/schedule/ScheduleFilterCoachOptionV1";
+import ScheduleFilterHallOptionV1 from "../../../api/models/schedule/ScheduleFilterHallOptionV1";
 import {ScheduleFilters} from "./useScheduleUrlState";
 import {formatSchedulePeriodLabel, ScheduleViewMode} from "../../util/scheduleCalendar";
 import {formatGroupCoachName} from "../../util/groupDisplay";
@@ -11,9 +11,9 @@ export type ScheduleToolbarProps = {
 	rangeFrom: string;
 	rangeTo: string;
 	filters: ScheduleFilters;
-	branches: BranchV1Response[];
-	halls: HallV1Response[];
-	coaches: CoachV1Response[];
+	branches: ScheduleFilterBranchOptionV1[];
+	halls: ScheduleFilterHallOptionV1[];
+	coaches: ScheduleFilterCoachOptionV1[];
 	dictionariesLoading: boolean;
 	onViewChange: (view: ScheduleViewMode) => void;
 	onFiltersChange: (next: Partial<ScheduleFilters>) => void;
