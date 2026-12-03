@@ -14,13 +14,23 @@ export type AthleteFormField =
 	| "parent_first_name"
 	| "parent_birth_date"
 	| "parent_phone"
+	| "parent2_last_name"
+	| "parent2_first_name"
+	| "parent2_birth_date"
+	| "parent2_phone"
 	| "patronymic"
 	| "parent_patronymic"
+	| "parent2_patronymic"
 	| "note";
 
 export type AthleteFormFieldErrors = Partial<
-	Record<AthleteFormField | "parent_block" | "identity_block", string>
+	Record<AthleteFormField | "parent_block" | "parent2_block" | "identity_block", string>
 >;
+
+export const PARENT_PARTIAL_BANNER =
+	"Заполните все поля родителя или оставьте блок пустым.";
+export const PARENT2_PARTIAL_BANNER =
+	"Заполните все поля второго родителя или оставьте блок пустым.";
 
 export type AthleteFormValues = {
 	last_name: string;
@@ -39,6 +49,11 @@ export type AthleteFormValues = {
 	parent_patronymic: string;
 	parent_birth_date: string;
 	parent_phone: string;
+	parent2_last_name: string;
+	parent2_first_name: string;
+	parent2_patronymic: string;
+	parent2_birth_date: string;
+	parent2_phone: string;
 	note: string;
 };
 
@@ -59,6 +74,11 @@ export const EMPTY_ATHLETE_FORM: AthleteFormValues = {
 	parent_patronymic: "",
 	parent_birth_date: "",
 	parent_phone: "",
+	parent2_last_name: "",
+	parent2_first_name: "",
+	parent2_patronymic: "",
+	parent2_birth_date: "",
+	parent2_phone: "",
 	note: ""
 };
 
@@ -78,5 +98,10 @@ export const ATHLETE_FIELD_FOCUS_ORDER: AthleteFormField[] = [
 	"parent_patronymic",
 	"parent_birth_date",
 	"parent_phone",
+	"parent2_last_name",
+	"parent2_first_name",
+	"parent2_patronymic",
+	"parent2_birth_date",
+	"parent2_phone",
 	"note"
 ];

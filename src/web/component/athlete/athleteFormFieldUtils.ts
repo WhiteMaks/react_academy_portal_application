@@ -26,9 +26,14 @@ export const updateAthleteFormValue = (
 	let next = value;
 	if (key === "note") {
 		next = trimToMax(value, ATHLETE_NOTE_MAX_LEN);
-	} else if (key === "phone" || key === "parent_phone") {
+	} else if (key === "phone" || key === "parent_phone" || key === "parent2_phone") {
 		next = maskPhoneInput(value, ATHLETE_PHONE_INPUT_MAX_LEN);
-	} else if (key === "birth_date" || key === "parent_birth_date" || key === "identity_issued_on") {
+	} else if (
+		key === "birth_date" ||
+		key === "parent_birth_date" ||
+		key === "parent2_birth_date" ||
+		key === "identity_issued_on"
+	) {
 		next = maskBirthDateInput(value);
 	} else if (key === "identity_series") {
 		next = maskIdentitySeries(form, value);
@@ -84,7 +89,14 @@ export const clearAthleteFieldErrorsOnChange = (
 	key: keyof AthleteFormValues
 ): AthleteFormFieldErrors => {
 	const fieldKey = key as AthleteFormField;
-	if (!errors[fieldKey] && !errors.parent_block && !errors.identity_block) return errors;
+	if (
+		!errors[fieldKey] &&
+		!errors.parent_block &&
+		!errors.parent2_block &&
+		!errors.identity_block
+	) {
+		return errors;
+	}
 	const copy = {...errors};
 	delete copy[fieldKey];
 	if (
@@ -95,6 +107,15 @@ export const clearAthleteFieldErrorsOnChange = (
 		key === "parent_phone"
 	) {
 		delete copy.parent_block;
+	}
+	if (
+		key === "parent2_last_name" ||
+		key === "parent2_first_name" ||
+		key === "parent2_patronymic" ||
+		key === "parent2_birth_date" ||
+		key === "parent2_phone"
+	) {
+		delete copy.parent2_block;
 	}
 	if (
 		key === "identity_series" ||

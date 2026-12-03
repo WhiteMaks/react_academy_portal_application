@@ -9,7 +9,9 @@ import {
 	AthleteFormField,
 	AthleteFormFieldErrors,
 	AthleteFormValues,
-	EMPTY_ATHLETE_FORM
+	EMPTY_ATHLETE_FORM,
+	PARENT2_PARTIAL_BANNER,
+	PARENT_PARTIAL_BANNER
 } from "./athleteFormTypes";
 import {clearAthleteFieldErrorsOnChange, setAthleteIdentityKind, updateAthleteFormValue} from "./athleteFormFieldUtils";
 import {IDENTITY_PARTIAL_BANNER} from "./athleteIdentityUtils";
@@ -114,6 +116,8 @@ const AthleteCreateModal: FC<AthleteCreateModalProps> = ({
 				setFormCheckBanner(result.errors.identity_block);
 			} else if (result.errors.parent_block) {
 				setFormCheckBanner(result.errors.parent_block);
+			} else if (result.errors.parent2_block) {
+				setFormCheckBanner(result.errors.parent2_block);
 			} else {
 				setFormCheckBanner(FORM_CHECK_BANNER);
 			}
@@ -159,11 +163,23 @@ const AthleteCreateModal: FC<AthleteCreateModalProps> = ({
 				<DesignForm onSubmit={handleSubmit}>
 					{formCheckBanner ? <FormCheckBanner message={formCheckBanner}/> : null}
 					{bannerError && !formCheckBanner ? <FormCheckBanner message={bannerError}/> : null}
-					{(clientErrors.parent_block ?? serverFieldErrors?.parent_block) ? (
-						<FormCheckBanner message={clientErrors.parent_block ?? serverFieldErrors?.parent_block ?? ""}/>
+					{(clientErrors.parent_block ?? serverFieldErrors?.parent_block) && !formCheckBanner ? (
+						<FormCheckBanner
+							message={clientErrors.parent_block ?? serverFieldErrors?.parent_block ?? PARENT_PARTIAL_BANNER}
+						/>
+					) : null}
+					{(clientErrors.parent2_block ?? serverFieldErrors?.parent2_block) &&
+					!(clientErrors.parent_block ?? serverFieldErrors?.parent_block) &&
+					!formCheckBanner ? (
+						<FormCheckBanner
+							message={
+								clientErrors.parent2_block ?? serverFieldErrors?.parent2_block ?? PARENT2_PARTIAL_BANNER
+							}
+						/>
 					) : null}
 					{(clientErrors.identity_block ?? serverFieldErrors?.identity_block) &&
 					!(clientErrors.parent_block ?? serverFieldErrors?.parent_block) &&
+					!(clientErrors.parent2_block ?? serverFieldErrors?.parent2_block) &&
 					!formCheckBanner ? (
 						<FormCheckBanner message={clientErrors.identity_block ?? serverFieldErrors?.identity_block ?? IDENTITY_PARTIAL_BANNER}/>
 					) : null}

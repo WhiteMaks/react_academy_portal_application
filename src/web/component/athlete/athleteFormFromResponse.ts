@@ -31,6 +31,11 @@ export const athleteResponseToFormValues = (detail: AthleteV1Response): AthleteF
 		parent_patronymic: detail.parent_patronymic?.trim() ?? "",
 		parent_birth_date: detail.parent_birth_date ? formatDateRu(detail.parent_birth_date) : "",
 		parent_phone: detail.parent_phone?.trim() ?? "",
+		parent2_last_name: detail.parent2_last_name?.trim() ?? "",
+		parent2_first_name: detail.parent2_first_name?.trim() ?? "",
+		parent2_patronymic: detail.parent2_patronymic?.trim() ?? "",
+		parent2_birth_date: detail.parent2_birth_date ? formatDateRu(detail.parent2_birth_date) : "",
+		parent2_phone: detail.parent2_phone?.trim() ?? "",
 		note: detail.note?.trim() ?? ""
 	};
 };
@@ -52,4 +57,9 @@ export const isAthleteFormDirty = (form: AthleteFormValues, baseline: AthleteFor
 	form.parent_patronymic !== baseline.parent_patronymic ||
 	form.parent_birth_date !== baseline.parent_birth_date ||
 	form.parent_phone !== baseline.parent_phone ||
+	form.parent2_last_name !== baseline.parent2_last_name ||
+	form.parent2_first_name !== baseline.parent2_first_name ||
+	form.parent2_patronymic !== baseline.parent2_patronymic ||
+	form.parent2_birth_date !== baseline.parent2_birth_date ||
+	form.parent2_phone !== baseline.parent2_phone ||
 	form.note !== baseline.note;

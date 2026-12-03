@@ -7,6 +7,7 @@ import {
 import TextField from "../common/text_field/TextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
 import AthleteIdentityDocumentFields from "./AthleteIdentityDocumentFields";
+import ParentRepresentativeFields from "./ParentRepresentativeFields";
 import {AthleteFormField, AthleteFormValues, AthleteIdentityDocumentKind} from "./athleteFormTypes";
 
 export type AthleteFormFieldsProps = {
@@ -39,6 +40,7 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 	const SectionTitle = sectionHeading;
 	const athleteTitleId = `${idPrefix}-athlete-block-title`;
 	const guardianTitleId = `${idPrefix}-guardian-block-title`;
+	const guardian2TitleId = `${idPrefix}-guardian-block2-title`;
 
 	return (
 		<div className="academy-modal__sections">
@@ -144,93 +146,28 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 				onCopyClick={onIdentityCopy}
 				copyDisabled={identityCopyDisabled}
 			/>
-			<section
-				className="academy-modal__section academy-modal__section--grouped athlete-guardian-block"
-				aria-labelledby={guardianTitleId}
-			>
-				<SectionTitle className="academy-modal__section-title" id={guardianTitleId}>
-					Родитель / законный представитель
-				</SectionTitle>
-				<p className="academy-modal__section-lead">
-					Необязательно — для взрослых спортсменов блок можно оставить пустым</p>
-				<div className="academy-modal__split">
-					<div className="academy-modal__split-col academy-modal__split-col--identity">
-						<TextField
-							useDesignKit
-							id={`${idPrefix}-parent-last-name`}
-							name="parent_last_name"
-							label="Фамилия"
-							autoComplete="family-name"
-							maxLength={ATHLETE_NAME_MAX_LEN}
-							value={form.parent_last_name}
-							error={fieldError("parent_last_name")}
-							invalid={Boolean(fieldError("parent_last_name"))}
-							readOnly={fieldsDisabled}
-							onChange={e => onFieldChange("parent_last_name", e.target.value)}
-						/>
-						<TextField
-							useDesignKit
-							id={`${idPrefix}-parent-first-name`}
-							name="parent_first_name"
-							label="Имя"
-							autoComplete="given-name"
-							maxLength={ATHLETE_NAME_MAX_LEN}
-							value={form.parent_first_name}
-							error={fieldError("parent_first_name")}
-							invalid={Boolean(fieldError("parent_first_name"))}
-							readOnly={fieldsDisabled}
-							onChange={e => onFieldChange("parent_first_name", e.target.value)}
-						/>
-						<TextField
-							useDesignKit
-							id={`${idPrefix}-parent-patronymic`}
-							name="parent_patronymic"
-							label="Отчество"
-							autoComplete="additional-name"
-							maxLength={ATHLETE_NAME_MAX_LEN}
-							value={form.parent_patronymic}
-							error={fieldError("parent_patronymic")}
-							invalid={Boolean(fieldError("parent_patronymic"))}
-							readOnly={fieldsDisabled}
-							onChange={e => onFieldChange("parent_patronymic", e.target.value)}
-						/>
-					</div>
-					<div className="academy-modal__split-col academy-modal__split-col--contacts">
-						<TextField
-							useDesignKit
-							id={`${idPrefix}-parent-birth-date`}
-							name="parent_birth_date"
-							label="Дата рождения"
-							inputMode="numeric"
-							placeholder="дд.мм.гггг"
-							autoComplete="bday"
-							value={form.parent_birth_date}
-							error={fieldError("parent_birth_date")}
-							invalid={Boolean(fieldError("parent_birth_date"))}
-							readOnly={fieldsDisabled}
-							onChange={e => onFieldChange("parent_birth_date", e.target.value)}
-						/>
-						<TextField
-							useDesignKit
-							id={`${idPrefix}-parent-phone`}
-							name="parent_phone"
-							label="Телефон"
-							type="tel"
-							autoComplete="tel"
-							placeholder="+7 …"
-							maxLength={ATHLETE_PHONE_INPUT_MAX_LEN}
-							value={form.parent_phone}
-							error={fieldError("parent_phone")}
-							invalid={Boolean(fieldError("parent_phone"))}
-							readOnly={fieldsDisabled}
-							onChange={e => onFieldChange("parent_phone", e.target.value)}
-						/>
-						<p className="academy-modal__col-hint">
-							С кодом страны, с «+». Пробелы и дефисы можно — сохраним только цифры после «+».
-						</p>
-					</div>
-				</div>
-			</section>
+			<ParentRepresentativeFields
+				block="parent"
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				title="Родитель / законный представитель"
+				titleId={guardianTitleId}
+				fieldsDisabled={fieldsDisabled}
+			/>
+			<ParentRepresentativeFields
+				block="parent2"
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				title="Второй родитель / законный представитель"
+				titleId={guardian2TitleId}
+				fieldsDisabled={fieldsDisabled}
+			/>
 			{noteAsTextarea ? (
 				<TextAreaField
 					useDesignKit

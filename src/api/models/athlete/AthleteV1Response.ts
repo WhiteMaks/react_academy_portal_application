@@ -10,6 +10,11 @@ export default interface AthleteV1Response {
 	parent_patronymic?: string | null;
 	parent_birth_date?: string | null;
 	parent_phone?: string | null;
+	parent2_last_name?: string | null;
+	parent2_first_name?: string | null;
+	parent2_patronymic?: string | null;
+	parent2_birth_date?: string | null;
+	parent2_phone?: string | null;
 	note?: string | null;
 	identity_document_kind?: string | null;
 	identity_series?: string | null;

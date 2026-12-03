@@ -249,6 +249,8 @@ const AthleteDetailPage: FC = () => {
 						setFormBanner(revalidate.errors.identity_block);
 					} else if (revalidate.errors.parent_block) {
 						setFormBanner(revalidate.errors.parent_block);
+					} else if (revalidate.errors.parent2_block) {
+						setFormBanner(revalidate.errors.parent2_block);
 					} else if (message.includes("fill all identity")) {
 						setFormBanner(IDENTITY_PARTIAL_BANNER);
 					} else {
@@ -278,6 +280,8 @@ const AthleteDetailPage: FC = () => {
 				setFormBanner(result.errors.identity_block);
 			} else if (result.errors.parent_block) {
 				setFormBanner(result.errors.parent_block);
+			} else if (result.errors.parent2_block) {
+				setFormBanner(result.errors.parent2_block);
 			} else {
 				setFormBanner(DETAIL_VALIDATION_BANNER);
 			}
@@ -300,6 +304,8 @@ const AthleteDetailPage: FC = () => {
 				setFormBanner(result.errors.identity_block);
 			} else if (result.errors.parent_block) {
 				setFormBanner(result.errors.parent_block);
+			} else if (result.errors.parent2_block) {
+				setFormBanner(result.errors.parent2_block);
 			} else {
 				setFormBanner(DETAIL_VALIDATION_BANNER);
 			}

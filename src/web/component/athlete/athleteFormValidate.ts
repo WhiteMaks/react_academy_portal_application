@@ -11,7 +11,12 @@ import {
 	parentBlockFilled,
 	validateBirthDateMask
 } from "../../util/athleteDisplay";
-import {AthleteFormFieldErrors, AthleteFormValues} from "./athleteFormTypes";
+import {
+	AthleteFormFieldErrors,
+	AthleteFormValues,
+	PARENT2_PARTIAL_BANNER,
+	PARENT_PARTIAL_BANNER
+} from "./athleteFormTypes";
 import {
 	IDENTITY_ISSUED_FUTURE_CREATE_MSG,
 	IDENTITY_ISSUED_FUTURE_MSG,
@@ -48,6 +53,132 @@ const applyEmptyIdentity = (
 		body.identity_issued_by = null;
 		body.identity_unit_code = null;
 	}
+};
+
+type ParentBlockSnapshot = {
+	last_name: string;
+	first_name: string;
+	patronymic: string;
+	birth_date: string;
+	phone: string;
+};
+
+const snapshotParentBlock = (form: AthleteFormValues, block: "parent" | "parent2"): ParentBlockSnapshot =>
+	block === "parent"
+		? {
+				last_name: form.parent_last_name,
+				first_name: form.parent_first_name,
+				patronymic: form.parent_patronymic,
+				birth_date: form.parent_birth_date,
+				phone: form.parent_phone
+			}
+		: {
+				last_name: form.parent2_last_name,
+				first_name: form.parent2_first_name,
+				patronymic: form.parent2_patronymic,
+				birth_date: form.parent2_birth_date,
+				phone: form.parent2_phone
+			};
+
+const validateParentBlock = (
+	form: AthleteFormValues,
+	block: "parent" | "parent2",
+	errors: AthleteFormFieldErrors
+): {complete: boolean; birthIso?: string} => {
+	const fields = snapshotParentBlock(form, block);
+	const any = parentBlockFilled(fields);
+	const all = parentBlockComplete(fields);
+	const blockKey = block === "parent" ? "parent_block" : "parent2_block";
+	const banner = block === "parent" ? PARENT_PARTIAL_BANNER : PARENT2_PARTIAL_BANNER;
+	const prefix = block === "parent" ? "parent" : "parent2";
+
+	if (any && !all) {
+		errors[blockKey] = banner;
+	}
+
+	let birth = validateBirthDateMask("");
+	if (!all) {
+		return {complete: false};
+	}
+
+	birth = validateBirthDateMask(fields.birth_date);
+	const birthKey = `${prefix}_birth_date` as keyof AthleteFormFieldErrors;
+	if (birth.error) {
+		errors[birthKey] = birth.error;
+	}
+
+	const phoneRaw = fields.phone.trim();
+	const phoneKey = `${prefix}_phone` as keyof AthleteFormFieldErrors;
+	if (!phoneRaw) {
+		errors[phoneKey] = "Укажите номер с «+» и кодом страны";
+	} else if (!normalizePhoneE164(fields.phone)) {
+		errors[phoneKey] = "Укажите номер с «+» и кодом страны";
+	}
+
+	const last = fields.last_name.trim();
+	const lastKey = `${prefix}_last_name` as keyof AthleteFormFieldErrors;
+	if (!last) {
+		errors[lastKey] = "Укажите фамилию";
+	} else if (tooLong(last, ATHLETE_NAME_MAX_LEN)) {
+		errors[lastKey] = ATHLETE_FIELD_TOO_LONG_MSG(ATHLETE_NAME_MAX_LEN);
+	}
+
+	const first = fields.first_name.trim();
+	const firstKey = `${prefix}_first_name` as keyof AthleteFormFieldErrors;
+	if (!first) {
+		errors[firstKey] = "Укажите имя";
+	} else if (tooLong(first, ATHLETE_NAME_MAX_LEN)) {
+		errors[firstKey] = ATHLETE_FIELD_TOO_LONG_MSG(ATHLETE_NAME_MAX_LEN);
+	}
+
+	const patronymic = fields.patronymic.trim();
+	const patronymicKey = `${prefix}_patronymic` as keyof AthleteFormFieldErrors;
+	if (patronymic && tooLong(patronymic, ATHLETE_NAME_MAX_LEN)) {
+		errors[patronymicKey] = ATHLETE_FIELD_TOO_LONG_MSG(ATHLETE_NAME_MAX_LEN);
+	}
+
+	return {complete: true, birthIso: birth.iso ?? undefined};
+};
+
+const applyFilledParentBlock = (
+	body: PostAthleteV1Request,
+	block: "parent" | "parent2",
+	fields: ParentBlockSnapshot,
+	birthIso: string
+): void => {
+	const last = fields.last_name.trim();
+	const first = fields.first_name.trim();
+	const patronymic = fields.patronymic.trim();
+	const phone = normalizePhoneE164(fields.phone) as string;
+	if (block === "parent") {
+		body.parent_last_name = last;
+		body.parent_first_name = first;
+		if (patronymic) body.parent_patronymic = patronymic;
+		body.parent_birth_date = birthIso;
+		body.parent_phone = phone;
+		return;
+	}
+	body.parent2_last_name = last;
+	body.parent2_first_name = first;
+	if (patronymic) body.parent2_patronymic = patronymic;
+	body.parent2_birth_date = birthIso;
+	body.parent2_phone = phone;
+};
+
+const applyEmptyParentBlock = (body: PostAthleteV1Request, block: "parent" | "parent2"): void => {
+	if (block === "parent") {
+		body.parent_last_name = null;
+		body.parent_first_name = null;
+		body.parent_patronymic = null;
+		body.parent_birth_date = null;
+		body.parent_phone = null;
+		return;
+	}
+	body.parent2_last_name = null;
+	body.parent2_first_name = null;
+	body.parent2_patronymic = null;
+	body.parent2_birth_date = null;
+	body.parent2_phone = null;
 };
 
 const applyFilledIdentity = (body: PostAthleteV1Request, form: AthleteFormValues, issuedIso: string): void => {
@@ -120,43 +251,8 @@ export const validateAthleteForm = (
 		}
 	}
 
-	const parentFields = {
-		parent_last_name: form.parent_last_name,
-		parent_first_name: form.parent_first_name,
-		parent_patronymic: form.parent_patronymic,
-		parent_birth_date: form.parent_birth_date,
-		parent_phone: form.parent_phone
-	};
-	const parentAny = parentBlockFilled(parentFields);
-	const parentAll = parentBlockComplete(parentFields);
-	if (parentAny && !parentAll) {
-		errors.parent_block = "Заполните все поля родителя или оставьте блок пустым";
-	}
-	let parentBirth = validateBirthDateMask("");
-	if (parentAll) {
-		parentBirth = validateBirthDateMask(form.parent_birth_date);
-		if (parentBirth.error) errors.parent_birth_date = parentBirth.error;
-		const parentPhoneRaw = form.parent_phone.trim();
-		if (!parentPhoneRaw) {
-			errors.parent_phone = "Укажите номер с «+» и кодом страны";
-		} else if (!normalizePhoneE164(form.parent_phone)) {
-			errors.parent_phone = "Укажите номер с «+» и кодом страны";
-		}
-		const parentLast = form.parent_last_name.trim();
-		if (!parentLast) errors.parent_last_name = "Укажите фамилию";
-		else if (tooLong(parentLast, ATHLETE_NAME_MAX_LEN)) {
-			errors.parent_last_name = ATHLETE_FIELD_TOO_LONG_MSG(ATHLETE_NAME_MAX_LEN);
-		}
-		const parentFirst = form.parent_first_name.trim();
-		if (!parentFirst) errors.parent_first_name = "Укажите имя";
-		else if (tooLong(parentFirst, ATHLETE_NAME_MAX_LEN)) {
-			errors.parent_first_name = ATHLETE_FIELD_TOO_LONG_MSG(ATHLETE_NAME_MAX_LEN);
-		}
-		const parentPatronymic = form.parent_patronymic.trim();
-		if (parentPatronymic && tooLong(parentPatronymic, ATHLETE_NAME_MAX_LEN)) {
-			errors.parent_patronymic = ATHLETE_FIELD_TOO_LONG_MSG(ATHLETE_NAME_MAX_LEN);
-		}
-	}
+	const parentResult = validateParentBlock(form, "parent", errors);
+	const parent2Result = validateParentBlock(form, "parent2", errors);
 
 	const note = form.note.trim();
 	if (note && tooLong(note, ATHLETE_NOTE_MAX_LEN)) {
@@ -176,13 +272,17 @@ export const validateAthleteForm = (
 	if (patronymic) body.patronymic = patronymic;
 	if (note) body.note = note;
 
-	if (parentAll) {
-		body.parent_last_name = form.parent_last_name.trim();
-		body.parent_first_name = form.parent_first_name.trim();
-		const pp = form.parent_patronymic.trim();
-		if (pp) body.parent_patronymic = pp;
-		body.parent_birth_date = parentBirth.iso as string;
-		body.parent_phone = normalizePhoneE164(form.parent_phone) as string;
+	const clearOptionalBlocks = Boolean(options?.clearEmptyIdentityOnUpdate);
+	if (parentResult.complete && parentResult.birthIso) {
+		applyFilledParentBlock(body, "parent", snapshotParentBlock(form, "parent"), parentResult.birthIso);
+	} else if (clearOptionalBlocks) {
+		applyEmptyParentBlock(body, "parent");
+	}
+
+	if (parent2Result.complete && parent2Result.birthIso) {
+		applyFilledParentBlock(body, "parent2", snapshotParentBlock(form, "parent2"), parent2Result.birthIso);
+	} else {
+		applyEmptyParentBlock(body, "parent2");
 	}
 
 	if (identityAll && identityIssuedIso) {
