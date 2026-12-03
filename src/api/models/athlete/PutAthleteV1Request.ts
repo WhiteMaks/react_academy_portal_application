@@ -10,5 +10,11 @@ export default interface PutAthleteV1Request {
 	parent_birth_date?: string;
 	parent_phone?: string;
 	note?: string;
+	identity_document_kind?: string | null;
+	identity_series?: string | null;
+	identity_number?: string | null;
+	identity_issued_on?: string | null;
+	identity_issued_by?: string | null;
+	identity_unit_code?: string | null;
 	activity_status: string;
 }

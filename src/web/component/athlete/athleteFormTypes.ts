@@ -1,8 +1,15 @@
+export type AthleteIdentityDocumentKind = "passport" | "birth_certificate";
+
 export type AthleteFormField =
 	| "last_name"
 	| "first_name"
 	| "birth_date"
 	| "phone"
+	| "identity_series"
+	| "identity_number"
+	| "identity_unit_code"
+	| "identity_issued_on"
+	| "identity_issued_by"
 	| "parent_last_name"
 	| "parent_first_name"
 	| "parent_birth_date"
@@ -11,7 +18,9 @@ export type AthleteFormField =
 	| "parent_patronymic"
 	| "note";
 
-export type AthleteFormFieldErrors = Partial<Record<AthleteFormField | "parent_block", string>>;
+export type AthleteFormFieldErrors = Partial<
+	Record<AthleteFormField | "parent_block" | "identity_block", string>
+>;
 
 export type AthleteFormValues = {
 	last_name: string;
@@ -19,6 +28,12 @@ export type AthleteFormValues = {
 	patronymic: string;
 	birth_date: string;
 	phone: string;
+	identity_document_kind: AthleteIdentityDocumentKind;
+	identity_series: string;
+	identity_number: string;
+	identity_issued_on: string;
+	identity_issued_by: string;
+	identity_unit_code: string;
 	parent_last_name: string;
 	parent_first_name: string;
 	parent_patronymic: string;
@@ -33,6 +48,12 @@ export const EMPTY_ATHLETE_FORM: AthleteFormValues = {
 	patronymic: "",
 	birth_date: "",
 	phone: "",
+	identity_document_kind: "birth_certificate",
+	identity_series: "",
+	identity_number: "",
+	identity_issued_on: "",
+	identity_issued_by: "",
+	identity_unit_code: "",
 	parent_last_name: "",
 	parent_first_name: "",
 	parent_patronymic: "",
@@ -47,6 +68,11 @@ export const ATHLETE_FIELD_FOCUS_ORDER: AthleteFormField[] = [
 	"patronymic",
 	"birth_date",
 	"phone",
+	"identity_series",
+	"identity_number",
+	"identity_unit_code",
+	"identity_issued_on",
+	"identity_issued_by",
 	"parent_last_name",
 	"parent_first_name",
 	"parent_patronymic",

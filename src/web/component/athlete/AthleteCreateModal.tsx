@@ -11,7 +11,8 @@ import {
 	AthleteFormValues,
 	EMPTY_ATHLETE_FORM
 } from "./athleteFormTypes";
-import {clearAthleteFieldErrorsOnChange, updateAthleteFormValue} from "./athleteFormFieldUtils";
+import {clearAthleteFieldErrorsOnChange, setAthleteIdentityKind, updateAthleteFormValue} from "./athleteFormFieldUtils";
+import {IDENTITY_PARTIAL_BANNER} from "./athleteIdentityUtils";
 import {validateAthleteForm} from "./athleteFormValidate";
 
 export type AthleteCreateModalProps = {
@@ -109,7 +110,13 @@ const AthleteCreateModal: FC<AthleteCreateModalProps> = ({
 		const result = validateAthleteForm(form);
 		if (!result.ok) {
 			setClientErrors(result.errors);
-			setFormCheckBanner(FORM_CHECK_BANNER);
+			if (result.errors.identity_block) {
+				setFormCheckBanner(result.errors.identity_block);
+			} else if (result.errors.parent_block) {
+				setFormCheckBanner(result.errors.parent_block);
+			} else {
+				setFormCheckBanner(FORM_CHECK_BANNER);
+			}
 			focusFirstInvalidField(result.errors);
 			return;
 		}
@@ -155,10 +162,16 @@ const AthleteCreateModal: FC<AthleteCreateModalProps> = ({
 					{(clientErrors.parent_block ?? serverFieldErrors?.parent_block) ? (
 						<FormCheckBanner message={clientErrors.parent_block ?? serverFieldErrors?.parent_block ?? ""}/>
 					) : null}
+					{(clientErrors.identity_block ?? serverFieldErrors?.identity_block) &&
+					!(clientErrors.parent_block ?? serverFieldErrors?.parent_block) &&
+					!formCheckBanner ? (
+						<FormCheckBanner message={clientErrors.identity_block ?? serverFieldErrors?.identity_block ?? IDENTITY_PARTIAL_BANNER}/>
+					) : null}
 					<AthleteFormFields
 						form={form}
 						fieldError={fieldError}
 						onFieldChange={onFieldChange}
+						onIdentityKindChange={kind => setForm(prev => setAthleteIdentityKind(prev, kind))}
 						idPrefix="athlete-create"
 					/>
 					<footer className="academy-modal__actions">

@@ -23,8 +23,22 @@ import {
 	AthleteFormValues,
 	EMPTY_ATHLETE_FORM
 } from "../component/athlete/athleteFormTypes";
-import {clearAthleteFieldErrorsOnChange, updateAthleteFormValue} from "../component/athlete/athleteFormFieldUtils";
+import {
+	clearAthleteFieldErrorsOnChange,
+	switchAthleteIdentityKind,
+	updateAthleteFormValue
+} from "../component/athlete/athleteFormFieldUtils";
+import {
+	copyIdentityToClipboard,
+	formatIdentityCopyText,
+	IDENTITY_COPY_SUCCESS,
+	IDENTITY_PARTIAL_BANNER,
+	IdentityFieldsSnapshot,
+	identityBlockComplete,
+	pickIdentityFields
+} from "../component/athlete/athleteIdentityUtils";
 import {validateAthleteForm} from "../component/athlete/athleteFormValidate";
+import {AthleteIdentityDocumentKind} from "../component/athlete/athleteFormTypes";
 import AthleteBillingSection from "../component/payments/AthleteBillingSection";
 import AthleteWalletSection from "../component/payments/AthleteWalletSection";
 
@@ -55,6 +69,9 @@ const AthleteDetailPage: FC = () => {
 	const [submitMode, setSubmitMode] = useState<SubmitMode>(null);
 	const formCardRef = useRef<HTMLDivElement>(null);
 	const loadedDetailIdRef = useRef<number | null>(null);
+	const identitySnapshotsRef = useRef<Partial<Record<AthleteIdentityDocumentKind, IdentityFieldsSnapshot>>>(
+		{}
+	);
 
 	useEffect(() => {
 		if (!id) return;
@@ -78,6 +95,10 @@ const AthleteDetailPage: FC = () => {
 		const isNewAthlete = loadedDetailIdRef.current !== detail.id;
 		loadedDetailIdRef.current = detail.id;
 		const values = athleteResponseToFormValues(detail);
+		identitySnapshotsRef.current = {};
+		if (detail.identity_document_kind?.trim()) {
+			identitySnapshotsRef.current[values.identity_document_kind] = pickIdentityFields(values);
+		}
 		setForm(values);
 		setBaselineForm(values);
 		if (isNewAthlete) {
@@ -135,6 +156,55 @@ const AthleteDetailPage: FC = () => {
 		}
 	};
 
+	const onIdentityKindChange = (kind: AthleteIdentityDocumentKind) => {
+		setForm(prev => {
+			const {form: next, snapshots} = switchAthleteIdentityKind(
+				prev,
+				kind,
+				identitySnapshotsRef.current
+			);
+			identitySnapshotsRef.current = snapshots;
+			return next;
+		});
+		setClientErrors(prev => {
+			const next = {...prev};
+			delete next.identity_block;
+			delete next.identity_series;
+			delete next.identity_number;
+			delete next.identity_unit_code;
+			delete next.identity_issued_on;
+			delete next.identity_issued_by;
+			return next;
+		});
+		setServerFieldErrors(prev => {
+			const next = {...prev};
+			delete next.identity_block;
+			delete next.identity_series;
+			delete next.identity_number;
+			delete next.identity_unit_code;
+			delete next.identity_issued_on;
+			delete next.identity_issued_by;
+			return next;
+		});
+		setFormBanner(null);
+		setPageSuccess(null);
+	};
+
+	const handleIdentityCopy = async () => {
+		const text = formatIdentityCopyText(form);
+		if (!text) return;
+		try {
+			await copyIdentityToClipboard(text);
+			setPageSuccess(IDENTITY_COPY_SUCCESS);
+			setFormBanner(null);
+		} catch {
+			setFormBanner("Не удалось скопировать. Разрешите доступ к буферу обмена.");
+		}
+	};
+
+	const validateDetailForm = () =>
+		validateAthleteForm(form, {clearEmptyIdentityOnUpdate: true});
+
 	const runPut = async (body: PutAthleteV1Request, mode: SubmitMode) => {
 		if (!id) return;
 		setSubmitMode(mode);
@@ -171,15 +241,22 @@ const AthleteDetailPage: FC = () => {
 				return;
 			}
 			if (failure.kind === "request") {
-				const revalidate = validateAthleteForm(form);
+				const message = failure.message?.toLowerCase() ?? "";
+				const revalidate = validateDetailForm();
 				if (!revalidate.ok) {
 					setClientErrors(revalidate.errors);
-					if (revalidate.errors.parent_block) {
+					if (revalidate.errors.identity_block) {
+						setFormBanner(revalidate.errors.identity_block);
+					} else if (revalidate.errors.parent_block) {
 						setFormBanner(revalidate.errors.parent_block);
+					} else if (message.includes("fill all identity")) {
+						setFormBanner(IDENTITY_PARTIAL_BANNER);
 					} else {
 						setFormBanner(DETAIL_VALIDATION_BANNER);
 					}
 					focusFirstInvalidField(revalidate.errors);
+				} else if (message.includes("fill all identity")) {
+					setFormBanner(IDENTITY_PARTIAL_BANNER);
 				} else {
 					setFormBanner(DETAIL_VALIDATION_BANNER);
 				}
@@ -194,10 +271,12 @@ const AthleteDetailPage: FC = () => {
 	const handleSave = (event: FormEvent) => {
 		event.preventDefault();
 		if (updateLoading || !detail || !isDirty) return;
-		const result = validateAthleteForm(form);
+		const result = validateDetailForm();
 		if (!result.ok) {
 			setClientErrors(result.errors);
-			if (result.errors.parent_block) {
+			if (result.errors.identity_block) {
+				setFormBanner(result.errors.identity_block);
+			} else if (result.errors.parent_block) {
 				setFormBanner(result.errors.parent_block);
 			} else {
 				setFormBanner(DETAIL_VALIDATION_BANNER);
@@ -214,10 +293,12 @@ const AthleteDetailPage: FC = () => {
 
 	const handleToggleActivity = () => {
 		if (updateLoading || !detail) return;
-		const result = validateAthleteForm(form);
+		const result = validateDetailForm();
 		if (!result.ok) {
 			setClientErrors(result.errors);
-			if (result.errors.parent_block) {
+			if (result.errors.identity_block) {
+				setFormBanner(result.errors.identity_block);
+			} else if (result.errors.parent_block) {
 				setFormBanner(result.errors.parent_block);
 			} else {
 				setFormBanner(DETAIL_VALIDATION_BANNER);
@@ -386,6 +467,10 @@ const AthleteDetailPage: FC = () => {
 							form={form}
 							fieldError={fieldError}
 							onFieldChange={onFieldChange}
+							onIdentityKindChange={onIdentityKindChange}
+							showIdentityCopyButton
+							onIdentityCopy={() => void handleIdentityCopy()}
+							identityCopyDisabled={!identityBlockComplete(form)}
 							idPrefix="athlete-detail"
 							sectionHeading="h2"
 							noteAsTextarea

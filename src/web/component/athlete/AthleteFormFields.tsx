@@ -6,7 +6,8 @@ import {
 } from "../../../api/constants/athleteFieldLimits";
 import TextField from "../common/text_field/TextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
-import {AthleteFormField, AthleteFormValues} from "./athleteFormTypes";
+import AthleteIdentityDocumentFields from "./AthleteIdentityDocumentFields";
+import {AthleteFormField, AthleteFormValues, AthleteIdentityDocumentKind} from "./athleteFormTypes";
 
 export type AthleteFormFieldsProps = {
 	form: AthleteFormValues;
@@ -16,6 +17,10 @@ export type AthleteFormFieldsProps = {
 	sectionHeading?: "h2" | "h3";
 	noteAsTextarea?: boolean;
 	fieldsDisabled?: boolean;
+	showIdentityCopyButton?: boolean;
+	onIdentityCopy?: () => void;
+	identityCopyDisabled?: boolean;
+	onIdentityKindChange?: (kind: AthleteIdentityDocumentKind) => void;
 };
 
 const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
@@ -25,7 +30,11 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 	idPrefix = "athlete",
 	sectionHeading = "h3",
 	noteAsTextarea = false,
-	fieldsDisabled = false
+	fieldsDisabled = false,
+	showIdentityCopyButton = false,
+	onIdentityCopy,
+	identityCopyDisabled = true,
+	onIdentityKindChange
 }) => {
 	const SectionTitle = sectionHeading;
 	const athleteTitleId = `${idPrefix}-athlete-block-title`;
@@ -123,8 +132,20 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 					</div>
 				</div>
 			</section>
+			<AthleteIdentityDocumentFields
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				onKindChange={kind => onIdentityKindChange?.(kind)}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				fieldsDisabled={fieldsDisabled}
+				showCopyButton={showIdentityCopyButton}
+				onCopyClick={onIdentityCopy}
+				copyDisabled={identityCopyDisabled}
+			/>
 			<section
-				className="academy-modal__section academy-modal__section--grouped"
+				className="academy-modal__section academy-modal__section--grouped athlete-guardian-block"
 				aria-labelledby={guardianTitleId}
 			>
 				<SectionTitle className="academy-modal__section-title" id={guardianTitleId}>

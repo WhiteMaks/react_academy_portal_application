@@ -1,6 +1,7 @@
 import PostAthleteV1Request from "../../../api/models/athlete/PostAthleteV1Request";
 import {
 	ATHLETE_FIELD_TOO_LONG_MSG,
+	ATHLETE_IDENTITY_ISSUED_BY_MAX_LEN,
 	ATHLETE_NAME_MAX_LEN,
 	ATHLETE_NOTE_MAX_LEN
 } from "../../../api/constants/athleteFieldLimits";
@@ -11,14 +12,61 @@ import {
 	validateBirthDateMask
 } from "../../util/athleteDisplay";
 import {AthleteFormFieldErrors, AthleteFormValues} from "./athleteFormTypes";
+import {
+	IDENTITY_ISSUED_FUTURE_CREATE_MSG,
+	IDENTITY_ISSUED_FUTURE_MSG,
+	IDENTITY_KIND_PASSPORT,
+	IDENTITY_PARTIAL_BANNER,
+	identityBlockComplete,
+	identityBlockFilled,
+	validateIdentityIssuedOn,
+	validateIdentityNumber,
+	validateIdentitySeries,
+	validateIdentityUnitCode
+} from "./athleteIdentityUtils";
 
 const tooLong = (value: string, max: number) => value.trim().length > max;
+
+export type AthleteFormValidateOptions = {
+	/** PUT: пустой блок документа — явные null в JSON для сброса на сервере. */
+	clearEmptyIdentityOnUpdate?: boolean;
+};
 
 export type AthleteFormValidateResult =
 	| {ok: true; body: PostAthleteV1Request}
 	| {ok: false; errors: AthleteFormFieldErrors};
 
-export const validateAthleteForm = (form: AthleteFormValues): AthleteFormValidateResult => {
+const applyEmptyIdentity = (
+	body: PostAthleteV1Request,
+	clearEmptyOnUpdate: boolean
+): void => {
+	if (clearEmptyOnUpdate) {
+		body.identity_document_kind = null;
+		body.identity_series = null;
+		body.identity_number = null;
+		body.identity_issued_on = null;
+		body.identity_issued_by = null;
+		body.identity_unit_code = null;
+	}
+};
+
+const applyFilledIdentity = (body: PostAthleteV1Request, form: AthleteFormValues, issuedIso: string): void => {
+	body.identity_document_kind = form.identity_document_kind;
+	body.identity_series = form.identity_series.trim();
+	body.identity_number = form.identity_number.trim();
+	body.identity_issued_on = issuedIso;
+	body.identity_issued_by = form.identity_issued_by.trim();
+	if (form.identity_document_kind === IDENTITY_KIND_PASSPORT) {
+		body.identity_unit_code = form.identity_unit_code.trim();
+	} else {
+		body.identity_unit_code = null;
+	}
+};
+
+export const validateAthleteForm = (
+	form: AthleteFormValues,
+	options?: AthleteFormValidateOptions
+): AthleteFormValidateResult => {
 	const errors: AthleteFormFieldErrors = {};
 	const lastName = form.last_name.trim();
 	const firstName = form.first_name.trim();
@@ -41,6 +89,36 @@ export const validateAthleteForm = (form: AthleteFormValues): AthleteFormValidat
 	const phone = normalizePhoneE164(form.phone);
 	if (!phoneRaw) errors.phone = "Укажите номер с «+» и кодом страны";
 	else if (!phone) errors.phone = "Укажите номер с «+» и кодом страны";
+
+	const identityAny = identityBlockFilled(form);
+	const identityAll = identityBlockComplete(form);
+	if (identityAny && !identityAll) {
+		errors.identity_block = IDENTITY_PARTIAL_BANNER;
+	}
+	let identityIssuedIso: string | null = null;
+	if (identityAll) {
+		const seriesError = validateIdentitySeries(form, form.identity_series, ATHLETE_FIELD_TOO_LONG_MSG);
+		if (seriesError) errors.identity_series = seriesError;
+		const numberError = validateIdentityNumber(form, form.identity_number);
+		if (numberError) errors.identity_number = numberError;
+		const unitError = validateIdentityUnitCode(form, form.identity_unit_code);
+		if (unitError) errors.identity_unit_code = unitError;
+		const issuedFutureMsg = options?.clearEmptyIdentityOnUpdate
+			? IDENTITY_ISSUED_FUTURE_MSG
+			: IDENTITY_ISSUED_FUTURE_CREATE_MSG;
+		const issued = validateIdentityIssuedOn(
+			form.identity_issued_on,
+			form.birth_date,
+			issuedFutureMsg
+		);
+		if (issued.error) errors.identity_issued_on = issued.error;
+		else identityIssuedIso = issued.iso;
+		const issuedBy = form.identity_issued_by.trim();
+		if (!issuedBy) errors.identity_issued_by = "Укажите, кем выдан";
+		else if (tooLong(issuedBy, ATHLETE_IDENTITY_ISSUED_BY_MAX_LEN)) {
+			errors.identity_issued_by = ATHLETE_FIELD_TOO_LONG_MSG(ATHLETE_IDENTITY_ISSUED_BY_MAX_LEN);
+		}
+	}
 
 	const parentFields = {
 		parent_last_name: form.parent_last_name,
@@ -106,5 +184,12 @@ export const validateAthleteForm = (form: AthleteFormValues): AthleteFormValidat
 		body.parent_birth_date = parentBirth.iso as string;
 		body.parent_phone = normalizePhoneE164(form.parent_phone) as string;
 	}
+
+	if (identityAll && identityIssuedIso) {
+		applyFilledIdentity(body, form, identityIssuedIso);
+	} else {
+		applyEmptyIdentity(body, Boolean(options?.clearEmptyIdentityOnUpdate));
+	}
+
 	return {ok: true, body};
 };

@@ -11,6 +11,12 @@ export default interface AthleteV1Response {
 	parent_birth_date?: string | null;
 	parent_phone?: string | null;
 	note?: string | null;
+	identity_document_kind?: string | null;
+	identity_series?: string | null;
+	identity_number?: string | null;
+	identity_issued_on?: string | null;
+	identity_issued_by?: string | null;
+	identity_unit_code?: string | null;
 	activity_status: string;
 	archived_at?: string | null;
 	created_at: string;
