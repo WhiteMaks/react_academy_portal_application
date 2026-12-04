@@ -81,4 +81,4 @@ export const getKyokushinQualification = (
 export const KYOKUSHIN_QUALIFICATION_PLACEHOLDER = "Не указана";
 
 export const KYOKUSHIN_QUALIFICATION_FIELD_HINT =
-	"Необязательно — текущий пояс или дан по каратэ киокусинкай";
+	"Необязательно — текущий пояс или дан по каратэ";
