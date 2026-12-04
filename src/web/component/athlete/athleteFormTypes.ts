@@ -55,6 +55,7 @@ export type AthleteFormValues = {
 	parent2_birth_date: string;
 	parent2_phone: string;
 	note: string;
+	kyokushinQualificationCode: string;
 };
 
 export const EMPTY_ATHLETE_FORM: AthleteFormValues = {
@@ -79,7 +80,8 @@ export const EMPTY_ATHLETE_FORM: AthleteFormValues = {
 	parent2_patronymic: "",
 	parent2_birth_date: "",
 	parent2_phone: "",
-	note: ""
+	note: "",
+	kyokushinQualificationCode: ""
 };
 
 export const ATHLETE_FIELD_FOCUS_ORDER: AthleteFormField[] = [

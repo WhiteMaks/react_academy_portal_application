@@ -422,6 +422,29 @@ select.academy-field__control.academy-field__control--toolbar {
   font-weight: 500;
 }
 
+.data-table__belt-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 220px;
+}
+
+.data-table__belt-cell .belt-select__swatch {
+  width: 22px;
+  height: 6px;
+  flex: none;
+}
+
+.data-table__belt-cell-label {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .data-table__note {
   color: var(--muted);
   max-width: 280px;
@@ -1204,17 +1227,22 @@ select.academy-field__control.academy-field__control--toolbar {
 
   .athletes-list-table th:nth-child(1),
   .athletes-list-table td:nth-child(1) {
-    width: 44%;
+    width: 36%;
   }
 
   .athletes-list-table th:nth-child(2),
   .athletes-list-table td:nth-child(2) {
-    width: 22%;
+    width: 14%;
   }
 
   .athletes-list-table th:nth-child(3),
   .athletes-list-table td:nth-child(3) {
-    width: 34%;
+    width: 24%;
+  }
+
+  .athletes-list-table th:nth-child(4),
+  .athletes-list-table td:nth-child(4) {
+    width: 26%;
   }
 
   .athletes-list-table .data-table__note {
@@ -1374,27 +1402,32 @@ select.academy-field__control.academy-field__control--toolbar {
 
   .coaches-list-table th:nth-child(1),
   .coaches-list-table td:nth-child(1) {
-    width: 30%;
+    width: 24%;
   }
 
   .coaches-list-table th:nth-child(2),
   .coaches-list-table td:nth-child(2) {
-    width: 16%;
+    width: 14%;
   }
 
   .coaches-list-table th:nth-child(3),
   .coaches-list-table td:nth-child(3) {
-    width: 18%;
+    width: 12%;
   }
 
   .coaches-list-table th:nth-child(4),
   .coaches-list-table td:nth-child(4) {
-    width: 14%;
+    width: 12%;
   }
 
   .coaches-list-table th:nth-child(5),
   .coaches-list-table td:nth-child(5) {
-    width: 22%;
+    width: 20%;
+  }
+
+  .coaches-list-table th:nth-child(6),
+  .coaches-list-table td:nth-child(6) {
+    width: 18%;
   }
 
   .coaches-list-table .data-table__note {
@@ -5628,4 +5661,275 @@ a.popular-group-card:hover {
     width: 100%;
     min-height: 44px;
   }
+}
+
+/* --- ui-kit/belt-select/belt-select.css --- */
+/*
+ * belt-select — combobox квалификации киокусинкай (кю / дан).
+ * Паттерн поля: обёртка .academy-field + .belt-select.
+ * A11y (React): role=combobox на триггере, aria-expanded, listbox, ↑↓ Enter Esc.
+ */
+
+.belt-select {
+  position: relative;
+  min-width: 0;
+}
+
+.belt-select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  padding: 8px 11px;
+  min-height: 42px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.belt-select__trigger:hover {
+  border-color: var(--gold);
+}
+
+.belt-select__trigger:focus-visible,
+.belt-select.is-open .belt-select__trigger {
+  border-color: var(--gold);
+  box-shadow: var(--focus-ring);
+}
+
+.belt-select__trigger[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+.belt-select__trigger[aria-invalid="true"]:focus-visible {
+  box-shadow: var(--focus-ring-error);
+}
+
+.belt-select__trigger-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.belt-select__value {
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.belt-select__value--placeholder {
+  color: var(--muted);
+}
+
+.belt-select__chevron {
+  flex: none;
+  width: 10px;
+  height: 6px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2377796f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  transition: transform 0.15s ease;
+}
+
+.belt-select.is-open .belt-select__chevron {
+  transform: rotate(180deg);
+}
+
+.belt-select__swatch {
+  flex: none;
+  width: 28px;
+  height: 8px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--belt-swatch-edge, transparent);
+  background: var(--belt-swatch-fill, var(--line));
+}
+
+/* Центральная полоска на базовом цвете пояса (киокусинкай) */
+.belt-select__swatch--kyu_10 {
+  --belt-swatch-fill: var(--belt-base-orange);
+  --belt-swatch-edge: var(--belt-edge-orange);
+  background: var(--belt-swatch-fill);
+}
+
+.belt-select__swatch--kyu_9 {
+  background: linear-gradient(
+    90deg,
+    var(--belt-base-orange) 0 36%,
+    var(--belt-stripe-blue) 36% 46%,
+    var(--belt-base-orange) 46% 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--belt-edge-orange);
+}
+
+.belt-select__swatch--kyu_8 {
+  --belt-swatch-fill: var(--belt-base-blue);
+  --belt-swatch-edge: var(--belt-edge-blue);
+  background: var(--belt-swatch-fill);
+}
+
+.belt-select__swatch--kyu_7 {
+  background: linear-gradient(
+    90deg,
+    var(--belt-base-blue) 0 36%,
+    var(--belt-stripe-yellow) 36% 46%,
+    var(--belt-base-blue) 46% 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--belt-edge-blue);
+}
+
+.belt-select__swatch--kyu_6 {
+  --belt-swatch-fill: var(--belt-base-yellow);
+  --belt-swatch-edge: var(--belt-edge-yellow);
+  background: var(--belt-swatch-fill);
+}
+
+.belt-select__swatch--kyu_5 {
+  background: linear-gradient(
+    90deg,
+    var(--belt-base-yellow) 0 36%,
+    var(--belt-stripe-green) 36% 46%,
+    var(--belt-base-yellow) 46% 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--belt-edge-yellow);
+}
+
+.belt-select__swatch--kyu_4 {
+  --belt-swatch-fill: var(--belt-base-green);
+  --belt-swatch-edge: var(--belt-edge-green);
+  background: var(--belt-swatch-fill);
+}
+
+.belt-select__swatch--kyu_3 {
+  background: linear-gradient(
+    90deg,
+    var(--belt-base-green) 0 36%,
+    var(--belt-stripe-brown) 36% 46%,
+    var(--belt-base-green) 46% 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--belt-edge-green);
+}
+
+.belt-select__swatch--kyu_2 {
+  --belt-swatch-fill: var(--belt-base-brown);
+  --belt-swatch-edge: var(--belt-edge-brown);
+  background: var(--belt-swatch-fill);
+}
+
+.belt-select__swatch--kyu_1 {
+  background: linear-gradient(
+    90deg,
+    var(--belt-base-brown) 0 36%,
+    var(--belt-stripe-gold) 36% 46%,
+    var(--belt-base-brown) 46% 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--belt-edge-brown);
+}
+
+.belt-select__swatch--dan {
+  --belt-swatch-fill: var(--belt-dan);
+  --belt-swatch-edge: var(--belt-dan-edge);
+  background: linear-gradient(
+    90deg,
+    var(--belt-dan) 0 38%,
+    var(--belt-dan-stripe) 38% 44%,
+    var(--belt-dan) 44% 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--belt-dan-edge);
+}
+
+.belt-select__list {
+  position: absolute;
+  z-index: 35;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: min(280px, 48vh);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.belt-select__list[hidden] {
+  display: none;
+}
+
+.belt-select__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: calc(var(--radius-md) - 2px);
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.belt-select__option:hover,
+.belt-select__option.is-highlighted {
+  background: var(--quick-actions-hover-bg);
+}
+
+.belt-select__option[aria-selected="true"] {
+  background: #f7f2e6;
+}
+
+.belt-select__option:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 0;
+}
+
+.belt-select__option--clear .belt-select__option-label {
+  color: var(--muted);
+}
+
+.belt-select__option-label {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+/* Статичные state-макеты: раскрытый список без JS */
+.belt-select--open .belt-select__list {
+  display: block;
+}
+
+.belt-select--open .belt-select__list[hidden] {
+  display: block;
+}
+
+.belt-select--open .belt-select__chevron {
+  transform: rotate(180deg);
+}
+
+.belt-select--focus .belt-select__trigger {
+  border-color: var(--gold);
+  box-shadow: var(--focus-ring);
+}
+
+/* Модалка: не обрезать выпадающий список при открытии (класс toggles на секции в React) */
+.academy-modal__section.belt-select-dropdown-host--open {
+  overflow: visible;
+  z-index: 2;
 }

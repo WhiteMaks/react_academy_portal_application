@@ -4,6 +4,7 @@ export default interface PostCoachV1Request {
 	patronymic?: string;
 	birth_date: string;
 	phone: string;
+	kyokushin_qualification_code?: string | null;
 	specialization_ids: number[];
 	note?: string;
 }

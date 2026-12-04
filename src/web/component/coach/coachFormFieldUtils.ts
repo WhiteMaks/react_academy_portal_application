@@ -20,6 +20,8 @@ export const updateCoachFormValue = (
 		next = maskBirthDateInput(value);
 	} else if (key === "phone") {
 		next = maskPhoneInput(value, COACH_PHONE_INPUT_MAX_LEN);
+	} else if (key === "kyokushinQualificationCode") {
+		next = value;
 	} else {
 		next = trimToMax(value, COACH_NAME_MAX_LEN);
 	}

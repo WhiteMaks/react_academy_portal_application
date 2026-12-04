@@ -22,6 +22,7 @@ export default interface AthleteV1Response {
 	identity_issued_on?: string | null;
 	identity_issued_by?: string | null;
 	identity_unit_code?: string | null;
+	kyokushin_qualification_code?: string | null;
 	activity_status: string;
 	archived_at?: string | null;
 	created_at: string;

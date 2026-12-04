@@ -21,4 +21,5 @@ export default interface PostAthleteV1Request {
 	identity_issued_on?: string | null;
 	identity_issued_by?: string | null;
 	identity_unit_code?: string | null;
+	kyokushin_qualification_code?: string | null;
 }

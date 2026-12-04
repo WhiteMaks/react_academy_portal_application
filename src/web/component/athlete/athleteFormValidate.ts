@@ -17,6 +17,7 @@ import {
 	PARENT2_PARTIAL_BANNER,
 	PARENT_PARTIAL_BANNER
 } from "./athleteFormTypes";
+import {isKyokushinQualificationCode} from "../../../api/constants/kyokushinQualifications";
 import {
 	IDENTITY_ISSUED_FUTURE_CREATE_MSG,
 	IDENTITY_ISSUED_FUTURE_MSG,
@@ -40,6 +41,23 @@ export type AthleteFormValidateOptions = {
 export type AthleteFormValidateResult =
 	| {ok: true; body: PostAthleteV1Request}
 	| {ok: false; errors: AthleteFormFieldErrors};
+
+const applyKyokushinQualification = (
+	body: PostAthleteV1Request,
+	form: AthleteFormValues,
+	includeNullableOnUpdate: boolean
+): void => {
+	const raw = form.kyokushinQualificationCode.trim();
+	if (raw) {
+		if (isKyokushinQualificationCode(raw)) {
+			body.kyokushin_qualification_code = raw;
+		}
+		return;
+	}
+	if (includeNullableOnUpdate) {
+		body.kyokushin_qualification_code = null;
+	}
+};
 
 const applyEmptyIdentity = (
 	body: PostAthleteV1Request,
@@ -290,6 +308,8 @@ export const validateAthleteForm = (
 	} else {
 		applyEmptyIdentity(body, Boolean(options?.clearEmptyIdentityOnUpdate));
 	}
+
+	applyKyokushinQualification(body, form, Boolean(options?.clearEmptyIdentityOnUpdate));
 
 	return {ok: true, body};
 };

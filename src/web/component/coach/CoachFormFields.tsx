@@ -7,6 +7,8 @@ import {
 import SpecializationV1Response from "../../../api/models/specialization/SpecializationV1Response";
 import TextField from "../common/text_field/TextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
+import {KYOKUSHIN_QUALIFICATION_FIELD_HINT} from "../../../api/constants/kyokushinQualifications";
+import BeltSelect from "../common/belt_select/BeltSelect";
 import CoachSpecializationsField from "./CoachSpecializationsField";
 import {CoachFormField, CoachFormValues} from "./coachFormTypes";
 
@@ -121,6 +123,14 @@ const CoachFormFields: FC<CoachFormFieldsProps> = ({
 							invalid={Boolean(fieldError("phone"))}
 							readOnly={fieldsDisabled}
 							onChange={e => onFieldChange("phone", e.target.value)}
+						/>
+						<BeltSelect
+							id={`${idPrefix}-kyokushin-qualification`}
+							label="Квалификация"
+							hint={KYOKUSHIN_QUALIFICATION_FIELD_HINT}
+							value={form.kyokushinQualificationCode}
+							disabled={fieldsDisabled}
+							onChange={code => onFieldChange("kyokushinQualificationCode", code)}
 						/>
 						<p className="academy-modal__col-hint">
 							С кодом страны, с «+». Пробелы и дефисы можно — сохраним только цифры после «+».

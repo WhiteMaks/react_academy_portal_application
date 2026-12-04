@@ -5,16 +5,42 @@ import {
 	COACH_NOTE_MAX_LEN,
 	COACH_SPECIALIZATION_IDS_MAX_LEN
 } from "../../../api/constants/coachFieldLimits";
+import {isKyokushinQualificationCode} from "../../../api/constants/kyokushinQualifications";
 import {normalizePhoneE164, validateBirthDateMask} from "../../util/athleteDisplay";
 import {CoachFormFieldErrors, CoachFormValues} from "./coachFormTypes";
 
 const tooLong = (value: string, max: number) => value.trim().length > max;
 
+export type CoachFormValidateOptions = {
+	/** PUT: пустая квалификация — явный null в JSON. */
+	clearKyokushinOnUpdate?: boolean;
+};
+
 export type CoachFormValidateResult =
 	| {ok: true; body: PostCoachV1Request}
 	| {ok: false; errors: CoachFormFieldErrors};
 
-export const validateCoachForm = (form: CoachFormValues): CoachFormValidateResult => {
+const applyKyokushinQualification = (
+	body: PostCoachV1Request,
+	form: CoachFormValues,
+	includeNullableOnUpdate: boolean
+): void => {
+	const raw = form.kyokushinQualificationCode.trim();
+	if (raw) {
+		if (isKyokushinQualificationCode(raw)) {
+			body.kyokushin_qualification_code = raw;
+		}
+		return;
+	}
+	if (includeNullableOnUpdate) {
+		body.kyokushin_qualification_code = null;
+	}
+};
+
+export const validateCoachForm = (
+	form: CoachFormValues,
+	options?: CoachFormValidateOptions
+): CoachFormValidateResult => {
 	const errors: CoachFormFieldErrors = {};
 	const lastName = form.last_name.trim();
 	const firstName = form.first_name.trim();
@@ -64,5 +90,6 @@ export const validateCoachForm = (form: CoachFormValues): CoachFormValidateResul
 	};
 	if (patronymic) body.patronymic = patronymic;
 	if (note) body.note = note;
+	applyKyokushinQualification(body, form, Boolean(options?.clearKyokushinOnUpdate));
 	return {ok: true, body};
 };

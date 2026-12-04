@@ -7,6 +7,7 @@ import PostCoachV1Request from "../../api/models/coach/PostCoachV1Request";
 import {COACHES_SEARCH_Q_MAX_LEN, trimToMax} from "../../api/constants/coachFieldLimits";
 import {FORM_CHECK_BANNER} from "../component/common/design_form/formContract";
 import CoachCreateModal from "../component/coach/CoachCreateModal";
+import KyokushinQualificationTableCell from "../component/common/belt_select/KyokushinQualificationTableCell";
 import {CoachFormFieldErrors} from "../component/coach/coachFormTypes";
 import {
 	activityStatusLabel,
@@ -210,25 +211,26 @@ const CoachesPage: FC = () => {
 							<th scope="col">Специализации</th>
 							<th scope="col">Группы</th>
 							<th scope="col">Телефон</th>
+							<th scope="col">Квалификация</th>
 							<th scope="col">Примечание</th>
 						</tr>
 					</thead>
 					<tbody>
 						{listLoading ? (
 							<tr className="data-table__skeleton">
-								<td colSpan={5}>
+								<td colSpan={6}>
 									<span className="data-table__skeleton-bar data-table__skeleton-bar--short"/>
 								</td>
 							</tr>
 						) : null}
 						{!listLoading && showEmptyList ? (
 							<tr className="data-table__empty">
-								<td colSpan={5}>{emptyRowMessage}</td>
+								<td colSpan={6}>{emptyRowMessage}</td>
 							</tr>
 						) : null}
 						{!listLoading && showUnavailable && !showEmptyList ? (
 							<tr className="data-table__empty">
-								<td colSpan={5}>Данные недоступны</td>
+								<td colSpan={6}>Данные недоступны</td>
 							</tr>
 						) : null}
 						{!listLoading
@@ -287,6 +289,11 @@ const CoachesPage: FC = () => {
 											)}
 										</td>
 										<td data-label="Телефон">{coach.phone}</td>
+										<td data-label="Квалификация">
+											<KyokushinQualificationTableCell
+												code={coach.kyokushin_qualification_code}
+											/>
+										</td>
 										<td className="data-table__note" data-label="Примечание">
 											{formatNoteCell(coach.note)}
 										</td>

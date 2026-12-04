@@ -43,6 +43,8 @@ export const updateAthleteFormValue = (
 		next = maskIdentityUnitCode(trimToMax(value, ATHLETE_IDENTITY_UNIT_CODE_MAX_LEN));
 	} else if (key === "identity_issued_by") {
 		next = trimToMax(value, ATHLETE_IDENTITY_ISSUED_BY_MAX_LEN);
+	} else if (key === "kyokushinQualificationCode") {
+		next = value;
 	} else {
 		next = trimToMax(value, ATHLETE_NAME_MAX_LEN);
 	}

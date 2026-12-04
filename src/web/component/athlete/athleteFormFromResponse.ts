@@ -1,6 +1,7 @@
 import AthleteV1Response from "../../../api/models/athlete/AthleteV1Response";
 import {formatDateRu} from "../../util/athleteDisplay";
 import {IDENTITY_KIND_BIRTH_CERTIFICATE, IDENTITY_KIND_PASSPORT} from "./athleteIdentityUtils";
+import {isKyokushinQualificationCode} from "../../../api/constants/kyokushinQualifications";
 import {AthleteFormValues, AthleteIdentityDocumentKind} from "./athleteFormTypes";
 
 const mapIdentityKind = (kind?: string | null): AthleteIdentityDocumentKind => {
@@ -36,7 +37,12 @@ export const athleteResponseToFormValues = (detail: AthleteV1Response): AthleteF
 		parent2_patronymic: detail.parent2_patronymic?.trim() ?? "",
 		parent2_birth_date: detail.parent2_birth_date ? formatDateRu(detail.parent2_birth_date) : "",
 		parent2_phone: detail.parent2_phone?.trim() ?? "",
-		note: detail.note?.trim() ?? ""
+		note: detail.note?.trim() ?? "",
+		kyokushinQualificationCode:
+			detail.kyokushin_qualification_code &&
+			isKyokushinQualificationCode(detail.kyokushin_qualification_code.trim())
+				? detail.kyokushin_qualification_code.trim()
+				: ""
 	};
 };
 
@@ -62,4 +68,5 @@ export const isAthleteFormDirty = (form: AthleteFormValues, baseline: AthleteFor
 	form.parent2_patronymic !== baseline.parent2_patronymic ||
 	form.parent2_birth_date !== baseline.parent2_birth_date ||
 	form.parent2_phone !== baseline.parent2_phone ||
-	form.note !== baseline.note;
+	form.note !== baseline.note ||
+	form.kyokushinQualificationCode !== baseline.kyokushinQualificationCode;

@@ -199,7 +199,7 @@ const CoachDetailPage: FC = () => {
 				return;
 			}
 			if (failure.kind === "request") {
-				const revalidate = validateCoachForm(form);
+				const revalidate = validateCoachForm(form, {clearKyokushinOnUpdate: true});
 				if (!revalidate.ok) {
 					setClientErrors(revalidate.errors);
 					setFormBanner(DETAIL_VALIDATION_BANNER);
@@ -218,7 +218,7 @@ const CoachDetailPage: FC = () => {
 	const handleSave = (event: FormEvent) => {
 		event.preventDefault();
 		if (updateLoading || !detail || !isDirty) return;
-		const result = validateCoachForm(form);
+		const result = validateCoachForm(form, {clearKyokushinOnUpdate: true});
 		if (!result.ok) {
 			setClientErrors(result.errors);
 			setFormBanner(DETAIL_VALIDATION_BANNER);
@@ -234,7 +234,7 @@ const CoachDetailPage: FC = () => {
 
 	const handleToggleActivity = () => {
 		if (updateLoading || !detail) return;
-		const result = validateCoachForm(form);
+		const result = validateCoachForm(form, {clearKyokushinOnUpdate: true});
 		if (!result.ok) {
 			setClientErrors(result.errors);
 			setFormBanner(DETAIL_VALIDATION_BANNER);

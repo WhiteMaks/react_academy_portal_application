@@ -1,4 +1,5 @@
 import CoachV1Response from "../../../api/models/coach/CoachV1Response";
+import {isKyokushinQualificationCode} from "../../../api/constants/kyokushinQualifications";
 import {formatDateRu} from "../../util/athleteDisplay";
 import {CoachFormValues} from "./coachFormTypes";
 
@@ -11,6 +12,11 @@ export const coachResponseToFormValues = (detail: CoachV1Response): CoachFormVal
 	patronymic: detail.patronymic?.trim() ?? "",
 	birth_date: formatDateRu(detail.birth_date),
 	phone: detail.phone,
+	kyokushinQualificationCode:
+		detail.kyokushin_qualification_code &&
+		isKyokushinQualificationCode(detail.kyokushin_qualification_code.trim())
+			? detail.kyokushin_qualification_code.trim()
+			: "",
 	specialization_ids: [...detail.specialization_ids],
 	note: detail.note?.trim() ?? ""
 });
@@ -21,5 +27,6 @@ export const isCoachFormDirty = (form: CoachFormValues, baseline: CoachFormValue
 	form.patronymic !== baseline.patronymic ||
 	form.birth_date !== baseline.birth_date ||
 	form.phone !== baseline.phone ||
+	form.kyokushinQualificationCode !== baseline.kyokushinQualificationCode ||
 	!idsEqual(form.specialization_ids, baseline.specialization_ids) ||
 	form.note !== baseline.note;

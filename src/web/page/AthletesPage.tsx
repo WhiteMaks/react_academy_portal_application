@@ -7,6 +7,7 @@ import PostAthleteV1Request from "../../api/models/athlete/PostAthleteV1Request"
 import {ATHLETES_SEARCH_Q_MAX_LEN, trimToMax} from "../../api/constants/athleteFieldLimits";
 import {FORM_CHECK_BANNER} from "../component/common/design_form/formContract";
 import AthleteCreateModal from "../component/athlete/AthleteCreateModal";
+import KyokushinQualificationTableCell from "../component/common/belt_select/KyokushinQualificationTableCell";
 import {
 	activityStatusLabel,
 	athleteInitials,
@@ -199,25 +200,26 @@ const AthletesPage: FC = () => {
 						<tr>
 							<th scope="col">Спортсмен</th>
 							<th scope="col">Телефон</th>
+							<th scope="col">Квалификация</th>
 							<th scope="col">Примечание</th>
 						</tr>
 					</thead>
 					<tbody>
 						{listLoading ? (
 							<tr className="data-table__skeleton">
-								<td colSpan={3}>
+								<td colSpan={4}>
 									<span className="data-table__skeleton-bar data-table__skeleton-bar--short"/>
 								</td>
 							</tr>
 						) : null}
 						{!listLoading && showEmpty ? (
 							<tr className="data-table__empty">
-								<td colSpan={3}>Пока нет спортсменов</td>
+								<td colSpan={4}>Пока нет спортсменов</td>
 							</tr>
 						) : null}
 						{!listLoading && showUnavailable && !showEmpty ? (
 							<tr className="data-table__empty">
-								<td colSpan={3}>Данные недоступны</td>
+								<td colSpan={4}>Данные недоступны</td>
 							</tr>
 						) : null}
 						{!listLoading
@@ -257,6 +259,11 @@ const AthletesPage: FC = () => {
 											</div>
 										</td>
 										<td data-label="Телефон">{athlete.phone}</td>
+										<td data-label="Квалификация">
+											<KyokushinQualificationTableCell
+												code={athlete.kyokushin_qualification_code}
+											/>
+										</td>
 										<td className="data-table__note" data-label="Примечание">
 											{formatNoteCell(athlete.note)}
 										</td>

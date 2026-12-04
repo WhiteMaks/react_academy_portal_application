@@ -75,6 +75,24 @@
 	--mini-avatar-bg: #eee8dc;
 	--mini-avatar-text: #725d32;
 	--input-subtle-bg: #fafaf8;
+	--belt-base-orange: #e37a28;
+	--belt-edge-orange: #c46318;
+	--belt-stripe-blue: #2a5a9e;
+	--belt-base-blue: #3d6fae;
+	--belt-edge-blue: #2c5689;
+	--belt-stripe-yellow: #e0c02e;
+	--belt-base-yellow: #e5c43d;
+	--belt-edge-yellow: #c9a823;
+	--belt-stripe-green: #2f8a48;
+	--belt-base-green: #3d9b57;
+	--belt-edge-green: #2f7d45;
+	--belt-stripe-brown: #5a3820;
+	--belt-base-brown: #6f4528;
+	--belt-edge-brown: #55341e;
+	--belt-stripe-gold: var(--gold);
+	--belt-dan: #1a1a18;
+	--belt-dan-edge: #3a3a36;
+	--belt-dan-stripe: var(--gold);
 }
 
 html {
