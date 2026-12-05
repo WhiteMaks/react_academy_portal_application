@@ -237,7 +237,7 @@ const AthleteWalletSection: FC<AthleteWalletSectionProps> = ({
 						{activeSubscriptions.length === 0 ? (
 							<p className="data-table__meta">Нет активных абонементов</p>
 						) : (
-							<ul className="wallet-subscriptions" role="list">
+							<ul className="wallet-subscriptions">
 								{activeSubscriptions.map(sub => (
 									<li
 										key={sub.id}
