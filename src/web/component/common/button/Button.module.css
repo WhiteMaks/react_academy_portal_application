@@ -1,0 +1,82 @@
+.button {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-md);
+	padding: 10px 14px;
+	font: inherit;
+	font-weight: 600;
+	color: var(--ink);
+	background: var(--card);
+	cursor: pointer;
+	text-align: center;
+	text-decoration: none;
+}
+
+.button:hover:not(:disabled) {
+	border-color: var(--gold);
+}
+
+.button:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
+}
+
+.content {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
+.fullWidth {
+	width: 100%;
+}
+
+.primary {
+	background: var(--ink);
+	color: var(--on-primary);
+	border-color: var(--ink);
+}
+
+.primary:hover:not(:disabled) {
+	border-color: var(--ink-2);
+	background: var(--ink-2);
+}
+
+.gold {
+	background: var(--gold);
+	border-color: var(--gold);
+	color: var(--ink);
+}
+
+.gold:hover:not(:disabled) {
+	border-color: var(--gold-deep);
+	background: var(--gold-2);
+}
+
+.secondary {
+	border: 1px solid var(--line);
+	background: var(--card);
+	color: var(--ink);
+}
+
+.text {
+	border: 0;
+	background: transparent;
+	color: var(--link-gold);
+	font-weight: 750;
+	padding: 4px;
+}
+
+.text:hover:not(:disabled) {
+	border-color: transparent;
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
