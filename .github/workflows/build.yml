@@ -6,6 +6,8 @@ on:
 
 env:
   IMAGE_WEB: academy-portal-web
+  IMAGE_SERVICE: academy-portal-service
+  IMAGE_MIGRATION: academy-portal-migration
   NODE_VERSION: "22"
 
 jobs:
@@ -88,8 +90,38 @@ jobs:
     environment: deploy-web
 
     steps:
-      - name: Deploy placeholder
-        shell: bash
-        run: |
-          echo "Image: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_WEB }}:${{ needs.docker-push.outputs.image_tag }}"
-          echo "TODO: выкладка фронта на сервере (ssh/docker compose/k8s)."
+      - name: Deploy web on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE_TAG: ${{ needs.docker-push.outputs.image_tag }}
+          IMAGE_WEB: ${{ env.IMAGE_WEB }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          COMPOSE_FILE: ${{ vars.DEPLOY_COMPOSE_FILE }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          WEB_PUBLISH_PORT: ${{ vars.WEB_PUBLISH_PORT }}
+        with:
+          host: ${{ secrets.DEPLOY_SSH_HOST }}
+          username: ${{ secrets.DEPLOY_SSH_USER }}
+          key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          port: ${{ vars.DEPLOY_SSH_PORT }}
+          envs: IMAGE_TAG,IMAGE_WEB,DEPLOY_PATH,COMPOSE_FILE,DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,WEB_PUBLISH_PORT
+          script: |
+            set -euo pipefail
+            require_env() {
+              for name in "$@"; do
+                if [ -z "${!name}" ]; then
+                  echo "Missing required env: ${name}"
+                  exit 1
+                fi
+              done
+            }
+            require_env IMAGE_TAG IMAGE_WEB DOCKERHUB_USERNAME DEPLOY_PATH COMPOSE_FILE WEB_PUBLISH_PORT
+            deploy_path="${DEPLOY_PATH}"
+            compose_file="${COMPOSE_FILE}"
+            if [ -n "${DOCKERHUB_TOKEN}" ]; then
+              echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            fi
+            cd "${deploy_path}"
+            docker compose -f "${compose_file}" pull web
+            docker compose -f "${compose_file}" up -d web
