@@ -1,4 +1,5 @@
 import React, {ChangeEvent, FC, TextareaHTMLAttributes} from "react";
+import {ADMIN_INPUT_AUTOCOMPLETE} from "../../../util/inputAutocomplete";
 import style from "./TextAreaField.module.css";
 
 type NativeTextAreaProps = Pick<TextareaHTMLAttributes<HTMLTextAreaElement>,
@@ -33,7 +34,7 @@ const TextAreaField: FC<TextAreaFieldProps> = ({
 	autoComplete,
 	...textareaProps
 }) => {
-	const resolvedAutoComplete = autoComplete ?? (useDesignKit ? "off" : undefined);
+	const resolvedAutoComplete = autoComplete ?? ADMIN_INPUT_AUTOCOMPLETE;
 	const errorId = error ? `${id}-error` : undefined;
 	const ariaDescribedBy = [errorId, describedBy].filter(Boolean).join(" ") || undefined;
 
@@ -82,6 +83,7 @@ const TextAreaField: FC<TextAreaFieldProps> = ({
 				{...textareaProps}
 				className={style.control}
 				id={id}
+				autoComplete={resolvedAutoComplete}
 				value={value}
 				onChange={onChange}
 				required={required}

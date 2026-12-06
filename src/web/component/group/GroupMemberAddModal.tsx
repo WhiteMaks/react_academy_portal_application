@@ -177,9 +177,10 @@ const GroupMemberAddModal: FC<GroupMemberAddModalProps> = ({
 					<TextField
 						useDesignKit
 						id="member-add-search"
-						name="q"
+						name="group_member_add_search"
 						label="Поиск"
 						type="search"
+						autoComplete="off"
 						maxLength={MEMBER_SEARCH_Q_MAX_LEN}
 						placeholder="Фамилия, имя или телефон"
 						aria-label="Поиск спортсмена"

@@ -201,7 +201,8 @@ const GroupsPage: FC = () => {
 					<input
 						className="academy-field__control academy-field__control--toolbar"
 						type="search"
-						name="q"
+						name="groups_search"
+						autoComplete="off"
 						maxLength={GROUPS_SEARCH_Q_MAX_LEN}
 						value={searchInput}
 						placeholder="Название, направление, ФИО тренера"

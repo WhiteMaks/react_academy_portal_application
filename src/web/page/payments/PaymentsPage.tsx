@@ -110,7 +110,8 @@ const PaymentsPage: FC = () => {
 					<input
 						className="academy-field__control academy-field__control--toolbar"
 						type="search"
-						name="q"
+						name="payments_search"
+						autoComplete="off"
 						maxLength={PAYMENTS_SEARCH_Q_MAX_LEN}
 						placeholder="ФИО спортсмена"
 						aria-label="Поиск по ФИО спортсмена"

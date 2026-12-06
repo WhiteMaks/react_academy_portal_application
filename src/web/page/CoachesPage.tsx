@@ -170,7 +170,8 @@ const CoachesPage: FC = () => {
 					<input
 						className="academy-field__control academy-field__control--toolbar"
 						type="search"
-						name="q"
+						name="coaches_search"
+						autoComplete="off"
 						maxLength={COACHES_SEARCH_Q_MAX_LEN}
 						value={searchInput}
 						placeholder="ФИО, телефон, дата рождения, специализация"

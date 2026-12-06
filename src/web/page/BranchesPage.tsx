@@ -162,7 +162,8 @@ const BranchesPage: FC = () => {
 					<input
 						className="academy-field__control academy-field__control--toolbar"
 						type="search"
-						name="q"
+						name="branches_search"
+						autoComplete="off"
 						maxLength={BRANCHES_SEARCH_Q_MAX_LEN}
 						value={searchInput}
 						placeholder="Название, адрес"

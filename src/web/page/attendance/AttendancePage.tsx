@@ -113,7 +113,8 @@ const AttendancePage: FC = () => {
 						<input
 							className="attendance-date-picker__input academy-field__control academy-field__control--toolbar"
 							type="date"
-							name="occurrence_date"
+							name="attendance_occurrence_date"
+							autoComplete="off"
 							id="attendance-occurrence-date"
 							value={occurrenceDate}
 							aria-label={`Дата занятий, ${formatDateRu(occurrenceDate)}`}

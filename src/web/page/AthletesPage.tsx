@@ -161,7 +161,8 @@ const AthletesPage: FC = () => {
 					<input
 						className="academy-field__control academy-field__control--toolbar"
 						type="search"
-						name="q"
+						name="athletes_search"
+						autoComplete="off"
 						maxLength={ATHLETES_SEARCH_Q_MAX_LEN}
 						value={searchInput}
 						placeholder="ФИО, телефон, дата рождения"

@@ -222,7 +222,8 @@ const SpecializationsPage: FC = () => {
 					<input
 						className="academy-field__control academy-field__control--toolbar"
 						type="search"
-						name="q"
+						name="specializations_search"
+						autoComplete="off"
 						maxLength={SPECIALIZATIONS_SEARCH_Q_MAX_LEN}
 						value={searchInput}
 						placeholder="По названию"
