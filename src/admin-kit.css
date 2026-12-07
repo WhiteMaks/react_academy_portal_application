@@ -5757,6 +5757,12 @@ a.popular-group-card:hover {
 }
 
 /* Центральная полоска на базовом цвете пояса (киокусинкай) */
+.belt-select__swatch--kyu_white {
+  --belt-swatch-fill: var(--belt-base-white);
+  --belt-swatch-edge: var(--belt-edge-white);
+  background: var(--belt-swatch-fill);
+}
+
 .belt-select__swatch--kyu_10 {
   --belt-swatch-fill: var(--belt-base-orange);
   --belt-swatch-edge: var(--belt-edge-orange);

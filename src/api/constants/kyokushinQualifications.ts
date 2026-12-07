@@ -3,6 +3,7 @@
  */
 
 export const KYOKUSHIN_QUALIFICATION_CODES = [
+	"kyu_white",
 	"kyu_10",
 	"kyu_9",
 	"kyu_8",
@@ -36,6 +37,7 @@ export type KyokushinQualification = {
 };
 
 const KYOKUSHIN_QUALIFICATIONS_RAW: KyokushinQualification[] = [
+	{code: "kyu_white", label: "Белый пояс", beltSwatch: "kyu_white", sortOrder: 5},
 	{code: "kyu_10", label: "10 кю · Оранжевый пояс", beltSwatch: "kyu_10", sortOrder: 10},
 	{code: "kyu_9", label: "9 кю · Оранжевый, синяя полоска", beltSwatch: "kyu_9", sortOrder: 20},
 	{code: "kyu_8", label: "8 кю · Синий пояс", beltSwatch: "kyu_8", sortOrder: 30},
