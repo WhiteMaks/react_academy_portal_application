@@ -236,8 +236,9 @@ export const validateAthleteForm = (
 	if (athleteBirth.error) errors.birth_date = athleteBirth.error;
 	const phoneRaw = form.phone.trim();
 	const phone = normalizePhoneE164(form.phone);
-	if (!phoneRaw) errors.phone = "Укажите номер с «+» и кодом страны";
-	else if (!phone) errors.phone = "Укажите номер с «+» и кодом страны";
+	if (phoneRaw && !phone) {
+		errors.phone = "Укажите номер с «+» и кодом страны";
+	}
 
 	const identityAny = identityBlockFilled(form);
 	const identityAll = identityBlockComplete(form);
@@ -285,7 +286,7 @@ export const validateAthleteForm = (
 		last_name: lastName,
 		first_name: firstName,
 		birth_date: athleteBirth.iso as string,
-		phone: phone as string
+		phone: phoneRaw ? (phone as string) : null
 	};
 	if (patronymic) body.patronymic = patronymic;
 	if (note) body.note = note;

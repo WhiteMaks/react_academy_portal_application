@@ -1,6 +1,6 @@
 import React, {FC} from "react";
 import GroupMemberV1Response from "../../../api/models/group/GroupMemberV1Response";
-import {activityStatusLabel} from "../../util/athleteDisplay";
+import {activityStatusLabel, formatAthletePhoneDisplay} from "../../util/athleteDisplay";
 import {AdminNavSvgIcon} from "../app_shell/adminNavIcons";
 import {formatGroupMemberName, formatMembersCount} from "../../util/groupDisplay";
 
@@ -94,7 +94,7 @@ const GroupMembersSection: FC<GroupMembersSectionProps> = ({
 										<td className="data-table__cell-primary" data-label="Спортсмен">
 											<span className="data-table__person-line">{name}</span>
 										</td>
-										<td data-label="Телефон">{member.phone}</td>
+										<td data-label="Телефон">{formatAthletePhoneDisplay(member.phone)}</td>
 										<td data-label="Статус">
 											<span
 												className={`data-table__status data-table__status--${

@@ -7,6 +7,7 @@ import {athleteActions, fetchAthleteDetail, putAthleteV1} from "../../data/state
 import {
 	activityStatusLabel,
 	formatAgeRu,
+	formatAthletePhoneDisplay,
 	formatDateRu,
 	formatPersonName
 } from "../util/athleteDisplay";
@@ -116,7 +117,7 @@ const AthleteDetailPage: FC = () => {
 
 	const subline = useMemo(() => {
 		if (!detail) return "";
-		return `${formatAgeRu(detail.birth_date)} · дата рождения ${formatDateRu(detail.birth_date)} · телефон ${detail.phone}`;
+		return `${formatAgeRu(detail.birth_date)} · дата рождения ${formatDateRu(detail.birth_date)} · телефон ${formatAthletePhoneDisplay(detail.phone)}`;
 	}, [detail]);
 
 	useEffect(() => {

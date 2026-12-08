@@ -56,6 +56,12 @@ import GetSpecializationsV1Response from "./models/specialization/GetSpecializat
 import SpecializationV1Response from "./models/specialization/SpecializationV1Response";
 import PostSpecializationV1Request from "./models/specialization/PostSpecializationV1Request";
 import PutSpecializationV1Request from "./models/specialization/PutSpecializationV1Request";
+import GroupMemberV1Response from "./models/group/GroupMemberV1Response";
+import {
+	coalesceOptionalString,
+	isOptionalNullableNumber,
+	isOptionalNullableString
+} from "./optionalJsonField";
 
 class AcademyPortalService {
 	private static instance: AcademyPortalService | null = null;
@@ -233,7 +239,10 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isAthletesListResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return {
+				...data,
+				athletes: data.athletes.map(item => this.normalizeAthleteV1Response(item))
+			};
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -255,7 +264,7 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isAthleteResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return this.normalizeAthleteV1Response(data);
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -283,7 +292,7 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isAthleteResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return this.normalizeAthleteV1Response(data);
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -835,7 +844,9 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isGroupMembersResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return {
+				members: data.members.map(member => this.normalizeGroupMemberV1Response(member))
+			};
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -1362,7 +1373,7 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isAthleteResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return this.normalizeAthleteV1Response(data);
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -1421,6 +1432,14 @@ class AcademyPortalService {
 		return typeof value === "object" && value !== null;
 	}
 
+	private normalizeAthleteV1Response(athlete: AthleteV1Response): AthleteV1Response {
+		return {...athlete, phone: coalesceOptionalString(athlete.phone)};
+	}
+
+	private normalizeGroupMemberV1Response(member: GroupMemberV1Response): GroupMemberV1Response {
+		return {...member, phone: coalesceOptionalString(member.phone)};
+	}
+
 	private isUserResponse(value: unknown): value is GetUserV1Response {
 		return this.isRecord(value) && typeof value.id === "number" &&
 			typeof value.username === "string" && typeof value.role === "string";
@@ -1436,7 +1455,7 @@ class AcademyPortalService {
 			typeof value.last_name === "string" &&
 			typeof value.first_name === "string" &&
 			typeof value.birth_date === "string" &&
-			typeof value.phone === "string" &&
+			isOptionalNullableString(value.phone) &&
 			typeof value.activity_status === "string";
 	}
 
@@ -1567,7 +1586,8 @@ class AcademyPortalService {
 			typeof value.athlete_id === "number" &&
 			typeof value.last_name === "string" &&
 			typeof value.first_name === "string" &&
-			typeof value.phone === "string" &&
+			isOptionalNullableString(value.phone) &&
+			isOptionalNullableString(value.patronymic) &&
 			typeof value.birth_date === "string" &&
 			typeof value.activity_status === "string";
 	}
@@ -1805,7 +1825,7 @@ class AcademyPortalService {
 		return this.isRecord(value) &&
 			typeof value.athlete_id === "number" &&
 			typeof value.balance_cents === "number" &&
-			(value.ledger_total_count === undefined || typeof value.ledger_total_count === "number") &&
+			isOptionalNullableNumber(value.ledger_total_count) &&
 			Array.isArray(value.subscriptions) &&
 			Array.isArray(value.ledger) &&
 			value.subscriptions.every(item => this.isAthleteSubscriptionResponse(item)) &&

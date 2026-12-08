@@ -4,7 +4,7 @@ import AthleteV1Response from "../../../api/models/athlete/AthleteV1Response";
 import {MEMBER_SEARCH_Q_MAX_LEN, trimToMax} from "../../../api/constants/groupFieldLimits";
 import DesignForm from "../common/design_form/DesignForm";
 import TextField from "../common/text_field/TextField";
-import {activityStatusLabel} from "../../util/athleteDisplay";
+import {activityStatusLabel, formatAthletePhoneDisplay} from "../../util/athleteDisplay";
 import {formatGroupMemberName} from "../../util/groupDisplay";
 
 export type GroupMemberAddModalProps = {
@@ -226,7 +226,7 @@ const GroupMemberAddModal: FC<GroupMemberAddModalProps> = ({
 										>
 											<span>{line}</span>
 											<small>
-												{athlete.phone} · {status.text.toLowerCase()}
+												{formatAthletePhoneDisplay(athlete.phone)} · {status.text.toLowerCase()}
 											</small>
 										</button>
 									</li>

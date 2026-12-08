@@ -13,6 +13,7 @@ import {
 	athleteInitials,
 	formatAgeRu,
 	formatDateRu,
+	formatAthletePhoneDisplay,
 	formatNoteCell,
 	formatPersonName
 } from "../util/athleteDisplay";
@@ -259,7 +260,7 @@ const AthletesPage: FC = () => {
 												</span>
 											</div>
 										</td>
-										<td data-label="Телефон">{athlete.phone}</td>
+										<td data-label="Телефон">{formatAthletePhoneDisplay(athlete.phone)}</td>
 										<td data-label="Квалификация">
 											<KyokushinQualificationTableCell
 												code={athlete.kyokushin_qualification_code}

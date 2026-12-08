@@ -68,6 +68,12 @@ export const formatNoteCell = (note?: string | null): string => {
 	return trimmed ? trimmed : "—";
 };
 
+/** Телефон спортсмена в таблице и подзаголовке карточки. */
+export const formatAthletePhoneDisplay = (phone?: string | null): string => {
+	const trimmed = phone?.trim();
+	return trimmed ? trimmed : "—";
+};
+
 /** Ограничение сегментов: день 01–31, месяц 01–12 (как в реальном календаре). */
 const clampBirthDateDigits = (digits: string): string => {
 	let next = digits.slice(0, 8);

@@ -3,7 +3,7 @@ export default interface PostAthleteV1Request {
 	first_name: string;
 	patronymic?: string;
 	birth_date: string;
-	phone: string;
+	phone: string | null;
 	parent_last_name?: string | null;
 	parent_first_name?: string | null;
 	parent_patronymic?: string | null;
