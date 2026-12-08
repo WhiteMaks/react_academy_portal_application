@@ -61,7 +61,7 @@ const TodayScheduleWidget: FC<TodayScheduleWidgetProps> = ({status, sessions, cl
 			{status === "ready" && sessions.length > 0 ? (
 				<ul className="training-list">
 					{sessions.map(row => {
-						const {summary, coachLine} = row;
+						const {summary, coachLabel, coachNames} = row;
 						const time = formatAttendanceSlotTimeRange(summary.start_time, summary.end_time);
 						const attendanceParams = new URLSearchParams();
 						attendanceParams.set("session_id", String(summary.session_id));
@@ -74,7 +74,7 @@ const TodayScheduleWidget: FC<TodayScheduleWidgetProps> = ({status, sessions, cl
 									<div>
 										<strong className="training-row__title">{summary.title}</strong>
 										<small className="training-row__meta">
-											Тренер: {coachLine} · {summary.hall_name}
+											{coachLabel}: {coachNames} · {summary.hall_name}
 										</small>
 									</div>
 									<span className={homeSessionPhaseClassName(summary.session_phase)}>

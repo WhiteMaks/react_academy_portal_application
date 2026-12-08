@@ -40,11 +40,17 @@
 }
 
 .sidebar-nav__icon {
-  width: 20px;
+  width: 24px;
   text-align: center;
   color: var(--gold-2);
-  font-size: 17px;
+  font-size: 20px;
   flex: none;
+}
+
+.sidebar-nav__icon svg {
+  width: 24px;
+  height: 24px;
+  display: block;
 }/* --- ui-kit/page-head/page-head.css --- */
 .page-head {
   display: flex;
@@ -992,11 +998,14 @@ select.academy-field__control.academy-field__control--toolbar {
 
 .academy-app__menu-toggle-icon {
   display: block;
-  width: 18px;
-  height: 2px;
-  background: currentColor;
-  border-radius: 1px;
-  box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor;
+  width: 24px;
+  height: 24px;
+}
+
+.academy-app__menu-toggle-icon svg {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 
 .academy-app__mobile-title {
@@ -2195,9 +2204,55 @@ select.academy-field__control.academy-field__control--toolbar {
   }
 }
 
+.group-coaches-fields__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.group-coach-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.group-coach-row__field {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-coach-row__remove {
+  flex-shrink: 0;
+  margin-bottom: 6px;
+}
+
+.group-coaches-fields__add {
+  margin-top: 4px;
+  align-self: flex-start;
+}
+
+select option.group-coach-option--inactive {
+  color: var(--muted);
+}
+
+.groups-list-table__coaches {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
 @media (max-width: 700px) {
   .groups-list-table__members {
     white-space: normal;
+  }
+
+  .groups-list-table__coaches {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .groups-list-table__schedule {
@@ -2372,6 +2427,22 @@ select.academy-field__control.academy-field__control--toolbar {
   background: var(--input-subtle-bg);
   border: 1px dashed var(--line);
   border-radius: var(--radius-md);
+}
+
+.groups-detail__empty-icon {
+  display: block;
+  margin: 0 auto 10px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0.45;
+}
+
+.groups-detail__empty-icon svg,
+.groups-detail__empty-icon img {
+  width: 24px;
+  height: 24px;
+  display: block;
+  margin: 0 auto;
 }
 
 .groups-detail__empty .btn {
@@ -2878,6 +2949,12 @@ select.academy-field__control.academy-field__control--toolbar {
 .schedule-event__coach {
   font-size: 11px;
   color: var(--muted);
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.35;
 }
 
 .schedule-event--overlap {
@@ -3767,9 +3844,18 @@ select.academy-field__control.academy-field__control--toolbar {
 .attendance-empty__icon {
   display: block;
   margin: 0 auto 10px;
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1;
+  color: var(--muted);
   opacity: 0.45;
+}
+
+.attendance-empty__icon svg,
+.attendance-empty__icon img {
+  width: 24px;
+  height: 24px;
+  display: block;
+  margin: 0 auto;
 }
 
 .attendance-skeleton {
@@ -4888,9 +4974,16 @@ select.academy-field__control.academy-field__control--toolbar {
   position: absolute;
   right: 17px;
   top: 18px;
-  font-size: 20px;
+  font-size: 24px;
   color: var(--stat-card-icon);
   line-height: 1;
+}
+
+.stat-card__icon svg,
+.stat-card__icon img {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 
 .stat-card__label {
@@ -4946,9 +5039,15 @@ select.academy-field__control.academy-field__control--toolbar {
   }
 
   .stat-card__icon {
-    font-size: 15px;
+    font-size: 20px;
     right: 10px;
     top: 12px;
+  }
+
+  .stat-card__icon svg,
+  .stat-card__icon img {
+    width: 20px;
+    height: 20px;
   }
 }
 
@@ -5274,8 +5373,15 @@ a.popular-group-card:hover {
   display: block;
   margin-bottom: 7px;
   color: var(--quick-actions-icon);
-  font-size: 19px;
+  font-size: 24px;
   line-height: 1;
+}
+
+.quick-actions__icon svg,
+.quick-actions__icon img {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 
 @media (max-width: 700px) {
@@ -5353,6 +5459,13 @@ a.popular-group-card:hover {
 .activity-list__icon--attendance {
   background: var(--activity-icon-attendance-bg);
   color: var(--activity-icon-attendance-text);
+}
+
+.activity-list__icon svg,
+.activity-list__icon img {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .activity-list__body b {

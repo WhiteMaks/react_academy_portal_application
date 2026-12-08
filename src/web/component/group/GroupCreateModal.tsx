@@ -8,17 +8,23 @@ import {fetchAllActiveHalls} from "../../../api/util/fetchAllActiveHalls";
 import {fetchAllActiveSpecializations} from "../../../api/util/fetchAllActiveSpecializations";
 import {mergeCurrentSpecializationOption} from "../../../api/util/mergeCurrentSpecializationOption";
 import DesignForm from "../common/design_form/DesignForm";
-import {FORM_CHECK_BANNER, focusFirstFieldByName} from "../common/design_form/formContract";
+import {FORM_CHECK_BANNER} from "../common/design_form/formContract";
 import FormCheckBanner from "../common/form_check_banner/FormCheckBanner";
 import GroupFormFields from "./GroupFormFields";
 import {
 	GROUP_FIELD_FOCUS_ORDER,
+	GroupCoachRowErrors,
 	GroupFormField,
 	GroupFormFieldErrors,
 	GroupFormValues,
 	EMPTY_GROUP_FORM
 } from "./groupFormTypes";
-import {clearGroupFieldErrorsOnChange, updateGroupFormValue} from "./groupFormFieldUtils";
+import {
+	clearGroupFieldErrorsOnChange,
+	focusFirstGroupFormError,
+	updateGroupCoachIds,
+	updateGroupFormValue
+} from "./groupFormFieldUtils";
 import {validateGroupCreateForm} from "./groupFormValidate";
 
 export type GroupCreateModalProps = {
@@ -26,6 +32,7 @@ export type GroupCreateModalProps = {
 	submitting: boolean;
 	bannerError?: string | null;
 	serverFieldErrors?: GroupFormFieldErrors;
+	serverCoachRowErrors?: GroupCoachRowErrors;
 	onClose: () => void;
 	onSubmit: (body: PostGroupV1Request) => void;
 	onClearServerErrors?: () => void;
@@ -39,12 +46,14 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 	submitting,
 	bannerError,
 	serverFieldErrors,
+	serverCoachRowErrors,
 	onClose,
 	onSubmit,
 	onClearServerErrors
 }) => {
 	const [form, setForm] = useState<GroupFormValues>(EMPTY_GROUP_FORM);
 	const [clientErrors, setClientErrors] = useState<GroupFormFieldErrors>({});
+	const [clientCoachRowErrors, setClientCoachRowErrors] = useState<GroupCoachRowErrors>({});
 	const [formCheckBanner, setFormCheckBanner] = useState<string | null>(null);
 	const [coachOptions, setCoachOptions] = useState<CoachV1Response[]>([]);
 	const [hallOptions, setHallOptions] = useState<HallV1Response[]>([]);
@@ -61,11 +70,20 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 	const fieldError = (field: GroupFormField): string | undefined =>
 		clientErrors[field] ?? serverFieldErrors?.[field];
 
+	const coachRowError = (index: number): string | undefined =>
+		clientCoachRowErrors[index] ?? serverCoachRowErrors?.[index];
+
+	const mergedCoachRowErrors: GroupCoachRowErrors = {
+		...serverCoachRowErrors,
+		...clientCoachRowErrors
+	};
+
 	useEffect(() => {
 		if (open && !wasOpenRef.current) {
 			returnFocusRef.current = document.activeElement as HTMLElement | null;
 			setForm(EMPTY_GROUP_FORM);
 			setClientErrors({});
+			setClientCoachRowErrors({});
 			setFormCheckBanner(null);
 			setOptionsError(null);
 			onClearServerErrors?.();
@@ -134,14 +152,16 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 		return () => document.removeEventListener("keydown", onKey);
 	}, [open, onClose, submitting]);
 
-	const focusFirstInvalidField = (errors: GroupFormFieldErrors) => {
-		const names = GROUP_FIELD_FOCUS_ORDER.filter(field => errors[field]);
-		focusFirstFieldByName(dialogRef.current, names);
-	};
-
 	const onFieldChange = (key: keyof GroupFormValues, value: string) => {
 		setForm(prev => updateGroupFormValue(prev, key, value));
 		setClientErrors(prev => clearGroupFieldErrorsOnChange(prev, key));
+		setFormCheckBanner(null);
+		onClearServerErrors?.();
+	};
+
+	const onCoachIdsChange = (coachIds: string[]) => {
+		setForm(prev => updateGroupCoachIds(prev, coachIds));
+		setClientCoachRowErrors({});
 		setFormCheckBanner(null);
 		onClearServerErrors?.();
 	};
@@ -153,11 +173,18 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 		const result = validateGroupCreateForm(form);
 		if (!result.ok) {
 			setClientErrors(result.errors);
+			setClientCoachRowErrors(result.coachRowErrors);
 			setFormCheckBanner(FORM_CHECK_BANNER);
-			focusFirstInvalidField(result.errors);
+			focusFirstGroupFormError(
+				dialogRef.current,
+				result.errors,
+				result.coachRowErrors,
+				GROUP_FIELD_FOCUS_ORDER
+			);
 			return;
 		}
 		setClientErrors({});
+		setClientCoachRowErrors({});
 		setFormCheckBanner(null);
 		if (specializationOptions.length === 0) {
 			return;
@@ -209,7 +236,10 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 						showSectionLead
 						form={form}
 						fieldError={fieldError}
+						coachRowError={coachRowError}
+						coachRowErrors={mergedCoachRowErrors}
 						onFieldChange={onFieldChange}
+						onCoachIdsChange={onCoachIdsChange}
 						idPrefix="group-create"
 						coachOptions={coachOptions}
 						hallOptions={hallOptions}

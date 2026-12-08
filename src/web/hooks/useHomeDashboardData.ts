@@ -12,7 +12,7 @@ import {
 	yesterdayIsoInClubTz
 } from "../util/clubCalendar";
 import {fetchAllGroupsByStatus} from "../../api/util/fetchAllGroupsByStatus";
-import {formatGroupCoachName} from "../util/groupDisplay";
+import {formatGroupCoachesNames, groupCoachesFieldLabel} from "../util/groupDisplay";
 
 export type HomeSectionStatus = "idle" | "loading" | "ready" | "error";
 
@@ -25,7 +25,8 @@ export type HomeKpiSnapshot = {
 
 export type HomeTodaySessionRow = {
 	summary: AttendanceSessionSummaryV1Response;
-	coachLine: string;
+	coachLabel: "Тренер" | "Тренеры";
+	coachNames: string;
 };
 
 export type HomeGroupsSnapshot = {
@@ -97,12 +98,12 @@ const enrichSessions = (
 		.sort((a, b) => a.start_time.localeCompare(b.start_time))
 		.map(summary => {
 			const event = coachMap.get(scheduleCoachKey(summary.group_id, summary.rule_id));
-			const coach = event
-				? formatGroupCoachName(event.coach.first_name, event.coach.last_name, event.coach.patronymic)
-				: "—";
+			const coachNames = event ? formatGroupCoachesNames(event.coaches) : "—";
+			const coachLabel = event ? groupCoachesFieldLabel(event.coaches.length) : "Тренер";
 			return {
 				summary,
-				coachLine: coach
+				coachLabel,
+				coachNames
 			};
 		});
 };

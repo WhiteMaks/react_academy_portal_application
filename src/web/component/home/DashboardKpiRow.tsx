@@ -1,5 +1,6 @@
 import React, {FC} from "react";
 import {HomeKpiSnapshot, HomeSectionStatus} from "../../hooks/useHomeDashboardData";
+import {AdminNavSvgIcon} from "../app_shell/adminNavIcons";
 import HomeSectionError from "./HomeSectionError";
 
 export type DashboardKpiRowProps = {
@@ -54,7 +55,7 @@ const DashboardKpiRow: FC<DashboardKpiRowProps> = ({status, kpi, onRetry}) => {
 			<div className="stat-cards">
 				<article className="stat-card">
 					<span className="stat-card__icon" aria-hidden="true">
-						♙
+						<AdminNavSvgIcon iconKey="athletes"/>
 					</span>
 					<p className="stat-card__label">Спортсмены</p>
 					<p className="stat-card__value">{formatValue(status, kpi?.athletesTotal)}</p>
@@ -62,7 +63,7 @@ const DashboardKpiRow: FC<DashboardKpiRowProps> = ({status, kpi, onRetry}) => {
 				</article>
 				<article className="stat-card">
 					<span className="stat-card__icon" aria-hidden="true">
-						♟
+						<AdminNavSvgIcon iconKey="coaches"/>
 					</span>
 					<p className="stat-card__label">Тренеры</p>
 					<p className="stat-card__value">{formatValue(status, kpi?.coachesTotal)}</p>
@@ -70,7 +71,7 @@ const DashboardKpiRow: FC<DashboardKpiRowProps> = ({status, kpi, onRetry}) => {
 				</article>
 				<article className="stat-card">
 					<span className="stat-card__icon" aria-hidden="true">
-						◉
+						<AdminNavSvgIcon iconKey="groups"/>
 					</span>
 					<p className="stat-card__label">Группы</p>
 					<p className="stat-card__value">{formatValue(status, kpi?.groupsTotal)}</p>
@@ -78,7 +79,7 @@ const DashboardKpiRow: FC<DashboardKpiRowProps> = ({status, kpi, onRetry}) => {
 				</article>
 				<article className="stat-card">
 					<span className="stat-card__icon" aria-hidden="true">
-						₽
+						<AdminNavSvgIcon iconKey="payments"/>
 					</span>
 					<p className="stat-card__label">Нужна оплата</p>
 					<p className="stat-card__value">{formatValue(status, kpi?.paymentAttentionCount)}</p>

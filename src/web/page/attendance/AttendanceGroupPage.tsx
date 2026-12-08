@@ -17,6 +17,7 @@ import {
 	attendanceSessionDateTimeAttr,
 	formatAttendanceDetailSessionLine
 } from "../../util/attendanceSessionDisplay";
+import {AdminNavSvgIcon} from "../../component/app_shell/adminNavIcons";
 import {parseOccurrenceDateParam, useAttendanceOccurrenceDate} from "../../util/attendanceSessionDate";
 
 const LOAD_ERROR =
@@ -328,7 +329,7 @@ const AttendanceGroupPage: FC = () => {
 				{isEmpty ? (
 					<div className="attendance-empty" role="status">
 						<span className="attendance-empty__icon" aria-hidden="true">
-							♙
+							<AdminNavSvgIcon iconKey="athletes"/>
 						</span>
 						В этой группе пока нет спортсменов
 					</div>

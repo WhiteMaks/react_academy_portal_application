@@ -9,7 +9,7 @@ export default interface ScheduleEventV1Response {
 	group_name: string;
 	rule_id: number;
 	recurrence: string;
-	coach: ScheduleEventCoachEmbedV1;
+	coaches: ScheduleEventCoachEmbedV1[];
 	hall: ScheduleEventHallEmbedV1;
 	note?: string | null;
 }

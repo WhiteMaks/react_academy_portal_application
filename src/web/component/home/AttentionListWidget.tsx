@@ -3,6 +3,7 @@ import {Link} from "react-router-dom";
 import AttendanceSessionSummaryV1Response from "../../../api/models/attendance/AttendanceSessionSummaryV1Response";
 import GetPaymentsOverviewV1Response from "../../../api/models/payments/GetPaymentsOverviewV1Response";
 import {HomeSectionStatus} from "../../hooks/useHomeDashboardData";
+import {AdminNavSvgIcon} from "../app_shell/adminNavIcons";
 import HomeSectionError from "./HomeSectionError";
 
 export type AttentionListWidgetProps = {
@@ -41,7 +42,7 @@ const AttentionListWidget: FC<AttentionListWidgetProps> = ({
 				<li key="negative_balance" className="activity-list__item">
 					<Link to="/payments">
 						<span className="activity-list__icon activity-list__icon--payment" aria-hidden="true">
-							₽
+							<AdminNavSvgIcon iconKey="payments"/>
 						</span>
 						<span className="activity-list__body">
 							<b>Есть задолженности</b>
@@ -57,7 +58,7 @@ const AttentionListWidget: FC<AttentionListWidgetProps> = ({
 				<li key="subscription_expiring" className="activity-list__item">
 					<Link to="/payments">
 						<span className="activity-list__icon activity-list__icon--subscription" aria-hidden="true">
-							◷
+							<AdminNavSvgIcon iconKey="schedule"/>
 						</span>
 						<span className="activity-list__body">
 							<b>Скоро истекает абонемент</b>
@@ -77,7 +78,7 @@ const AttentionListWidget: FC<AttentionListWidgetProps> = ({
 				<li key={`attendance-${session.session_id}`} className="activity-list__item">
 					<Link to={href}>
 						<span className="activity-list__icon activity-list__icon--attendance" aria-hidden="true">
-							✓
+							<AdminNavSvgIcon iconKey="attendance"/>
 						</span>
 						<span className="activity-list__body">
 							<b>Не закрыта посещаемость</b>

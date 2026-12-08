@@ -7,16 +7,20 @@ import {
 } from "../../../api/constants/groupFieldLimits";
 import TextField from "../common/text_field/TextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
-import {formatGroupCoachName, formatHallWithBranch} from "../../util/groupDisplay";
+import {formatHallWithBranch} from "../../util/groupDisplay";
 import CoachV1Response from "../../../api/models/coach/CoachV1Response";
 import HallV1Response from "../../../api/models/hall/HallV1Response";
 import {SpecializationSelectOption} from "../../../api/util/mergeCurrentSpecializationOption";
-import {GroupFormField, GroupFormValues} from "./groupFormTypes";
+import GroupCoachesFields from "./GroupCoachesFields";
+import {GroupCoachRowErrors, GroupFormField, GroupFormValues} from "./groupFormTypes";
 
 export type GroupFormFieldsProps = {
 	form: GroupFormValues;
 	fieldError: (field: GroupFormField) => string | undefined;
+	coachRowError: (index: number) => string | undefined;
+	coachRowErrors?: GroupCoachRowErrors;
 	onFieldChange: (key: keyof GroupFormValues, value: string) => void;
+	onCoachIdsChange: (coachIds: string[]) => void;
 	idPrefix?: string;
 	sectionHeading?: "h2" | "h3";
 	noteAsTextarea?: boolean;
@@ -32,7 +36,10 @@ export type GroupFormFieldsProps = {
 const GroupFormFields: FC<GroupFormFieldsProps> = ({
 	form,
 	fieldError,
+	coachRowError,
+	coachRowErrors = {},
 	onFieldChange,
+	onCoachIdsChange,
 	idPrefix = "group",
 	sectionHeading = "h3",
 	noteAsTextarea = false,
@@ -101,11 +108,6 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 		);
 	};
 
-	const coachSelectOptions = coachOptions.map(coach => ({
-		value: String(coach.id),
-		label: formatGroupCoachName(coach.first_name, coach.last_name, coach.patronymic)
-	}));
-
 	const hallSelectOptions = hallOptions.map(hall => ({
 		value: String(hall.id),
 		label: formatHallWithBranch({
@@ -120,8 +122,8 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 		<div className="academy-modal__sections">
 			{showSectionLead ? (
 				<span className="academy-modal__section-lead">
-					На создании обязательны название, активный тренер и активный зал. Расписание
-					задаётся на карточке группы.
+					На создании обязательны название, направление (специализация), минимум один активный
+					тренер, активный зал и лимит мест. Расписание задаётся на карточке группы.
 				</span>
 			) : null}
 			<section className="academy-modal__section" aria-labelledby={blockTitleId}>
@@ -145,14 +147,16 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 						readOnly={fieldsDisabled}
 						onChange={event => onFieldChange("name", event.target.value)}
 					/>
-					{renderSelectField(
-						"coach_id",
-						"Тренер",
-						form.coach_id,
-						true,
-						coachSelectOptions,
-						"Выберите тренера"
-					)}
+					<GroupCoachesFields
+						idPrefix={idPrefix}
+						mode={mode}
+						coachIds={form.coach_ids}
+						coachOptions={coachOptions}
+						coachRowError={coachRowError}
+						blockInvalid={Object.keys(coachRowErrors).length > 0}
+						disabled={fieldsDisabled}
+						onCoachIdsChange={onCoachIdsChange}
+					/>
 					{mode === "create" ? (
 						renderSelectField(
 							"hall_id",

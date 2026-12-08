@@ -1,7 +1,7 @@
 import React, {FC} from "react";
 import {Link} from "react-router-dom";
 import {HomeGroupsSnapshot, HomeSectionStatus} from "../../hooks/useHomeDashboardData";
-import {formatGroupCoachName, groupActivityStatusLabel} from "../../util/groupDisplay";
+import {formatGroupCoachesNames, groupActivityStatusLabel, groupCoachesFieldLabel} from "../../util/groupDisplay";
 import HomeSectionError from "./HomeSectionError";
 
 export type PopularGroupsWidgetProps = {
@@ -40,17 +40,16 @@ const PopularGroupsWidget: FC<PopularGroupsWidgetProps> = ({status, groups, onRe
 				<div className="popular-group-grid">
 					{groups.top.map(group => {
 						const statusLabel = groupActivityStatusLabel(group.activity_status);
-						const coachName = formatGroupCoachName(
-							group.coach.first_name,
-							group.coach.last_name,
-							group.coach.patronymic
-						);
+						const coachNames = formatGroupCoachesNames(group.coaches);
+						const coachLabel = groupCoachesFieldLabel(group.coaches.length);
 						return (
 							<Link key={group.id} to={`/groups/${group.id}`} className="popular-group-card">
 								<div className="popular-group-card__top">
 									<div>
 										<h4>{group.name}</h4>
-										<p className="popular-group-card__coach">Тренер: {coachName}</p>
+										<p className="popular-group-card__coach">
+											{coachLabel}: {coachNames}
+										</p>
 									</div>
 									<span
 										className={[

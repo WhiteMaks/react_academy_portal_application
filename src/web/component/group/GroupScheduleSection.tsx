@@ -1,4 +1,5 @@
 import React, {FC} from "react";
+import {AdminNavSvgIcon} from "../app_shell/adminNavIcons";
 import GroupScheduleRuleV1Response from "../../../api/models/group/GroupScheduleRuleV1Response";
 import {
 	formatScheduleRuleNote,
@@ -123,6 +124,9 @@ const GroupScheduleSection: FC<GroupScheduleSectionProps> = ({
 
 			{isEmpty ? (
 				<div className="groups-detail__empty" id="schedule-empty">
+					<span className="groups-detail__empty-icon" aria-hidden="true">
+						<AdminNavSvgIcon iconKey="schedule"/>
+					</span>
 					<p>Расписание пока не задано. Добавьте первое правило повторения.</p>
 					<button type="button" className="btn btn--gold" onClick={onAdd}>
 						＋ Добавить правило

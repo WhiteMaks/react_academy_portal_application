@@ -1537,18 +1537,21 @@ class AcademyPortalService {
 	}
 
 	private isGroupResponse(value: unknown): value is GroupV1Response {
-		return this.isRecord(value) &&
+		return (
+			this.isRecord(value) &&
 			typeof value.id === "number" &&
 			typeof value.name === "string" &&
-			typeof value.coach_id === "number" &&
 			typeof value.hall_id === "number" &&
 			typeof value.specialization_id === "number" &&
 			typeof value.specialization_name === "string" &&
 			typeof value.specialization_archived === "boolean" &&
 			typeof value.activity_status === "string" &&
 			typeof value.members_count === "number" &&
-			this.isGroupCoachEmbed(value.coach) &&
-			this.isGroupHallEmbed(value.hall);
+			Array.isArray(value.coaches) &&
+			value.coaches.length >= 1 &&
+			value.coaches.every(item => this.isGroupCoachEmbed(item)) &&
+			this.isGroupHallEmbed(value.hall)
+		);
 	}
 
 	private isGroupsListResponse(value: unknown): value is GetGroupsV1Response {
@@ -1606,7 +1609,8 @@ class AcademyPortalService {
 	}
 
 	private isScheduleEventResponse(value: unknown): value is ScheduleEventV1Response {
-		return this.isRecord(value) &&
+		return (
+			this.isRecord(value) &&
 			typeof value.occurrence_date === "string" &&
 			typeof value.start_time === "string" &&
 			typeof value.end_time === "string" &&
@@ -1614,8 +1618,11 @@ class AcademyPortalService {
 			typeof value.group_name === "string" &&
 			typeof value.rule_id === "number" &&
 			typeof value.recurrence === "string" &&
-			this.isScheduleEventCoachEmbed(value.coach) &&
-			this.isScheduleEventHallEmbed(value.hall);
+			Array.isArray(value.coaches) &&
+			value.coaches.length >= 1 &&
+			value.coaches.every(item => this.isScheduleEventCoachEmbed(item)) &&
+			this.isScheduleEventHallEmbed(value.hall)
+		);
 	}
 
 	private isScheduleFilterBranchOption(value: unknown): value is ScheduleFilterBranchOptionV1 {

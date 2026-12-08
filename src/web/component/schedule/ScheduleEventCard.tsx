@@ -1,6 +1,6 @@
 import React, {FC} from "react";
 import ScheduleEventV1Response from "../../../api/models/schedule/ScheduleEventV1Response";
-import {formatGroupCoachName} from "../../util/groupDisplay";
+import {formatGroupCoachesNames} from "../../util/groupDisplay";
 import {formatScheduleTimeRange} from "../../util/groupScheduleDisplay";
 import {eventKey, formatEventAriaLabel} from "../../util/scheduleEventLogic";
 
@@ -19,11 +19,7 @@ const ScheduleEventCard: FC<ScheduleEventCardProps> = ({
 	selected,
 	onSelect
 }) => {
-	const coachName = formatGroupCoachName(
-		event.coach.first_name,
-		event.coach.last_name,
-		event.coach.patronymic
-	);
+	const coachName = formatGroupCoachesNames(event.coaches);
 	const className = [
 		"schedule-event",
 		overlap ? "schedule-event--overlap" : "",

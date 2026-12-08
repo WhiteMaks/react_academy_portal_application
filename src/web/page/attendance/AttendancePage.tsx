@@ -14,6 +14,7 @@ import {
 } from "../../util/attendanceSessionDisplay";
 import {formatDateRu} from "../../util/athleteDisplay";
 import {formatScheduleTimeToken} from "../../util/groupScheduleDisplay";
+import {AdminNavSvgIcon} from "../../component/app_shell/adminNavIcons";
 
 const LIST_LOAD_ERROR =
 	"Не удалось загрузить сводку посещаемости. Проверьте соединение и попробуйте снова.";
@@ -164,7 +165,7 @@ const AttendancePage: FC = () => {
 			{showEmpty ? (
 				<div className="attendance-empty" role="status">
 					<span className="attendance-empty__icon" aria-hidden="true">
-						▣
+						<AdminNavSvgIcon iconKey="attendance"/>
 					</span>
 					В этот день по расписанию тренировок нет
 				</div>

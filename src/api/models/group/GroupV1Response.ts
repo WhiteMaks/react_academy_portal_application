@@ -4,7 +4,6 @@ import GroupHallEmbedV1 from "./GroupHallEmbedV1";
 export default interface GroupV1Response {
 	id: number;
 	name: string;
-	coach_id: number;
 	hall_id: number;
 	specialization_id: number;
 	specialization_name: string;
@@ -14,7 +13,7 @@ export default interface GroupV1Response {
 	activity_status: string;
 	members_count: number;
 	schedule_summary?: string | null;
-	coach: GroupCoachEmbedV1;
+	coaches: GroupCoachEmbedV1[];
 	hall: GroupHallEmbedV1;
 	archived_at?: string | null;
 	created_at: string;

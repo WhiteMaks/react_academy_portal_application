@@ -31,12 +31,18 @@ import GroupFormFields from "../component/group/GroupFormFields";
 import {groupResponseToFormValues, isGroupFormDirty} from "../component/group/groupFormFromResponse";
 import {
 	GROUP_FIELD_FOCUS_ORDER,
+	GroupCoachRowErrors,
 	GroupFormField,
 	GroupFormFieldErrors,
 	GroupFormValues,
 	EMPTY_GROUP_FORM
 } from "../component/group/groupFormTypes";
-import {clearGroupFieldErrorsOnChange, updateGroupFormValue} from "../component/group/groupFormFieldUtils";
+import {
+	clearGroupFieldErrorsOnChange,
+	focusFirstGroupFormError,
+	updateGroupCoachIds,
+	updateGroupFormValue
+} from "../component/group/groupFormFieldUtils";
 import {groupFormToPutBody, validateGroupDetailForm} from "../component/group/groupFormValidate";
 import {useShellChrome} from "../component/app_shell/ShellChromeContext";
 import GroupMemberAddModal from "../component/group/GroupMemberAddModal";
@@ -110,7 +116,9 @@ const GroupDetailPage: FC = () => {
 	const [form, setForm] = useState<GroupFormValues>(EMPTY_GROUP_FORM);
 	const [baselineForm, setBaselineForm] = useState<GroupFormValues>(EMPTY_GROUP_FORM);
 	const [clientErrors, setClientErrors] = useState<GroupFormFieldErrors>({});
+	const [clientCoachRowErrors, setClientCoachRowErrors] = useState<GroupCoachRowErrors>({});
 	const [serverFieldErrors, setServerFieldErrors] = useState<GroupFormFieldErrors>({});
+	const [serverCoachRowErrors, setServerCoachRowErrors] = useState<GroupCoachRowErrors>({});
 	const [formBanner, setFormBanner] = useState<string | null>(null);
 	const [pageSuccess, setPageSuccess] = useState<string | null>(null);
 	const [submitMode, setSubmitMode] = useState<SubmitMode>(null);
@@ -189,17 +197,24 @@ const GroupDetailPage: FC = () => {
 		setBaselineForm(values);
 		if (isNew) {
 			setClientErrors({});
+			setClientCoachRowErrors({});
 			setServerFieldErrors({});
+			setServerCoachRowErrors({});
 			setFormBanner(null);
 			setPageSuccess(null);
 		}
 	}, [detail]);
 
 	const coachSelectOptions = useMemo(() => {
-		if (!detail) return coachOptions;
-		const hasCoach = coachOptions.some(coach => coach.id === detail.coach_id);
-		if (hasCoach) return coachOptions;
-		return [embedCoachToOption(detail.coach), ...coachOptions];
+		const merged = new Map(coachOptions.map(coach => [coach.id, coach]));
+		if (detail) {
+			for (const assigned of detail.coaches) {
+				if (!merged.has(assigned.id)) {
+					merged.set(assigned.id, embedCoachToOption(assigned));
+				}
+			}
+		}
+		return Array.from(merged.values());
 	}, [coachOptions, detail]);
 
 	const specializationSelectOptions = useMemo(() => {
@@ -231,9 +246,19 @@ const GroupDetailPage: FC = () => {
 	const fieldError = (field: GroupFormField): string | undefined =>
 		clientErrors[field] ?? serverFieldErrors[field];
 
-	const focusFirstInvalidField = (errors: GroupFormFieldErrors) => {
-		const names = GROUP_FIELD_FOCUS_ORDER.filter(field => errors[field]);
-		focusFirstFieldByName(formCardRef.current, names);
+	const coachRowError = (index: number): string | undefined =>
+		clientCoachRowErrors[index] ?? serverCoachRowErrors[index];
+
+	const mergedCoachRowErrors: GroupCoachRowErrors = {
+		...serverCoachRowErrors,
+		...clientCoachRowErrors
+	};
+
+	const focusFirstInvalidField = (
+		errors: GroupFormFieldErrors,
+		coachRowErrors: GroupCoachRowErrors = mergedCoachRowErrors
+	) => {
+		focusFirstGroupFormError(formCardRef.current, errors, coachRowErrors, GROUP_FIELD_FOCUS_ORDER);
 	};
 
 	const onFieldChange = (key: keyof GroupFormValues, value: string) => {
@@ -244,11 +269,20 @@ const GroupDetailPage: FC = () => {
 		setPageSuccess(null);
 	};
 
+	const onCoachIdsChange = (coachIds: string[]) => {
+		setForm(prev => updateGroupCoachIds(prev, coachIds));
+		setClientCoachRowErrors({});
+		setServerCoachRowErrors({});
+		setFormBanner(null);
+		setPageSuccess(null);
+	};
+
 	const runPut = async (body: PutGroupV1Request, mode: SubmitMode) => {
 		if (!groupId) return;
 		setSubmitMode(mode);
 		setFormBanner(null);
 		setServerFieldErrors({});
+		setServerCoachRowErrors({});
 		try {
 			const updated = await dispatch(putGroupV1({id: groupId, body})).unwrap();
 			const values = groupResponseToFormValues(updated);
@@ -262,6 +296,7 @@ const GroupDetailPage: FC = () => {
 					: SAVE_SUCCESS
 			);
 			setClientErrors({});
+			setClientCoachRowErrors({});
 		} catch (error) {
 			const failure = toApiFailure(error);
 			if (failure.kind === "unauthorized") {
@@ -290,8 +325,9 @@ const GroupDetailPage: FC = () => {
 				const revalidate = validateGroupDetailForm(form);
 				if (!revalidate.ok) {
 					setClientErrors(revalidate.errors);
+					setClientCoachRowErrors(revalidate.coachRowErrors);
 					setFormBanner(DETAIL_VALIDATION_BANNER);
-					focusFirstInvalidField(revalidate.errors);
+					focusFirstInvalidField(revalidate.errors, revalidate.coachRowErrors);
 				} else {
 					setFormBanner(DETAIL_VALIDATION_BANNER);
 				}
@@ -309,8 +345,9 @@ const GroupDetailPage: FC = () => {
 		const result = validateGroupDetailForm(form);
 		if (!result.ok) {
 			setClientErrors(result.errors);
+			setClientCoachRowErrors(result.coachRowErrors);
 			setFormBanner(DETAIL_VALIDATION_BANNER);
-			focusFirstInvalidField(result.errors);
+			focusFirstInvalidField(result.errors, result.coachRowErrors);
 			return;
 		}
 		const body = groupFormToPutBody(form, detail.activity_status);
@@ -454,8 +491,9 @@ const GroupDetailPage: FC = () => {
 		const result = validateGroupDetailForm(form);
 		if (!result.ok) {
 			setClientErrors(result.errors);
+			setClientCoachRowErrors(result.coachRowErrors);
 			setFormBanner(DETAIL_VALIDATION_BANNER);
-			focusFirstInvalidField(result.errors);
+			focusFirstInvalidField(result.errors, result.coachRowErrors);
 			return;
 		}
 		const nextStatus = detail.activity_status === "active" ? "inactive" : "active";
@@ -605,7 +643,10 @@ const GroupDetailPage: FC = () => {
 							mode="detail"
 							form={form}
 							fieldError={fieldError}
+							coachRowError={coachRowError}
+							coachRowErrors={mergedCoachRowErrors}
 							onFieldChange={onFieldChange}
+							onCoachIdsChange={onCoachIdsChange}
 							idPrefix="group-detail"
 							sectionHeading="h2"
 							noteAsTextarea

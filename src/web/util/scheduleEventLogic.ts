@@ -1,5 +1,5 @@
 import ScheduleEventV1Response from "../../api/models/schedule/ScheduleEventV1Response";
-import {formatGroupCoachName} from "./groupDisplay";
+import {formatGroupCoachesNames} from "./groupDisplay";
 import {formatScheduleTimeToken} from "./groupScheduleDisplay";
 import {formatScheduleEventOccurrenceLabel} from "./scheduleCalendar";
 
@@ -63,7 +63,7 @@ export const groupEventsByStartTime = (
 
 export const formatEventAriaLabel = (event: ScheduleEventV1Response): string => {
 	const time = `${formatScheduleTimeToken(event.start_time)}–${formatScheduleTimeToken(event.end_time)}`;
-	const coach = formatGroupCoachName(event.coach.first_name, event.coach.last_name, event.coach.patronymic);
+	const coach = formatGroupCoachesNames(event.coaches);
 	return `${event.group_name}, ${time}, ${event.hall.name}, ${coach}`;
 };
 
