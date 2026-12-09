@@ -12,8 +12,6 @@ import {
 	paymentHistoryMethodLabel,
 	billingActivityKindLabel,
 	billingActivitySessionsMeta,
-	paymentRecordKindLabel,
-	paymentRecordSessionsMeta,
 	subscriptionPackBadgeClass,
 	subscriptionPackTypeLabel
 } from "../../util/paymentsDisplay";
