@@ -13,9 +13,8 @@ export interface PaymentsOverviewParams {
 }
 
 interface PaymentsState {
-	negativeBalance: PaymentOverviewAthleteV1[];
-	subscriptionExpiring: PaymentOverviewAthleteV1[];
-	noCoverage: PaymentOverviewAthleteV1[];
+	sessionsLow: PaymentOverviewAthleteV1[];
+	noSessions: PaymentOverviewAthleteV1[];
 	overviewLoading: boolean;
 	overviewErrorKind?: ApiErrorKind;
 	overviewRequestId?: string;
@@ -25,9 +24,8 @@ interface PaymentsState {
 }
 
 const initialState: PaymentsState = {
-	negativeBalance: [],
-	subscriptionExpiring: [],
-	noCoverage: [],
+	sessionsLow: [],
+	noSessions: [],
 	overviewLoading: false,
 	recordLoading: false,
 	lastFilters: {q: ""}
@@ -74,17 +72,15 @@ const paymentSlice = createSlice({
 			.addCase(fetchPaymentsOverview.fulfilled, (state, action) => {
 				if (state.overviewRequestId !== action.meta.requestId) return;
 				state.overviewLoading = false;
-				state.negativeBalance = action.payload.negative_balance;
-				state.subscriptionExpiring = action.payload.subscription_expiring;
-				state.noCoverage = action.payload.no_coverage;
+				state.sessionsLow = action.payload.sessions_low;
+				state.noSessions = action.payload.no_sessions;
 			})
 			.addCase(fetchPaymentsOverview.rejected, (state, action) => {
 				if (state.overviewRequestId !== action.meta.requestId) return;
 				state.overviewLoading = false;
 				state.overviewErrorKind = action.payload?.kind ?? "service";
-				state.negativeBalance = [];
-				state.subscriptionExpiring = [];
-				state.noCoverage = [];
+				state.sessionsLow = [];
+				state.noSessions = [];
 			})
 			.addCase(postPaymentRecord.pending, state => {
 				state.recordLoading = true;

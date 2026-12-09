@@ -41,7 +41,7 @@ import {
 import {validateAthleteForm} from "../component/athlete/athleteFormValidate";
 import {AthleteIdentityDocumentKind} from "../component/athlete/athleteFormTypes";
 import AthleteBillingSection from "../component/payments/AthleteBillingSection";
-import AthleteWalletSection from "../component/payments/AthleteWalletSection";
+import AthleteVisitsSection from "../component/payments/AthleteVisitsSection";
 
 const DETAIL_VALIDATION_BANNER = "Проверьте выделенные поля и исправьте ошибки.";
 const PHONE_CONFLICT_BANNER = "Спортсмен с таким телефоном уже есть в базе";
@@ -487,11 +487,12 @@ const AthleteDetailPage: FC = () => {
 				) : null}
 			</div>
 
-			<AthleteWalletSection
+			<AthleteVisitsSection
 				athleteId={id}
 				athleteFirstName={detail.first_name}
 				athleteLastName={detail.last_name}
 				athletePatronymic={detail.patronymic}
+				athleteActivityStatus={detail.activity_status}
 				onUnauthorized={() => void dispatch(logoutUser())}
 			/>
 

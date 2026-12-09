@@ -82,7 +82,7 @@ const AttendanceGroupPage: FC = () => {
 	const [pageSuccess, setPageSuccess] = useState<string | null>(null);
 	const [saveWarning, setSaveWarning] = useState<string | null>(null);
 	const [paymentAlerts, setPaymentAlerts] = useState<Map<number, AthletePaymentAlertV1>>(new Map());
-	const [walletWarnings, setWalletWarnings] = useState<Map<number, AttendanceWarningV1>>(new Map());
+	const [sessionsWarnings, setSessionsWarnings] = useState<Map<number, AttendanceWarningV1>>(new Map());
 
 	const athleteIds = useMemo(() => members.map(member => member.athlete_id), [members]);
 	const isDirty = useMemo(
@@ -105,7 +105,7 @@ const AttendanceGroupPage: FC = () => {
 		setSaveBanner(null);
 		setPageSuccess(null);
 		setSaveWarning(null);
-		setWalletWarnings(new Map());
+		setSessionsWarnings(new Map());
 		try {
 			const [group, membersResponse, attendanceResponse, summaryRows] = await Promise.all([
 				service.getGroupV1(groupId),
@@ -168,7 +168,7 @@ const AttendanceGroupPage: FC = () => {
 		};
 	}, [backHref, groupTitle, setCrumbTrail, setMobileTitleOverride]);
 
-	const onStatus = (athleteId: number, status: AttendanceStatus) => {
+	const onStatus = (athleteId: number, status: AttendanceStatus | null) => {
 		setPageSuccess(null);
 		setSaveBanner(null);
 		setLocalMarks(prev => ({...prev, [athleteId]: status}));
@@ -198,12 +198,12 @@ const AttendanceGroupPage: FC = () => {
 			const alerts = response.payment_alerts ?? [];
 			setPaymentAlerts(new Map(alerts.map(alert => [alert.athlete_id, alert])));
 			const warnings = response.warnings ?? [];
-			setWalletWarnings(new Map(warnings.map(warning => [warning.athlete_id, warning])));
+			setSessionsWarnings(new Map(warnings.map(warning => [warning.athlete_id, warning])));
 			setPageSuccess(SAVE_SUCCESS);
 			if (warnings.length > 0) {
 				const count = new Set(warnings.map(warning => warning.athlete_id)).size;
 				setSaveWarning(
-					`После сохранения: у ${count} спортсменов есть предупреждения по кошельку. Явка сохранена — отметки не блокируются.`
+					`После сохранения: у ${count} спортсменов есть предупреждения по посещениям. Явка сохранена — отметки не блокируются.`
 				);
 			}
 		} catch (error) {
@@ -308,7 +308,7 @@ const AttendanceGroupPage: FC = () => {
 			) : null}
 
 			{saveWarning ? (
-				<p className="academy-alert academy-alert--notice attendance-wallet-banner" role="status">
+				<p className="academy-alert academy-alert--notice attendance-sessions-banner" role="status">
 					{saveWarning}
 				</p>
 			) : null}
@@ -343,7 +343,7 @@ const AttendanceGroupPage: FC = () => {
 								member={member}
 								status={localMarks[member.athlete_id] ?? null}
 								paymentAlert={paymentAlerts.get(member.athlete_id)}
-								walletWarning={walletWarnings.get(member.athlete_id)}
+								sessionsWarning={sessionsWarnings.get(member.athlete_id)}
 								onStatus={status => onStatus(member.athlete_id, status)}
 							/>
 						))}
@@ -352,8 +352,8 @@ const AttendanceGroupPage: FC = () => {
 
 				<footer className="attendance-panel__foot attendance-panel__foot--sticky">
 					<p className="attendance-panel__disclaimer">
-						При «Пришёл»: месячный → без списания; иначе пакет → −1 занятие; иначе разовое с баланса
-						(возможен минус). Отсутствие покрытия не блокирует явку.
+						При «Пришёл» списывается одно занятие. Если занятий не осталось, отметку всё равно можно
+						сохранить — с предупреждением, если это разрешено в тарифе спортсмена.
 					</p>
 					<div className="attendance-panel__save">
 						<button

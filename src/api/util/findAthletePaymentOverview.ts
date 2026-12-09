@@ -5,11 +5,7 @@ export function findAthleteInPaymentsOverview(
 	response: GetPaymentsOverviewV1Response,
 	athleteId: number
 ): PaymentOverviewAthleteV1 | undefined {
-	for (const row of [
-		...response.negative_balance,
-		...response.subscription_expiring,
-		...response.no_coverage
-	]) {
+	for (const row of [...response.no_sessions, ...response.sessions_low]) {
 		if (row.athlete_id === athleteId) return row;
 	}
 	return undefined;

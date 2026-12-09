@@ -84,7 +84,7 @@ const DashboardKpiRow: FC<DashboardKpiRowProps> = ({status, kpi, onRetry}) => {
 					<p className="stat-card__label">Нужна оплата</p>
 					<p className="stat-card__value">{formatValue(status, kpi?.paymentAttentionCount)}</p>
 					{(kpi?.paymentAttentionCount ?? 0) > 0 ? (
-						<p className="stat-card__foot stat-card__foot--warn">Без покрытия и с минусом на балансе</p>
+						<p className="stat-card__foot stat-card__foot--warn">Нет или мало оставшихся посещений</p>
 					) : (
 						<p className="stat-card__foot"/>
 					)}

@@ -4212,14 +4212,20 @@ select option.group-coach-option--inactive {
   white-space: nowrap;
 }
 
-.payments-overview-table__subscription .wallet-badge {
-  margin-left: 6px;
+.payments-overview-table__sessions .wallet-badge,
+.payments-overview-table__packs .wallet-badge {
+  margin-right: 6px;
   vertical-align: middle;
 }
 
+.payments-overview-table__packs {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .payments-overview-table thead th:nth-child(4),
-.payments-overview-table td.payments-overview-table__money {
-  text-align: center;
+.payments-overview-table td.payments-overview-table__sessions {
+  text-align: left;
 }
 
 .payments-segment--negative .payments-segment__title,
@@ -4263,8 +4269,7 @@ select option.group-coach-option--inactive {
   font-weight: 700;
 }
 
-.payments-record__b3-hint,
-.payments-record__topup-hint {
+.payments-record__monthly-hint {
   margin: 0 0 12px;
   font-size: 12px;
   line-height: 1.45;
@@ -4274,31 +4279,51 @@ select option.group-coach-option--inactive {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 7px;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.02em;
-  text-transform: lowercase;
   white-space: nowrap;
+  line-height: 1.35;
+}
+
+.wallet-badge--sessions {
+  background: var(--alert-success-bg);
+  color: var(--alert-success-text);
+  box-shadow: inset 0 0 0 1px var(--alert-success-border);
+}
+
+.wallet-badge--sessions-low {
+  background: var(--alert-notice-bg);
+  color: var(--alert-notice-text);
+  box-shadow: inset 0 0 0 1px var(--alert-notice-border, var(--line));
+}
+
+.wallet-badge--sessions-zero {
+  background: var(--alert-error-bg);
+  color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--alert-error-border);
+}
+
+.wallet-badge--inactive {
+  background: var(--status-inactive-bg);
+  color: var(--status-inactive-text);
 }
 
 .wallet-badge--monthly {
   background: var(--alert-success-bg);
   color: var(--alert-success-text);
   box-shadow: inset 0 0 0 1px var(--alert-success-border);
+  text-transform: none;
 }
 
-.wallet-badge--package {
+.wallet-badge--purchase {
   background: var(--alert-info-bg);
   color: var(--alert-info-text);
   box-shadow: inset 0 0 0 1px var(--alert-info-border);
-}
-
-.wallet-badge--balance {
-  background: var(--input-subtle-bg);
-  color: var(--ink);
-  border: 1px solid var(--line);
+  text-transform: none;
 }
 
 .wallet-badge--muted {
@@ -4306,23 +4331,43 @@ select option.group-coach-option--inactive {
   color: var(--status-inactive-text);
 }
 
+.wallet-badge__icon {
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1;
+}
+
 .attendance-row__name-line .wallet-badge {
   margin-left: 6px;
   vertical-align: middle;
 }
 
-.attendance-wallet-warning {
+.attendance-sessions-warning {
   color: var(--alert-notice-text);
   font-size: 12px;
   line-height: 1.4;
 }
 
-.attendance-wallet-banner {
+.attendance-sessions-banner {
   margin-bottom: 12px;
 }
 
-.attendance-row--wallet-warning .attendance-row__meta.attendance-wallet-warning {
+.attendance-row--sessions-warning .attendance-row__meta.attendance-sessions-warning {
   font-weight: 500;
+}
+
+.payments-record-summary__sessions {
+  font-variant-numeric: tabular-nums;
+}
+
+.payments-segment--no-sessions .payments-segment__title,
+.payments-overview-table__segment--no-sessions .payments-segment__title {
+  color: var(--red);
+}
+
+.payments-segment--sessions-low .payments-segment__title,
+.payments-overview-table__segment--sessions-low .payments-segment__title {
+  color: var(--alert-notice-text);
 }
 
 .payments-segment__sub {
@@ -4590,13 +4635,13 @@ select option.group-coach-option--inactive {
   }
 }
 
-/* athletes-detail wallet (D005) */
-.athletes-detail__wallet-section {
+/* athletes-detail visits + billing */
+.athletes-detail__visits-section {
   margin-top: 28px;
   max-width: 720px;
 }
 
-.athletes-detail__wallet-head {
+.athletes-detail__visits-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -4605,21 +4650,27 @@ select option.group-coach-option--inactive {
   margin-bottom: 14px;
 }
 
-.athletes-detail__wallet-head h2 {
+.athletes-detail__visits-head h2 {
   margin: 0 0 4px;
   font-size: 16px;
   font-weight: 700;
 }
 
-.athletes-detail__wallet-sub {
+.athletes-detail__visits-sub {
   margin: 0;
   font-size: 12px;
   line-height: 1.45;
   color: var(--muted);
-  max-width: 480px;
+  max-width: 520px;
 }
 
-.athletes-detail__wallet-card {
+.athletes-detail__visits-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.athletes-detail__visits-card {
   position: relative;
   padding: 22px;
   background: var(--card);
@@ -4628,7 +4679,7 @@ select option.group-coach-option--inactive {
   box-shadow: var(--shadow);
 }
 
-.wallet-balance-strip {
+.sessions-aggregate-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -4641,7 +4692,7 @@ select option.group-coach-option--inactive {
   border-radius: var(--radius-md);
 }
 
-.wallet-balance-strip__main dt {
+.sessions-aggregate-strip__main dt {
   margin: 0;
   font-size: 10px;
   font-weight: 750;
@@ -4650,132 +4701,119 @@ select option.group-coach-option--inactive {
   color: var(--muted);
 }
 
-.wallet-balance-strip__value {
-  margin: 4px 0 0;
+.sessions-aggregate-strip__value {
+  margin: 6px 0 0;
   font-size: 22px;
   font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
   line-height: 1.2;
 }
 
-.wallet-balance-strip__value--negative {
-  color: var(--red);
+.sessions-aggregate-strip__value .wallet-badge {
+  font-size: 13px;
+  padding: 4px 12px;
 }
 
-.wallet-balance-strip__hint {
+.sessions-aggregate-strip__hint {
   flex: 1 1 200px;
-  max-width: 360px;
+  max-width: 400px;
 }
 
-.athletes-detail__wallet-block-title {
+.athletes-detail__visits-block-title {
   margin: 0 0 10px;
   font-size: 13px;
   font-weight: 700;
 }
 
-.wallet-subscriptions {
+.session-packs {
   list-style: none;
-  margin: 0 0 20px;
+  margin: 0 0 22px;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.wallet-subscription {
+.session-pack {
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--card);
 }
 
-.wallet-subscription__type {
+.session-pack__type {
   margin: 0 0 4px;
   font-size: 13px;
   font-weight: 650;
 }
 
-.wallet-subscription__dates {
+.session-pack__meta {
   margin: 0;
   font-size: 12px;
   color: var(--muted);
 }
 
-.wallet-ledger-wrap {
+.payment-history-wrap {
   margin-top: 8px;
   -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
 }
 
-.wallet-ledger-table {
+.payment-history-table {
   width: 100%;
-  min-width: 0;
+  min-width: 560px;
   table-layout: fixed;
 }
 
-.wallet-ledger-col--date {
-  width: 24%;
-}
+.payment-history-col--date { width: 14%; }
+.payment-history-col--kind { width: 28%; }
+.payment-history-col--amount { width: 14%; }
+.payment-history-col--method { width: 14%; }
+.payment-history-col--note { width: 30%; }
 
-.wallet-ledger-col--kind {
-  width: 36%;
-}
-
-.wallet-ledger-col--amount {
-  width: 20%;
-}
-
-.wallet-ledger-col--method {
-  width: 20%;
-}
-
-.wallet-ledger-table th:nth-child(3),
-.wallet-ledger-table td.wallet-ledger-table__amount {
+.payment-history-table th:nth-child(3),
+.payment-history-table td.payment-history-table__amount {
   text-align: right;
 }
 
-.wallet-ledger-table th:nth-child(4),
-.wallet-ledger-table td:nth-child(4) {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.wallet-ledger-table th:nth-child(1),
-.wallet-ledger-table td:nth-child(1) {
-  white-space: nowrap;
-}
-
-.wallet-ledger-table td:nth-child(2) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.wallet-ledger-table__amount {
+.payment-history-table__amount {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
-  text-align: right;
   white-space: nowrap;
 }
 
-.wallet-ledger-table__amount--debit {
-  color: var(--red);
-}
-
-.wallet-ledger-table__amount--credit {
-  color: var(--alert-success-text);
-}
-
-.wallet-ledger-table__amount--entitlement {
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.wallet-ledger-table__entitlement-hint {
-  display: block;
-  margin-top: 2px;
+.payment-history-table__meta,
+.payment-history-table__delta {
+  display: inline-block;
+  margin-left: 4px;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 700;
   color: var(--muted);
+}
+
+.payment-history-table__delta {
+  color: var(--alert-notice-text);
+}
+
+@media (max-width: 700px) {
+  .athletes-detail__visits-actions {
+    width: 100%;
+  }
+
+  .athletes-detail__visits-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .payment-history-wrap {
+    margin-left: -4px;
+    margin-right: -4px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .payment-history-table {
+    min-width: 0;
+  }
 }
 
 /* athletes-detail billing (D005) */

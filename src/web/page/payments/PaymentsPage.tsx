@@ -19,14 +19,9 @@ const RECORD_SAVE_ERROR = "Не удалось зафиксировать опл
 const PaymentsPage: FC = () => {
 	const dispatch = useGlobalDispatch();
 	const {setMobileTitleOverride, setCrumbTrail} = useShellChrome();
-	const {
-		negativeBalance,
-		subscriptionExpiring,
-		noCoverage,
-		overviewLoading,
-		overviewErrorKind,
-		recordLoading
-	} = useGlobalSelector(state => state.paymentReducer);
+	const {sessionsLow, noSessions, overviewLoading, overviewErrorKind, recordLoading} = useGlobalSelector(
+		state => state.paymentReducer
+	);
 
 	const [searchInput, setSearchInput] = useState("");
 	const [debouncedQ, setDebouncedQ] = useState("");
@@ -98,8 +93,9 @@ const PaymentsPage: FC = () => {
 				<div>
 					<h1>Платежи</h1>
 					<p className="page-head__sub">
-						Кошелёк и абонементы: минус на балансе, истекающие абонементы, спортсмены без покрытия. Базовые
-						цены — от <strong>группы тарификации</strong>; индивидуальные настройки — в действии «Тариф».
+						Спортсмены без занятий или с малым остатком. Базовые цены и{" "}
+						<strong>занятий в месяце</strong> — от группы тарификации; индивидуальные настройки — в
+						«Тариф».
 					</p>
 				</div>
 			</header>
@@ -132,7 +128,7 @@ const PaymentsPage: FC = () => {
 					>
 						<option value="">Все режимы</option>
 						<option value="monthly">Месячный абонемент</option>
-						<option value="single_session">Разовое занятие</option>
+						<option value="single_session">Разовая предоплата</option>
 					</select>
 				</label>
 				<label className="academy-field academy-field--inactive">
@@ -166,10 +162,10 @@ const PaymentsPage: FC = () => {
 				aria-label={overviewLoading ? "Загрузка overview платежей" : undefined}
 			>
 				{overviewLoading ? (
-					<section className="payments-segment payments-segment--negative" aria-labelledby="payments-loading-title">
+					<section className="payments-segment payments-segment--no-sessions" aria-labelledby="payments-loading-title">
 						<header className="payments-segment__head">
 							<h2 className="payments-segment__title" id="payments-loading-title">
-								Минус на балансе
+								Нет посещений
 							</h2>
 						</header>
 						<div className="data-table-wrap data-table-wrap--loading data-table-wrap--stacked payments-overview-table-wrap">
@@ -180,7 +176,7 @@ const PaymentsPage: FC = () => {
 								<thead>
 									<tr>
 										<th scope="col">Спортсмен</th>
-										<th scope="col">Баланс</th>
+										<th scope="col">Осталось занятий</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -198,9 +194,8 @@ const PaymentsPage: FC = () => {
 					</section>
 				) : (
 					<PaymentsOverviewSection
-						negativeBalance={negativeBalance}
-						subscriptionExpiring={subscriptionExpiring}
-						noCoverage={noCoverage}
+						sessionsLow={sessionsLow}
+						noSessions={noSessions}
 						onAcceptPayment={setPaymentRow}
 						onTariff={setTariffRow}
 					/>

@@ -151,7 +151,7 @@ const AthleteBillingSection: FC<AthleteBillingSectionProps> = ({
 				<div>
 					<h2 id="billing-section-title">Тариф и оплата</h2>
 					<p className="athletes-detail__billing-sub">
-						Режим, группа тарификации. Допуск при долге
+						Режим, группа тарификации. Допуск при нуле посещений
 					</p>
 				</div>
 				<Link className="btn btn--small" to="/payments">
@@ -169,7 +169,7 @@ const AthleteBillingSection: FC<AthleteBillingSectionProps> = ({
 					<dd>{summaryGroup}</dd>
 				</div>
 				<div>
-					<dt>Допуск при долге</dt>
+					<dt>Допуск при нуле</dt>
 					<dd>
 						<span className={`data-table__status ${trainingAccessClass(summaryAccess)}`}>
 							{trainingAccessLabel(summaryAccess)}

@@ -1,6 +1,10 @@
-import PaymentOverviewAthleteV1 from "../../api/models/payments/PaymentOverviewAthleteV1";
+export type PaymentOverviewSegment = "no_sessions" | "sessions_low";
 
-export type PaymentOverviewSegment = "negative_balance" | "subscription_expiring" | "no_coverage";
+export type SessionsBadgeView = {
+	className: string;
+	label: string;
+	showIcon?: boolean;
+};
 
 const NBSP = "\u00a0";
 
@@ -32,14 +36,6 @@ export function formatDateRu(iso: string): string {
 	return `${d}.${m}.${y}`;
 }
 
-const dayRu = (n: number): string => {
-	const mod10 = n % 10;
-	const mod100 = n % 100;
-	if (mod10 === 1 && mod100 !== 11) return "день";
-	if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "дня";
-	return "дней";
-};
-
 /** legacy session_package → разовое (пакеты сняты с продукта) */
 export function normalizeBillingMode(mode: string): string {
 	return mode === "session_package" ? "single_session" : mode;
@@ -50,7 +46,7 @@ export function billingModeLabel(mode: string): string {
 		case "monthly":
 			return "Месячный";
 		case "single_session":
-			return "Разовое";
+			return "Разовая предоплата";
 		default:
 			return mode;
 	}
@@ -75,15 +71,146 @@ export function trainingAccessClass(access: string): string {
 	return access === "deny" ? "payments-access--deny" : "payments-access--allow";
 }
 
-export function formatPaymentAthleteMeta(
-	row: PaymentOverviewAthleteV1,
-	segment: PaymentOverviewSegment
-): string {
-	if (segment === "subscription_expiring" && row.days_until_monthly_end != null) {
-		const d = row.days_until_monthly_end;
-		return `осталось ${d} ${dayRu(d)}`;
-	}
+export function formatPaymentAthleteMeta(): string {
 	return "";
+}
+
+const sessionWord = (n: number): string => {
+	const mod10 = n % 10;
+	const mod100 = n % 100;
+	if (mod10 === 1 && mod100 !== 11) return "занятие";
+	if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "занятия";
+	return "занятий";
+};
+
+export function overviewSessionsBadge(
+	remaining: number,
+	segment: PaymentOverviewSegment
+): SessionsBadgeView {
+	if (remaining === 0 || segment === "no_sessions") {
+		return {className: "wallet-badge wallet-badge--sessions-zero", label: "0 занятий"};
+	}
+	if (remaining <= 2 || segment === "sessions_low") {
+		return {
+			className: "wallet-badge wallet-badge--sessions-low",
+			label: `Осталось ${remaining} ${sessionWord(remaining)}`,
+			showIcon: true
+		};
+	}
+	return {className: "wallet-badge wallet-badge--sessions", label: `Осталось ${remaining} занятий`};
+}
+
+export function aggregateSessionsBadge(remaining: number): SessionsBadgeView {
+	if (remaining === 0) {
+		return {className: "wallet-badge wallet-badge--sessions-zero", label: "0 занятий"};
+	}
+	if (remaining <= 2) {
+		return {
+			className: "wallet-badge wallet-badge--sessions-low",
+			label: `${remaining} ${sessionWord(remaining)}`,
+			showIcon: true
+		};
+	}
+	return {className: "wallet-badge wallet-badge--sessions", label: `${remaining} ${sessionWord(remaining)}`};
+}
+
+export type OverviewActiveBatchesView =
+	| {kind: "meta"; text: string}
+	| {kind: "badge"; className: string; label: string; meta?: string};
+
+export function overviewActiveBatchesView(
+	row: {
+		active_batches_count: number;
+		billing_mode: string;
+		head_subscription_type?: string | null;
+		head_sessions_remaining?: number | null;
+		head_sessions_total?: number | null;
+	},
+	segment: PaymentOverviewSegment
+): OverviewActiveBatchesView {
+	if (row.active_batches_count === 0) {
+		return {kind: "meta", text: segment === "no_sessions" ? "нет оплат" : "—"};
+	}
+	const headType = row.head_subscription_type;
+	const rem = row.head_sessions_remaining;
+	const total = row.head_sessions_total;
+	if (headType && rem != null && total != null && total > 0) {
+		return {
+			kind: "badge",
+			className: subscriptionPackBadgeClass(headType),
+			label: `${rem} / ${total}`,
+			meta: headType === "monthly" ? "месячная" : undefined
+		};
+	}
+	const mode = normalizeBillingMode(row.billing_mode);
+	return {
+		kind: "badge",
+		className:
+			mode === "monthly" ? "wallet-badge wallet-badge--monthly" : "wallet-badge wallet-badge--purchase",
+		label: `${row.active_batches_count} активных`,
+		meta: mode === "monthly" ? "месячная" : undefined
+	};
+}
+
+export function paymentRecordKindLabel(kind: string): string {
+	switch (kind) {
+		case "monthly":
+			return "Месячный абонемент";
+		case "sessions_purchase":
+			return "Купить занятия";
+		case "adjustment":
+			return "Корректировка";
+		default:
+			return kind;
+	}
+}
+
+export function billingActivityKindLabel(type: string, paymentKind?: string): string {
+	if (type === "session_debit") {
+		return "Списание за тренировку";
+	}
+	if (paymentKind) {
+		return paymentRecordKindLabel(paymentKind);
+	}
+	return type;
+}
+
+export function billingActivitySessionsMeta(
+	type: string,
+	paymentKind: string | undefined,
+	sessionsCount?: number | null,
+	sessionsDelta?: number | null
+): string | null {
+	if (type === "session_debit" && sessionsDelta != null && sessionsDelta !== 0) {
+		return String(sessionsDelta);
+	}
+	return paymentRecordSessionsMeta(paymentKind ?? "", sessionsCount);
+}
+
+export function paymentRecordSessionsMeta(kind: string, sessionsCount?: number | null): string | null {
+	if (sessionsCount == null || sessionsCount === 0) return null;
+	if (kind === "adjustment") {
+		const signed = sessionsCount > 0 ? `+${sessionsCount}` : String(sessionsCount);
+		return signed;
+	}
+	return `+${sessionsCount}`;
+}
+
+export function subscriptionPackTypeLabel(subscriptionType: string): string {
+	switch (subscriptionType) {
+		case "monthly":
+			return "Месячный абонемент";
+		case "sessions_purchase":
+			return "Покупка занятий";
+		default:
+			return subscriptionType;
+	}
+}
+
+export function subscriptionPackBadgeClass(subscriptionType: string): string {
+	return subscriptionType === "monthly"
+		? "wallet-badge wallet-badge--monthly"
+		: "wallet-badge wallet-badge--purchase";
 }
 
 export function personInitials(firstName: string, lastName: string): string {
@@ -105,50 +232,9 @@ export function paymentMethodLabel(method: string): string {
 	}
 }
 
-export function walletLedgerEntryKindLabel(
-	kind: string,
-	paymentRecordKind?: string | null
-): string {
-	switch (kind) {
-		case "session_debit":
-			return "Списание разового";
-		case "session_debit_reversal":
-			return "Отмена списания разового";
-		case "payment_income":
-			if (paymentRecordKind === "monthly") return "Покупка месячного";
-			return "Покупка абонемента";
-		case "balance_top_up":
-			return "Пополнение баланса";
-		default:
-			return kind;
-	}
-}
-
-export function walletLedgerShowsEntitlementHint(
-	kind: string,
-	paymentRecordKind?: string | null
-): boolean {
-	return kind === "payment_income" && paymentRecordKind === "monthly";
-}
-
-export function walletLedgerAmountClass(kind: string, amountCents: number): string {
-	const base = "wallet-ledger-table__amount";
-	if (kind === "payment_income") return `${base} wallet-ledger-table__amount--entitlement`;
-	if (kind === "session_debit") return `${base} wallet-ledger-table__amount--debit`;
-	if (kind === "session_debit_reversal" || kind === "balance_top_up") {
-		return `${base} wallet-ledger-table__amount--credit`;
-	}
-	if (amountCents < 0) return `${base} wallet-ledger-table__amount--debit`;
-	if (amountCents > 0) return `${base} wallet-ledger-table__amount--credit`;
-	return base;
-}
-
-export function formatLedgerAmountSigned(kind: string, amountCents: number): string {
-	if (kind === "payment_income") return formatCentsRubles(Math.abs(amountCents));
-	const signed = kind === "session_debit" ? -Math.abs(amountCents) : amountCents;
-	if (signed < 0) return `−${formatCentsRubles(signed)}`;
-	if (signed > 0) return `+${formatCentsRubles(signed)}`;
-	return formatCentsRubles(0);
+export function paymentHistoryMethodLabel(method: string): string {
+	if (!method) return "—";
+	return paymentMethodLabel(method);
 }
 
 export function todayIsoDate(): string {

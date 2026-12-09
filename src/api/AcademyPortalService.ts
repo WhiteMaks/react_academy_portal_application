@@ -49,19 +49,15 @@ import AthleteBillingProfileV1Response from "./models/payments/AthleteBillingPro
 import PatchAthleteBillingProfileV1Request from "./models/payments/PatchAthleteBillingProfileV1Request";
 import GroupPricingV1Response from "./models/payments/GroupPricingV1Response";
 import PutGroupPricingV1Request from "./models/payments/PutGroupPricingV1Request";
-import GetAthleteWalletV1Response from "./models/payments/GetAthleteWalletV1Response";
+import GetAthleteBillingV1Response from "./models/payments/GetAthleteBillingV1Response";
+import AthletePaymentRecordV1 from "./models/payments/AthletePaymentRecordV1";
 import AthleteSubscriptionV1 from "./models/payments/AthleteSubscriptionV1";
-import WalletLedgerEntryV1 from "./models/payments/WalletLedgerEntryV1";
 import GetSpecializationsV1Response from "./models/specialization/GetSpecializationsV1Response";
 import SpecializationV1Response from "./models/specialization/SpecializationV1Response";
 import PostSpecializationV1Request from "./models/specialization/PostSpecializationV1Request";
 import PutSpecializationV1Request from "./models/specialization/PutSpecializationV1Request";
 import GroupMemberV1Response from "./models/group/GroupMemberV1Response";
-import {
-	coalesceOptionalString,
-	isOptionalNullableNumber,
-	isOptionalNullableString
-} from "./optionalJsonField";
+import {coalesceOptionalString, isOptionalNullableString} from "./optionalJsonField";
 
 class AcademyPortalService {
 	private static instance: AcademyPortalService | null = null;
@@ -1117,14 +1113,14 @@ class AcademyPortalService {
 		}
 	}
 
-	public async getAthleteWalletV1(
+	public async getAthleteBillingV1(
 		athleteId: string,
-		params?: {ledger_limit?: number}
-	): Promise<GetAthleteWalletV1Response> {
+		params?: {payment_limit?: number}
+	): Promise<GetAthleteBillingV1Response> {
 		const search = new URLSearchParams();
-		if (params?.ledger_limit != null) search.set("ledger_limit", String(params.ledger_limit));
+		if (params?.payment_limit != null) search.set("payment_limit", String(params.payment_limit));
 		const qs = search.toString();
-		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/wallet${qs ? `?${qs}` : ""}`;
+		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/billing${qs ? `?${qs}` : ""}`;
 		let response: Response;
 		try {
 			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
@@ -1137,7 +1133,7 @@ class AcademyPortalService {
 		if (!response.ok) throw new ApiError("service", response.status);
 		try {
 			const data: unknown = await response.json();
-			if (!this.isAthleteWalletResponse(data)) throw new ApiError("service", response.status);
+			if (!this.isAthleteBillingResponse(data)) throw new ApiError("service", response.status);
 			return data;
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
@@ -1777,18 +1773,18 @@ class AcademyPortalService {
 			typeof value.last_name === "string" &&
 			typeof value.first_name === "string" &&
 			typeof value.billing_mode === "string" &&
-			typeof value.balance_cents === "number" &&
-			typeof value.training_access_when_in_debt === "string";
+			typeof value.sessions_remaining === "number" &&
+			typeof value.training_access_when_in_debt === "string" &&
+			typeof value.active_batches_count === "number" &&
+			typeof value.activity_status === "string";
 	}
 
 	private isPaymentsOverviewResponse(value: unknown): value is GetPaymentsOverviewV1Response {
 		return this.isRecord(value) &&
-			Array.isArray(value.negative_balance) &&
-			Array.isArray(value.subscription_expiring) &&
-			Array.isArray(value.no_coverage) &&
-			value.negative_balance.every(row => this.isPaymentOverviewRow(row)) &&
-			value.subscription_expiring.every(row => this.isPaymentOverviewRow(row)) &&
-			value.no_coverage.every(row => this.isPaymentOverviewRow(row));
+			Array.isArray(value.sessions_low) &&
+			Array.isArray(value.no_sessions) &&
+			value.sessions_low.every(row => this.isPaymentOverviewRow(row)) &&
+			value.no_sessions.every(row => this.isPaymentOverviewRow(row));
 	}
 
 	private isPaymentRecordResponse(value: unknown): value is PaymentRecordV1Response {
@@ -1800,7 +1796,17 @@ class AcademyPortalService {
 			typeof value.paid_at === "string" &&
 			typeof value.method === "string" &&
 			typeof value.created_at === "string" &&
-			typeof value.balance_cents_after === "number";
+			typeof value.sessions_remaining_after === "number";
+	}
+
+	private isAthletePaymentRecordResponse(value: unknown): value is AthletePaymentRecordV1 {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.kind === "string" &&
+			typeof value.amount_cents === "number" &&
+			typeof value.paid_at === "string" &&
+			typeof value.method === "string" &&
+			typeof value.created_at === "string";
 	}
 
 	private isAthleteSubscriptionResponse(value: unknown): value is AthleteSubscriptionV1 {
@@ -1812,24 +1818,29 @@ class AcademyPortalService {
 			typeof value.updated_at === "string";
 	}
 
-	private isWalletLedgerEntryResponse(value: unknown): value is WalletLedgerEntryV1 {
-		return this.isRecord(value) &&
-			typeof value.id === "number" &&
-			typeof value.entry_kind === "string" &&
-			typeof value.amount_cents === "number" &&
-			typeof value.balance_after_cents === "number" &&
-			typeof value.created_at === "string";
+	private isAthleteBillingActivityResponse(value: unknown): value is import("./models/payments/AthleteBillingActivityV1").default {
+		if (!this.isRecord(value) || typeof value.occurred_at !== "string" || typeof value.type !== "string") {
+			return false;
+		}
+		if (value.type === "payment") {
+			return typeof value.kind === "string";
+		}
+		if (value.type === "session_debit") {
+			return typeof value.session_date === "string";
+		}
+		return false;
 	}
 
-	private isAthleteWalletResponse(value: unknown): value is GetAthleteWalletV1Response {
+	private isAthleteBillingResponse(value: unknown): value is GetAthleteBillingV1Response {
 		return this.isRecord(value) &&
 			typeof value.athlete_id === "number" &&
-			typeof value.balance_cents === "number" &&
-			isOptionalNullableNumber(value.ledger_total_count) &&
+			typeof value.sessions_remaining === "number" &&
 			Array.isArray(value.subscriptions) &&
-			Array.isArray(value.ledger) &&
+			Array.isArray(value.payment_records) &&
+			Array.isArray(value.activity) &&
 			value.subscriptions.every(item => this.isAthleteSubscriptionResponse(item)) &&
-			value.ledger.every(item => this.isWalletLedgerEntryResponse(item));
+			value.payment_records.every(item => this.isAthletePaymentRecordResponse(item)) &&
+			value.activity.every(item => this.isAthleteBillingActivityResponse(item));
 	}
 
 	private isAthleteBillingProfileResponse(value: unknown): value is AthleteBillingProfileV1Response {
@@ -1863,6 +1874,7 @@ class AcademyPortalService {
 			typeof value.group_id === "number" &&
 			typeof value.monthly_default_cents === "number" &&
 			typeof value.session_default_cents === "number" &&
+			typeof value.sessions_per_month === "number" &&
 			typeof value.effective_from === "string" &&
 			typeof value.updated_at === "string";
 	}

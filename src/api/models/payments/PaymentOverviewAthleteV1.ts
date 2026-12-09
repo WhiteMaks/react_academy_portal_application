@@ -6,9 +6,11 @@ export default interface PaymentOverviewAthleteV1 {
 	pricing_group_id?: number | null;
 	pricing_group_name?: string | null;
 	billing_mode: string;
-	balance_cents: number;
-	monthly_valid_until?: string | null;
-	package_sessions_remaining?: number | null;
+	sessions_remaining: number;
 	training_access_when_in_debt: string;
-	days_until_monthly_end?: number | null;
+	active_batches_count: number;
+	activity_status: string;
+	head_subscription_type?: string | null;
+	head_sessions_remaining?: number | null;
+	head_sessions_total?: number | null;
 }

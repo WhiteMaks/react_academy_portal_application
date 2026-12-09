@@ -4,9 +4,8 @@ import {formatPersonName} from "../../util/athleteDisplay";
 import {
 	PaymentOverviewSegment,
 	billingModeLabel,
-	formatCentsRublesSigned,
-	formatDateRu,
-	formatPaymentAthleteMeta,
+	overviewActiveBatchesView,
+	overviewSessionsBadge,
 	personInitials,
 	trainingAccessClass,
 	trainingAccessLabel
@@ -16,7 +15,6 @@ type SegmentConfig = {
 	segment: PaymentOverviewSegment;
 	segmentRowClass: string;
 	sectionClass?: string;
-	countMuted?: boolean;
 	titleId: string;
 	title: string;
 	subtitle: string;
@@ -25,9 +23,8 @@ type SegmentConfig = {
 };
 
 export type PaymentsOverviewSectionProps = {
-	negativeBalance: PaymentOverviewAthleteV1[];
-	subscriptionExpiring: PaymentOverviewAthleteV1[];
-	noCoverage: PaymentOverviewAthleteV1[];
+	sessionsLow: PaymentOverviewAthleteV1[];
+	noSessions: PaymentOverviewAthleteV1[];
 	onAcceptPayment: (row: PaymentOverviewAthleteV1) => void;
 	onTariff: (row: PaymentOverviewAthleteV1) => void;
 };
@@ -37,9 +34,9 @@ const TABLE_HEADERS = (
 		<th scope="col">Спортсмен</th>
 		<th scope="col">Группа тарификации</th>
 		<th scope="col">Режим</th>
-		<th scope="col">Баланс</th>
-		<th scope="col">Месячный до</th>
-		<th scope="col">Допуск при долге</th>
+		<th scope="col">Осталось занятий</th>
+		<th scope="col">По оплате</th>
+		<th scope="col">Допуск при нуле</th>
 		<th scope="col">
 			<span className="visually-hidden">Действия</span>
 		</th>
@@ -53,24 +50,8 @@ const OverviewDataRow: FC<{
 	onTariff: (row: PaymentOverviewAthleteV1) => void;
 }> = ({row, segment, onAcceptPayment, onTariff}) => {
 	const name = formatPersonName(row.first_name, row.last_name, row.patronymic);
-	const meta = formatPaymentAthleteMeta(row, segment);
-	const balanceClass =
-		row.balance_cents < 0
-			? "payments-overview-table__money payments-overview-table__money--negative"
-			: "payments-overview-table__money";
-
-	const monthlyCell = row.monthly_valid_until ? (
-		<>
-			<time dateTime={row.monthly_valid_until}>{formatDateRu(row.monthly_valid_until)}</time>
-			{segment === "subscription_expiring" ? (
-				<span className="wallet-badge wallet-badge--monthly" title="безлимит посещений">
-					безлимит
-				</span>
-			) : null}
-		</>
-	) : (
-		<span className="data-table__meta">—</span>
-	);
+	const sessionsBadge = overviewSessionsBadge(row.sessions_remaining, segment);
+	const packsView = overviewActiveBatchesView(row, segment);
 
 	return (
 		<tr>
@@ -81,7 +62,9 @@ const OverviewDataRow: FC<{
 					</span>
 					<span className="data-table__person-main">
 						<span className="data-table__person-line">{name}</span>
-						{meta ? <span className="data-table__meta">{meta}</span> : null}
+						{row.activity_status === "inactive" ? (
+							<span className="wallet-badge wallet-badge--inactive">неактивен</span>
+						) : null}
 					</span>
 				</div>
 			</td>
@@ -89,13 +72,27 @@ const OverviewDataRow: FC<{
 			<td className="payments-overview-table__mode" data-label="Режим">
 				{billingModeLabel(row.billing_mode)}
 			</td>
-			<td className={balanceClass} data-label="Баланс">
-				{formatCentsRublesSigned(row.balance_cents)}
+			<td className="payments-overview-table__sessions" data-label="Осталось занятий">
+				<span className={sessionsBadge.className} title={sessionsBadge.label}>
+					{sessionsBadge.showIcon ? (
+						<span className="wallet-badge__icon" aria-hidden="true">
+							!
+						</span>
+					) : null}
+					{sessionsBadge.label}
+				</span>
 			</td>
-			<td className="payments-overview-table__subscription" data-label="Месячный до">
-				{monthlyCell}
+			<td className="payments-overview-table__packs" data-label="По оплате">
+				{packsView.kind === "meta" ? (
+					<span className="data-table__meta">{packsView.text}</span>
+				) : (
+					<>
+						<span className={packsView.className}>{packsView.label}</span>
+						{packsView.meta ? <span className="data-table__meta">{packsView.meta}</span> : null}
+					</>
+				)}
 			</td>
-			<td data-label="Допуск при долге">
+			<td data-label="Допуск при нуле">
 				<span className={`data-table__status ${trainingAccessClass(row.training_access_when_in_debt)}`}>
 					{trainingAccessLabel(row.training_access_when_in_debt)}
 				</span>
@@ -107,7 +104,7 @@ const OverviewDataRow: FC<{
 					aria-haspopup="dialog"
 					onClick={() => onAcceptPayment(row)}
 				>
-					Принять оплату
+					Зафиксировать оплату
 				</button>
 				<button type="button" className="btn btn--small" aria-haspopup="dialog" onClick={() => onTariff(row)}>
 					Тариф
@@ -118,43 +115,31 @@ const OverviewDataRow: FC<{
 };
 
 const PaymentsOverviewSection: FC<PaymentsOverviewSectionProps> = ({
-	negativeBalance,
-	subscriptionExpiring,
-	noCoverage,
+	sessionsLow,
+	noSessions,
 	onAcceptPayment,
 	onTariff
 }) => {
 	const segments: SegmentConfig[] = [
 		{
-			segment: "negative_balance",
-			segmentRowClass: "payments-overview-table__segment payments-overview-table__segment--negative",
-			sectionClass: "payments-segment payments-segment--negative",
-			titleId: "payments-negative-title",
-			title: "Минус на балансе",
-			subtitle: "Долг за разовые списания после явки",
-			emptyText: "Нет спортсменов с отрицательным балансом",
-			rows: negativeBalance
+			segment: "no_sessions",
+			segmentRowClass: "payments-overview-table__segment payments-overview-table__segment--no-sessions",
+			sectionClass: "payments-segment payments-segment--no-sessions",
+			titleId: "payments-no-sessions-title",
+			title: "Нет посещений",
+			subtitle: "Не осталось занятий — «Пришёл» можно отметить только с предупреждением",
+			emptyText: "Нет спортсменов с нулевым остатком занятий",
+			rows: noSessions
 		},
 		{
-			segment: "no_coverage",
-			segmentRowClass: "payments-overview-table__segment payments-overview-table__segment--no-coverage",
-			sectionClass: "payments-segment payments-segment--no-coverage",
-			countMuted: true,
-			titleId: "payments-no-coverage-title",
-			title: "Нет покрытия",
-			subtitle: "Нет месячного абонемента или баланса на разовое — явка с предупреждением",
-			emptyText: "Все спортсмены с активным покрытием",
-			rows: noCoverage
-		},
-		{
-			segment: "subscription_expiring",
-			segmentRowClass: "payments-overview-table__segment payments-overview-table__segment--expiring",
-			sectionClass: "payments-segment payments-segment--expiring",
-			titleId: "payments-expiring-title",
-			title: "Абонемент скоро закончится",
-			subtitle: "До конца месячного — не больше 5 дней",
-			emptyText: "Нет истекающих месячных абонементов",
-			rows: subscriptionExpiring
+			segment: "sessions_low",
+			segmentRowClass: "payments-overview-table__segment payments-overview-table__segment--sessions-low",
+			sectionClass: "payments-segment payments-segment--sessions-low",
+			titleId: "payments-sessions-low-title",
+			title: "Мало посещений",
+			subtitle: "Осталось не больше двух занятий",
+			emptyText: "Нет спортсменов с малым остатком занятий",
+			rows: sessionsLow
 		}
 	];
 
@@ -164,24 +149,12 @@ const PaymentsOverviewSection: FC<PaymentsOverviewSectionProps> = ({
 		return (
 			<div className="payments-segments">
 				{segments.map(item => (
-					<section
-						key={item.segment}
-						className={item.sectionClass}
-						aria-labelledby={item.titleId}
-					>
+					<section key={item.segment} className={item.sectionClass} aria-labelledby={item.titleId}>
 						<header className="payments-segment__head">
 							<div>
 								<h2 className="payments-segment__title" id={item.titleId}>
 									{item.title}
-									<span
-										className={
-											item.countMuted
-												? "payments-segment__count payments-segment__count--muted"
-												: "payments-segment__count"
-										}
-									>
-										0
-									</span>
+									<span className="payments-segment__count">0</span>
 								</h2>
 								<p className="payments-segment__sub">{item.subtitle}</p>
 							</div>
@@ -202,15 +175,15 @@ const PaymentsOverviewSection: FC<PaymentsOverviewSectionProps> = ({
 				aria-labelledby="payments-overview-caption"
 			>
 				<p id="payments-overview-caption" className="visually-hidden">
-					Сводка по кошельку: три приоритетных группы в одной таблице
+					Сводка по остатку занятий: нет занятий и мало занятий
 				</p>
 				<table className="data-table payments-overview-table">
 					<colgroup>
 						<col className="payments-col payments-col--athlete"/>
 						<col className="payments-col payments-col--group"/>
 						<col className="payments-col payments-col--mode"/>
-						<col className="payments-col payments-col--balance"/>
-						<col className="payments-col payments-col--monthly"/>
+						<col className="payments-col payments-col--sessions"/>
+						<col className="payments-col payments-col--packs"/>
 						<col className="payments-col payments-col--access"/>
 						<col className="payments-col payments-col--actions"/>
 					</colgroup>
@@ -227,11 +200,7 @@ const PaymentsOverviewSection: FC<PaymentsOverviewSectionProps> = ({
 												<h2 className="payments-segment__title" id={item.titleId}>
 													{item.title}
 													<span
-														className={
-															item.countMuted
-																? "payments-segment__count payments-segment__count--muted"
-																: "payments-segment__count"
-														}
+														className="payments-segment__count"
 														aria-label={`${item.rows.length} спортсмена`}
 													>
 														{item.rows.length}

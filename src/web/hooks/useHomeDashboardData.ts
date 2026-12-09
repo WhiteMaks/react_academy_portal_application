@@ -66,8 +66,8 @@ export type UseHomeDashboardData = {
 
 const paymentAttentionCount = (overview: GetPaymentsOverviewV1Response): number => {
 	const ids = new Set<number>();
-	for (const row of overview.negative_balance) ids.add(row.athlete_id);
-	for (const row of overview.no_coverage) ids.add(row.athlete_id);
+	for (const row of overview.no_sessions) ids.add(row.athlete_id);
+	for (const row of overview.sessions_low) ids.add(row.athlete_id);
 	return ids.size;
 };
 
