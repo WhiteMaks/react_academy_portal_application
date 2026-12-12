@@ -825,6 +825,41 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getGroupMemberCandidatesV1(
+		groupId: number | string,
+		params: {q?: string; limit?: number; offset?: number}
+	): Promise<GetAthletesV1Response> {
+		const search = new URLSearchParams();
+		if (params.q?.trim()) search.set("q", params.q.trim());
+		if (params.limit !== undefined) search.set("limit", String(params.limit));
+		if (params.offset !== undefined) search.set("offset", String(params.offset));
+		const query = search.toString();
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(String(groupId))}/members/candidates/v1` +
+			(query ? `?${query}` : "");
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isAthletesListResponse(data)) throw new ApiError("service", response.status);
+			return {
+				...data,
+				athletes: data.athletes.map(item => this.normalizeAthleteV1Response(item))
+			};
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
 	public async getGroupMembersV1(groupId: string): Promise<GetGroupMembersV1Response> {
 		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/members/v1`;
 		let response: Response;

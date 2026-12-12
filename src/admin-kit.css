@@ -2561,6 +2561,57 @@ select option.group-coach-option--inactive {
   outline-offset: 2px;
 }
 
+.groups-detail__member-combobox {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.groups-detail__member-combobox--open {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--card);
+}
+
+.groups-detail__member-combobox--open:focus-within {
+  border-color: var(--gold);
+  box-shadow: var(--focus-ring);
+}
+
+.groups-detail__member-combobox--open:has(.academy-field__control[aria-invalid="true"]) {
+  border-color: var(--red);
+}
+
+.groups-detail__member-combobox--open:has(.academy-field__control[aria-invalid="true"]:focus) {
+  box-shadow: var(--focus-ring-error);
+}
+
+.groups-detail__member-combobox--open .academy-field__control {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.groups-detail__member-combobox--open .academy-field__control:hover,
+.groups-detail__member-combobox--open .academy-field__control:focus,
+.groups-detail__member-combobox--open .academy-field__control:focus-visible {
+  border: 0;
+  box-shadow: none;
+}
+
+.groups-detail__member-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.groups-detail__member-combobox--open .groups-detail__member-pick {
+  border-top: 1px solid var(--table-row-border);
+}
+
 .groups-detail__member-results {
   margin: 0;
   padding: 0;
@@ -2568,6 +2619,13 @@ select option.group-coach-option--inactive {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   overflow: hidden;
+}
+
+.groups-detail__member-combobox--open .groups-detail__member-results {
+  border: none;
+  border-radius: 0;
+  max-height: min(280px, 45vh);
+  overflow-y: auto;
 }
 
 .groups-detail__member-results li + li {
@@ -2603,6 +2661,67 @@ select option.group-coach-option--inactive {
   padding: 12px 14px;
   color: var(--muted);
   font-size: 13px;
+}
+
+.groups-detail__member-results-more {
+  width: 100%;
+  justify-content: center;
+}
+
+.groups-detail__member-combobox--open .groups-detail__member-results-more {
+  border: none;
+  border-top: 1px solid var(--table-row-border);
+  border-radius: 0;
+  margin: 0;
+}
+
+.groups-detail__member-results-option--queued,
+.groups-detail__member-results button[aria-selected="true"] {
+  background: var(--input-subtle-bg);
+}
+
+.groups-detail__member-results button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.groups-detail__member-queue {
+  margin-top: 14px;
+  min-width: 0;
+}
+
+.groups-detail__member-queue-title {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.groups-detail__member-queue-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.groups-detail__member-queue-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  background: var(--card);
+}
+
+.groups-detail__member-queue-list li + li {
+  border-top: 1px solid var(--table-row-border);
+}
+
+.groups-detail__member-queue-remove {
+  flex-shrink: 0;
 }
 
 .academy-modal__intro {
@@ -3451,13 +3570,29 @@ select option.group-coach-option--inactive {
   padding: 0;
   border: 0;
   background: transparent;
-  opacity: 0;
   cursor: pointer;
+  color: transparent;
   color-scheme: light;
 }
 
-.attendance-date-picker__input:focus-visible {
-  opacity: 1;
+/* Нативный текст type=date не показываем — поверх только attendance-date-picker__text */
+.attendance-date-picker__input::-webkit-datetime-edit,
+.attendance-date-picker__input::-webkit-datetime-edit-fields-wrapper {
+  opacity: 0;
+}
+
+.attendance-date-picker__input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.attendance-date-picker:has(.attendance-date-picker__input:focus-visible) {
   box-shadow: var(--focus-ring);
 }
 

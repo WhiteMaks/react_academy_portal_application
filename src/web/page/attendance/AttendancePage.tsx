@@ -1,4 +1,13 @@
-import React, {ChangeEvent, FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
+import React, {
+	ChangeEvent,
+	FC,
+	KeyboardEvent,
+	MouseEvent,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState
+} from "react";
 import {useNavigate} from "react-router-dom";
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import AttendanceSessionSummaryV1Response from "../../../api/models/attendance/AttendanceSessionSummaryV1Response";
@@ -29,7 +38,6 @@ const AttendancePage: FC = () => {
 	const [rows, setRows] = useState<AttendanceSessionSummaryV1Response[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [errorKind, setErrorKind] = useState<string | undefined>();
-
 	const loadSummary = useCallback(async () => {
 		setLoading(true);
 		setErrorKind(undefined);
@@ -55,6 +63,17 @@ const AttendancePage: FC = () => {
 
 	const onDateInput = (event: ChangeEvent<HTMLInputElement>) => {
 		if (event.target.value) setOccurrenceDate(event.target.value);
+	};
+
+	const openOccurrenceDatePicker = (event: MouseEvent<HTMLInputElement>) => {
+		const input = event.currentTarget;
+		if (input.disabled) return;
+		if (typeof input.showPicker !== "function") return;
+		try {
+			input.showPicker();
+		} catch {
+			/* уже открыт или браузер отклонил в этом контексте */
+		}
 	};
 
 	const openSession = (row: AttendanceSessionSummaryV1Response) => {
@@ -121,6 +140,7 @@ const AttendancePage: FC = () => {
 							aria-label={`Дата занятий, ${formatDateRu(occurrenceDate)}`}
 							disabled={loading}
 							onChange={onDateInput}
+							onClick={openOccurrenceDatePicker}
 						/>
 					</span>
 				</label>

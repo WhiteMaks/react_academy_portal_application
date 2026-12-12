@@ -368,31 +368,68 @@ const GroupDetailPage: FC = () => {
 		setMemberAddFieldError(null);
 	};
 
-	const handleAddMember = async (athleteId: number) => {
-		if (!groupId) return;
+	const handleAddMembers = async (athleteIds: number[]): Promise<number[]> => {
+		if (!groupId || athleteIds.length === 0) return [];
 		setMemberAddBanner(null);
 		setMemberAddFieldError(null);
-		try {
-			await dispatch(addGroupMember({groupId, body: {athlete_id: athleteId}})).unwrap();
-			setMemberModalOpen(false);
+
+		const addedIds: number[] = [];
+		let conflictCount = 0;
+		let requestErrorCount = 0;
+		let otherErrorCount = 0;
+
+		for (const athleteId of athleteIds) {
+			try {
+				await dispatch(addGroupMember({groupId, body: {athlete_id: athleteId}})).unwrap();
+				addedIds.push(athleteId);
+			} catch (error) {
+				const failure = toApiFailure(error);
+				if (failure.kind === "unauthorized") {
+					void dispatch(logoutUser());
+					break;
+				}
+				if (failure.kind === "conflict") {
+					conflictCount += 1;
+					continue;
+				}
+				if (failure.kind === "request") {
+					requestErrorCount += 1;
+					continue;
+				}
+				otherErrorCount += 1;
+			}
+		}
+
+		if (addedIds.length > 0) {
 			await refreshGroupSnapshot();
-		} catch (error) {
-			const failure = toApiFailure(error);
-			if (failure.kind === "unauthorized") {
-				void dispatch(logoutUser());
-				return;
-			}
-			if (failure.kind === "conflict") {
-				setMemberAddBanner(MEMBER_DUPLICATE_BANNER);
-				setMemberAddFieldError(MEMBER_DUPLICATE_FIELD);
-				return;
-			}
-			if (failure.kind === "request") {
-				setMemberAddBanner(MEMBER_ARCHIVED_BANNER);
-				return;
-			}
+		}
+
+		if (addedIds.length === athleteIds.length) {
+			setMemberModalOpen(false);
+			return addedIds;
+		}
+
+		if (addedIds.length > 0) {
+			const skipped = athleteIds.length - addedIds.length;
+			setMemberAddBanner(
+				`Добавлено ${addedIds.length} из ${athleteIds.length}. Не добавлено: ${skipped}. Проверьте очередь и повторите.`
+			);
+			return addedIds;
+		}
+
+		if (conflictCount > 0) {
+			setMemberAddBanner(MEMBER_DUPLICATE_BANNER);
+			setMemberAddFieldError(MEMBER_DUPLICATE_FIELD);
+			return addedIds;
+		}
+		if (requestErrorCount > 0) {
+			setMemberAddBanner(MEMBER_ARCHIVED_BANNER);
+			return addedIds;
+		}
+		if (otherErrorCount > 0) {
 			setMemberAddBanner("Не удалось добавить. Проверьте сеть и попробуйте снова.");
 		}
+		return addedIds;
 	};
 
 	const confirmRemoveMember = async () => {
@@ -685,12 +722,12 @@ const GroupDetailPage: FC = () => {
 
 			<GroupMemberAddModal
 				open={memberModalOpen}
+				groupId={Number(groupId)}
 				submitting={addMemberLoading}
 				bannerError={memberAddBanner}
 				fieldError={memberAddFieldError}
-				excludeAthleteIds={members.map(member => member.athlete_id)}
 				onClose={closeMemberModal}
-				onSubmit={athleteId => void handleAddMember(athleteId)}
+				onSubmit={handleAddMembers}
 				onClearErrors={() => {
 					setMemberAddBanner(null);
 					setMemberAddFieldError(null);

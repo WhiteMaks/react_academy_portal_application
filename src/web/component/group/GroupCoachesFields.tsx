@@ -57,11 +57,14 @@ const GroupCoachesFields: FC<GroupCoachesFieldsProps> = ({
 			</span>
 			{mode === "create" ? (
 				<p className="academy-field__hint">
-					Минимум один активный тренер; порядок строк = порядок <code>coach_ids</code> в API
+					Нужен минимум один активный тренер. Строки сверху вниз — порядок, в котором тренеры
+					показываются в группе и расписании.
 				</p>
 			) : (
 				<p className="academy-field__hint">
-					Порядок строк = порядок <code>coaches[]</code> в API; неактивный назначенный остаётся в списке
+					Порядок строк сохраняется при сохранении — так тренеры отображаются в группе и расписании.
+					Неактивный тренер, уже назначенный на группу, остаётся в списке, пока вы его не уберёте или не
+					замените.
 				</p>
 			)}
 			<div className="group-coaches-fields__list" role="group" aria-labelledby={labelId}>
