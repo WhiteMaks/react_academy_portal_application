@@ -5844,6 +5844,16 @@ a.popular-group-card:hover {
   color: var(--activity-icon-attendance-text);
 }
 
+.activity-list__icon--athlete {
+  background: var(--activity-icon-athlete-bg);
+  color: var(--quick-actions-icon);
+}
+
+.activity-list__icon--coach {
+  background: var(--activity-icon-coach-bg);
+  color: var(--quick-actions-icon);
+}
+
 .activity-list__icon svg,
 .activity-list__icon img {
   width: 18px;
@@ -5885,6 +5895,18 @@ a.popular-group-card:hover {
   padding: 8px 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+.activity-list--birthdays {
+  gap: 10px;
+}
+
+.activity-list--birthdays .activity-list__body small {
+  line-height: 1.35;
+}
+
+.activity-list--birthdays .activity-list__body b {
+  overflow-wrap: anywhere;
 }
 
 /*
@@ -6009,6 +6031,57 @@ a.popular-group-card:hover {
   .home-skeleton-stat {
     min-height: 96px;
   }
+}
+
+.home-birthdays-skeleton {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-birthdays-skeleton__row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.home-birthdays-skeleton__icon,
+.home-birthdays-skeleton__line,
+.home-birthdays-skeleton__line--short {
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-shade-from) 0%,
+    var(--skeleton-shade-mid) 50%,
+    var(--skeleton-shade-from) 100%
+  );
+  background-size: 200% 100%;
+  animation: home-shimmer 1.2s ease-in-out infinite;
+}
+
+.home-birthdays-skeleton__icon {
+  flex: none;
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+}
+
+.home-birthdays-skeleton__text {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+}
+
+.home-birthdays-skeleton__line {
+  height: 13px;
+  max-width: 92%;
+}
+
+.home-birthdays-skeleton__line--short {
+  height: 11px;
+  max-width: 72%;
 }
 
 /* Gallery states */

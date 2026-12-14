@@ -61,6 +61,8 @@ import GetGroupTrainingSessionsV1Response from "./models/group/GetGroupTrainingS
 import GroupTrainingSessionV1Response from "./models/group/GroupTrainingSessionV1Response";
 import PostGroupTrainingSessionsCancelV1Request from "./models/group/PostGroupTrainingSessionsCancelV1Request";
 import PostGroupTrainingSessionsRestoreV1Request from "./models/group/PostGroupTrainingSessionsRestoreV1Request";
+import GetDashboardBirthdaysV1Response from "./models/dashboard/GetDashboardBirthdaysV1Response";
+import DashboardBirthdayItemV1 from "./models/dashboard/DashboardBirthdayItemV1";
 import {coalesceOptionalString, isOptionalNullableString} from "./optionalJsonField";
 
 class AcademyPortalService {
@@ -119,6 +121,9 @@ class AcademyPortalService {
 
 	private readonly PAYMENTS: string = this.API + "/payments";
 	private readonly PAYMENTS_V1: string = this.PAYMENTS + this.V1;
+
+	private readonly DASHBOARD: string = this.API + "/dashboard";
+	private readonly DASHBOARD_V1: string = this.DASHBOARD + this.V1;
 
 	private constructor(host: string) {
 		this.host = host;
@@ -1173,6 +1178,35 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getDashboardBirthdaysV1(params: {
+		window_days?: number;
+		anchor_date?: string;
+	} = {}): Promise<GetDashboardBirthdaysV1Response> {
+		const search = new URLSearchParams();
+		if (params.window_days !== undefined) search.set("window_days", String(params.window_days));
+		if (params.anchor_date) search.set("anchor_date", params.anchor_date);
+		const qs = search.toString();
+		const url = `${this.host}${this.DASHBOARD_V1}/birthdays${qs ? `?${qs}` : ""}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isDashboardBirthdaysResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
 	public async getPaymentsOverviewV1(params: {
 		q?: string;
 		billing_mode?: string;
@@ -1958,6 +1992,44 @@ class AcademyPortalService {
 			Array.isArray(value.no_sessions) &&
 			value.sessions_low.every(row => this.isPaymentOverviewRow(row)) &&
 			value.no_sessions.every(row => this.isPaymentOverviewRow(row));
+	}
+
+	private isDashboardBirthdayItem(value: unknown): value is DashboardBirthdayItemV1 {
+		if (!this.isRecord(value)) return false;
+		const personKind = value.person_kind;
+		if (personKind !== "athlete" && personKind !== "coach") return false;
+		const relative = value.relative_label;
+		if (
+			relative !== undefined &&
+			relative !== null &&
+			relative !== "today" &&
+			relative !== "yesterday" &&
+			relative !== "tomorrow"
+		) {
+			return false;
+		}
+		return (
+			typeof value.id === "number" &&
+			typeof value.last_name === "string" &&
+			typeof value.first_name === "string" &&
+			isOptionalNullableString(value.patronymic) &&
+			typeof value.birth_date === "string" &&
+			typeof value.occurrence_date === "string" &&
+			typeof value.day_offset === "number" &&
+			typeof value.turning_age === "number"
+		);
+	}
+
+	private isDashboardBirthdaysResponse(value: unknown): value is GetDashboardBirthdaysV1Response {
+		return (
+			this.isRecord(value) &&
+			typeof value.anchor_date === "string" &&
+			typeof value.window_days === "number" &&
+			typeof value.from_date === "string" &&
+			typeof value.to_date === "string" &&
+			Array.isArray(value.items) &&
+			value.items.every(item => this.isDashboardBirthdayItem(item))
+		);
 	}
 
 	private isPaymentRecordResponse(value: unknown): value is PaymentRecordV1Response {

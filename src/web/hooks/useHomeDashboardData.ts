@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import AcademyPortalService from "../../api/AcademyPortalService";
 import {toApiFailure} from "../../api/ApiError";
 import AttendanceSessionSummaryV1Response from "../../api/models/attendance/AttendanceSessionSummaryV1Response";
+import DashboardBirthdayItemV1 from "../../api/models/dashboard/DashboardBirthdayItemV1";
 import GetPaymentsOverviewV1Response from "../../api/models/payments/GetPaymentsOverviewV1Response";
 import GroupV1Response from "../../api/models/group/GroupV1Response";
 import ScheduleEventV1Response from "../../api/models/schedule/ScheduleEventV1Response";
@@ -56,10 +57,15 @@ export type UseHomeDashboardData = {
 	attentionStatus: HomeSectionStatus;
 	paymentsOverview: GetPaymentsOverviewV1Response | null;
 	yesterdayUnclosed: AttendanceSessionSummaryV1Response[];
+	birthdaysStatus: HomeSectionStatus;
+	birthdays: DashboardBirthdayItemV1[] | null;
+	birthdaysFromDate: string | null;
+	birthdaysToDate: string | null;
 	retryKpi: () => void;
 	retrySchedule: () => void;
 	retryGroups: () => void;
 	retryAttention: () => void;
+	retryBirthdays: () => void;
 	onUnauthorized: () => void;
 };
 
@@ -126,6 +132,11 @@ export const useHomeDashboardData = (onUnauthorized: () => void): UseHomeDashboa
 	const [attentionStatus, setAttentionStatus] = useState<HomeSectionStatus>("idle");
 	const [paymentsOverview, setPaymentsOverview] = useState<GetPaymentsOverviewV1Response | null>(null);
 	const [yesterdayUnclosed, setYesterdayUnclosed] = useState<AttendanceSessionSummaryV1Response[]>([]);
+
+	const [birthdaysStatus, setBirthdaysStatus] = useState<HomeSectionStatus>("idle");
+	const [birthdays, setBirthdays] = useState<DashboardBirthdayItemV1[] | null>(null);
+	const [birthdaysFromDate, setBirthdaysFromDate] = useState<string | null>(null);
+	const [birthdaysToDate, setBirthdaysToDate] = useState<string | null>(null);
 
 	const unauthorizedRef = useRef(false);
 	const handleFailure = useCallback(
@@ -249,12 +260,30 @@ export const useHomeDashboardData = (onUnauthorized: () => void): UseHomeDashboa
 		setAttentionStatus("ready");
 	}, [clubDates, handleFailure, service]);
 
+	const loadBirthdays = useCallback(async () => {
+		setBirthdaysStatus("loading");
+		try {
+			const response = await service.getDashboardBirthdaysV1();
+			setBirthdays(response.items);
+			setBirthdaysFromDate(response.from_date);
+			setBirthdaysToDate(response.to_date);
+			setBirthdaysStatus("ready");
+		} catch (error) {
+			if (handleFailure(error)) return;
+			setBirthdaysStatus("error");
+			setBirthdays(null);
+			setBirthdaysFromDate(null);
+			setBirthdaysToDate(null);
+		}
+	}, [handleFailure, service]);
+
 	useEffect(() => {
 		void loadKpi();
 		void loadSchedule();
 		void loadGroups();
 		void loadAttention();
-	}, [loadAttention, loadGroups, loadKpi, loadSchedule]);
+		void loadBirthdays();
+	}, [loadAttention, loadBirthdays, loadGroups, loadKpi, loadSchedule]);
 
 	return {
 		clubDates,
@@ -268,10 +297,15 @@ export const useHomeDashboardData = (onUnauthorized: () => void): UseHomeDashboa
 		attentionStatus,
 		paymentsOverview,
 		yesterdayUnclosed,
+		birthdaysStatus,
+		birthdays,
+		birthdaysFromDate,
+		birthdaysToDate,
 		retryKpi: () => void loadKpi(),
 		retrySchedule: () => void loadSchedule(),
 		retryGroups: () => void loadGroups(),
 		retryAttention: () => void loadAttention(),
+		retryBirthdays: () => void loadBirthdays(),
 		onUnauthorized
 	};
 };

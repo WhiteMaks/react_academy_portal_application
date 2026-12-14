@@ -48,6 +48,8 @@
 	--activity-icon-subscription-bg: #eef3f8;
 	--activity-icon-attendance-bg: #f3eddf;
 	--activity-icon-attendance-text: #8d713a;
+	--activity-icon-athlete-bg: #f3eddf;
+	--activity-icon-coach-bg: #eef0f4;
 	--status-inactive-bg: #eeede8;
 	--status-inactive-text: var(--muted);
 	--card-loading-overlay: color-mix(in srgb, var(--card) 72%, transparent);
