@@ -1,11 +1,17 @@
-import React, {ChangeEvent, FC} from "react";
+import React, {FC, useCallback, useMemo} from "react";
+import AcademyPortalService from "../../../api/AcademyPortalService";
+import {COACHES_SEARCH_Q_MAX_LEN} from "../../../api/constants/coachFieldLimits";
 import CoachV1Response from "../../../api/models/coach/CoachV1Response";
+import {searchCoachesV1Page} from "../../../api/util/searchCoachesV1Page";
+import SearchListComboboxField from "../common/search_list_combobox/SearchListComboboxField";
 import {formatGroupCoachName} from "../../util/groupDisplay";
+
 export type GroupCoachesFieldsProps = {
 	idPrefix: string;
 	mode: "create" | "detail";
 	coachIds: string[];
-	coachOptions: CoachV1Response[];
+	/** Уже назначенные тренеры (подписи и неактивные). */
+	coachSeeds: CoachV1Response[];
 	coachRowError: (index: number) => string | undefined;
 	disabled?: boolean;
 	blockInvalid?: boolean;
@@ -21,7 +27,7 @@ const GroupCoachesFields: FC<GroupCoachesFieldsProps> = ({
 	idPrefix,
 	mode,
 	coachIds,
-	coachOptions,
+	coachSeeds,
 	coachRowError,
 	disabled = false,
 	blockInvalid = false,
@@ -31,9 +37,27 @@ const GroupCoachesFields: FC<GroupCoachesFieldsProps> = ({
 	const labelId = `${fieldId}-label`;
 	const hasRowErrors = coachIds.some((_, index) => Boolean(coachRowError(index)));
 
-	const onRowChange = (index: number, value: string) => {
+	const labelByCoachId = useMemo(() => {
+		const map = new Map<string, string>();
+		for (const coach of coachSeeds) {
+			map.set(String(coach.id), coachOptionLabel(coach));
+		}
+		return map;
+	}, [coachSeeds]);
+
+	const getLabelForValue = useCallback(
+		(id: string) => labelByCoachId.get(id),
+		[labelByCoachId]
+	);
+
+	const fetchCoaches = useCallback(async (q: string, offset: number) => {
+		const page = await searchCoachesV1Page(AcademyPortalService.getInstance(), {q, offset});
+		return {items: page.coaches, total: page.total};
+	}, []);
+
+	const onRowChange = (index: number, coachId: string) => {
 		const next = [...coachIds];
-		next[index] = value;
+		next[index] = coachId;
 		onCoachIdsChange(next);
 	};
 
@@ -70,52 +94,31 @@ const GroupCoachesFields: FC<GroupCoachesFieldsProps> = ({
 			<div className="group-coaches-fields__list" role="group" aria-labelledby={labelId}>
 				{coachIds.map((value, index) => {
 					const rowError = coachRowError(index);
-					const rowSelectId = `${fieldId}-coach-${index}`;
-					const errorId = rowError ? `${rowSelectId}-error` : undefined;
+					const rowInputId = `${fieldId}-coach-${index}`;
 					const rowLabelRequired = index === 0;
 					return (
 						<div key={`${fieldId}-row-${index}`} className="group-coach-row">
-							<label className="academy-field group-coach-row__field" htmlFor={rowSelectId}>
-								<span
-									className={[
-										"academy-field__label",
-										rowLabelRequired ? "academy-field__label--required" : ""
-									].filter(Boolean).join(" ")}
-								>
-									Тренер
-								</span>
-								<select
-									className="academy-field__control"
-									id={rowSelectId}
-									name="coach_ids"
-									required
-									value={value}
-									disabled={disabled}
-									aria-invalid={rowError ? true : undefined}
-									aria-describedby={errorId}
-									onChange={(event: ChangeEvent<HTMLSelectElement>) => onRowChange(index, event.target.value)}
-								>
-									<option value="" disabled={!value}>
-										Выберите тренера
-									</option>
-									{coachOptions.map(option => (
-										<option
-											key={option.id}
-											value={String(option.id)}
-											className={
-												option.activity_status === "inactive" ? "group-coach-option--inactive" : undefined
-											}
-										>
-											{coachOptionLabel(option)}
-										</option>
-									))}
-								</select>
-								{rowError ? (
-									<p className="academy-field__error" id={errorId} role="alert">
-										{rowError}
-									</p>
-								) : null}
-							</label>
+							<SearchListComboboxField
+								id={rowInputId}
+								name="coach_ids"
+								fieldClassName="group-coach-row__field"
+								label="Тренер"
+								showRequiredIndicator={rowLabelRequired}
+								required={rowLabelRequired}
+								value={value}
+								disabled={disabled}
+								error={rowError}
+								placeholder="ФИО тренера"
+								searchMaxLength={COACHES_SEARCH_Q_MAX_LEN}
+								listboxAriaLabel="Тренеры"
+								emptySearchMessage="Тренер не найден"
+								emptyListMessage="Введите запрос или прокрутите список"
+								fetchPage={fetchCoaches}
+								getItemId={coach => coach.id}
+								getItemLabel={coachOptionLabel}
+								getLabelForValue={getLabelForValue}
+								onChange={coachId => onRowChange(index, coachId)}
+							/>
 							{coachIds.length > 1 ? (
 								<button
 									type="button"

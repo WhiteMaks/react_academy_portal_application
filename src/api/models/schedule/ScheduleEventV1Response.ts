@@ -12,4 +12,5 @@ export default interface ScheduleEventV1Response {
 	coaches: ScheduleEventCoachEmbedV1[];
 	hall: ScheduleEventHallEmbedV1;
 	note?: string | null;
+	cancelled?: boolean;
 }

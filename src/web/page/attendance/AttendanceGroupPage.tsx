@@ -28,6 +28,7 @@ const SAVE_ERROR = "Не удалось сохранить отметки. Пр�
 const SAVE_SUCCESS = "Отметки сохранены";
 const SAVE_VALIDATION =
 	"Не удалось сохранить: проверьте, что все отмеченные спортсмены ещё в группе.";
+const SESSION_CANCELLED_COPY = "Тренировка отменена. Отметки посещаемости недоступны.";
 
 type LocalMarks = Record<number, AttendanceStatus | null>;
 
@@ -107,12 +108,27 @@ const AttendanceGroupPage: FC = () => {
 		setSaveWarning(null);
 		setSessionsWarnings(new Map());
 		try {
-			const [group, membersResponse, attendanceResponse, summaryRows] = await Promise.all([
+			const [group, membersResponse, attendanceResponse] = await Promise.all([
 				service.getGroupV1(groupId),
 				service.getGroupMembersV1(groupId),
-				service.getGroupAttendanceV1(groupId, sessionId),
-				service.getAttendanceSessionsSummaryV1(listOccurrenceDate).catch(() => [])
+				service.getGroupAttendanceV1(groupId, sessionId)
 			]);
+			const summaryRows = await service
+				.getAttendanceSessionsSummaryV1(attendanceResponse.occurrence_date)
+				.catch(() => []);
+			const summaryMatch = summaryRows.find(row => row.session_id === sessionId);
+			if (summaryMatch?.cancelled) {
+				setGroupTitle(group.name);
+				setOccurrenceDate(attendanceResponse.occurrence_date);
+				setStartTime(attendanceResponse.start_time);
+				setEndTime(attendanceResponse.end_time);
+				setMembers([]);
+				setLocalMarks({});
+				setServerMarks({});
+				setSessionPhase(null);
+				setErrorKind("cancelled");
+				return;
+			}
 			const memberList = membersResponse.members;
 			const marks = marksFromResponse(memberList, attendanceResponse.marks);
 			setGroupTitle(group.name);
@@ -124,7 +140,6 @@ const AttendanceGroupPage: FC = () => {
 			setServerMarks(marks);
 			const alerts = attendanceResponse.payment_alerts ?? [];
 			setPaymentAlerts(new Map(alerts.map(alert => [alert.athlete_id, alert])));
-			const summaryMatch = summaryRows.find(row => row.session_id === sessionId);
 			setSessionPhase(summaryMatch?.session_phase ?? null);
 		} catch (error) {
 			const failure = toApiFailure(error);
@@ -146,7 +161,7 @@ const AttendanceGroupPage: FC = () => {
 		} finally {
 			setLoading(false);
 		}
-	}, [dispatch, groupId, listOccurrenceDate, service, sessionId]);
+	}, [dispatch, groupId, service, sessionId]);
 
 	useEffect(() => {
 		void loadData();
@@ -213,7 +228,12 @@ const AttendanceGroupPage: FC = () => {
 				return;
 			}
 			if (failure.kind === "request") {
-				setSaveBanner(SAVE_VALIDATION);
+				const code = failure.message?.toLowerCase() ?? "";
+				if (code.includes("session_cancelled") || code.includes("cancelled")) {
+					setSaveBanner(SESSION_CANCELLED_COPY);
+				} else {
+					setSaveBanner(SAVE_VALIDATION);
+				}
 			} else if (failure.kind === "forbidden") {
 				setSaveBanner(FORBIDDEN_COPY);
 			} else {
@@ -226,6 +246,7 @@ const AttendanceGroupPage: FC = () => {
 
 	const loadAlert = useMemo(() => {
 		if (errorKind === "forbidden") return FORBIDDEN_COPY;
+		if (errorKind === "cancelled") return SESSION_CANCELLED_COPY;
 		if (errorKind === "session") return SESSION_LOAD_ERROR;
 		if (errorKind) return LOAD_ERROR;
 		return null;
@@ -282,12 +303,12 @@ const AttendanceGroupPage: FC = () => {
 			{loadAlert ? (
 				<p className="academy-alert academy-alert--error" role="alert">
 					{loadAlert}{" "}
-					{errorKind !== "forbidden" && errorKind !== "session" ? (
+					{errorKind !== "forbidden" && errorKind !== "session" && errorKind !== "cancelled" ? (
 						<button type="button" className="btn btn--small" onClick={() => void loadData()}>
 							Повторить
 						</button>
 					) : null}
-					{errorKind === "session" ? (
+					{errorKind === "session" || errorKind === "cancelled" ? (
 						<Link className="btn btn--small" to={backHref}>
 						← К списку
 						</Link>

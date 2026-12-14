@@ -37,6 +37,10 @@ interface TextFieldProps extends NativeInputProps {
 	showRequiredIndicator?: boolean;
 	/** Классы ui-kit как в design/pages (academy-field) */
 	useDesignKit?: boolean;
+	/** Доп. классы на input.academy-field__control */
+	controlClassName?: string;
+	/** Доп. классы на корневой .academy-field */
+	fieldClassName?: string;
 	/** Панель под инпутом (combobox); подпись поля остаётся снаружи обводки */
 	attachedPanel?: ReactNode;
 	attachedPanelOpen?: boolean;
@@ -55,6 +59,8 @@ const TextField: FC<TextFieldProps> = ({
 	required = false,
 	showRequiredIndicator = false,
 	useDesignKit = false,
+	controlClassName,
+	fieldClassName,
 	attachedPanel,
 	attachedPanelOpen = false,
 	attachedPanelClassName = "academy-field__combobox",
@@ -80,7 +86,7 @@ const TextField: FC<TextFieldProps> = ({
 		const control = (
 			<input
 				{...inputProps}
-				className="academy-field__control"
+				className={["academy-field__control", controlClassName].filter(Boolean).join(" ")}
 				id={id}
 				autoComplete={resolvedAutoComplete}
 				value={value}
@@ -92,9 +98,11 @@ const TextField: FC<TextFieldProps> = ({
 			/>
 		);
 
+		const fieldRootClass = ["academy-field", fieldClassName].filter(Boolean).join(" ");
+
 		if (attachedPanel !== undefined) {
 			return (
-				<div className="academy-field">
+				<div className={fieldRootClass}>
 					{labelNode}
 					<div
 						className={[
@@ -117,7 +125,7 @@ const TextField: FC<TextFieldProps> = ({
 		}
 
 		return (
-			<label className="academy-field" htmlFor={id}>
+			<label className={fieldRootClass} htmlFor={id}>
 				{labelNode}
 				{control}
 				{error && (

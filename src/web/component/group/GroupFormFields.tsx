@@ -8,9 +8,13 @@ import {
 import TextField from "../common/text_field/TextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
 import {formatHallWithBranch} from "../../util/groupDisplay";
+import AcademyPortalService from "../../../api/AcademyPortalService";
+import {SPECIALIZATIONS_SEARCH_Q_MAX_LEN} from "../../../api/constants/specializationFieldLimits";
 import CoachV1Response from "../../../api/models/coach/CoachV1Response";
 import HallV1Response from "../../../api/models/hall/HallV1Response";
-import {SpecializationSelectOption} from "../../../api/util/mergeCurrentSpecializationOption";
+import SpecializationV1Response from "../../../api/models/specialization/SpecializationV1Response";
+import {searchSpecializationsV1Page} from "../../../api/util/searchSpecializationsV1Page";
+import SearchListComboboxField from "../common/search_list_combobox/SearchListComboboxField";
 import GroupCoachesFields from "./GroupCoachesFields";
 import {GroupCoachRowErrors, GroupFormField, GroupFormValues} from "./groupFormTypes";
 
@@ -26,9 +30,13 @@ export type GroupFormFieldsProps = {
 	noteAsTextarea?: boolean;
 	fieldsDisabled?: boolean;
 	mode: "create" | "detail";
-	coachOptions: CoachV1Response[];
+	coachSeeds: CoachV1Response[];
 	hallOptions?: HallV1Response[];
-	specializationOptions: SpecializationSelectOption[];
+	specializationCurrent?: {
+		id: number;
+		name: string;
+		archived?: boolean;
+	};
 	showSpecializationArchivedHint?: boolean;
 	showSectionLead?: boolean;
 };
@@ -45,15 +53,27 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 	noteAsTextarea = false,
 	fieldsDisabled = false,
 	mode,
-	coachOptions,
+	coachSeeds,
 	hallOptions = [],
-	specializationOptions,
+	specializationCurrent,
 	showSpecializationArchivedHint = false,
 	showSectionLead = false
 }) => {
 	const SectionTitle = sectionHeading;
 	const blockTitleId = `${idPrefix}-group-block-title`;
-	const specsEmpty = specializationOptions.length === 0;
+
+	const specializationLabelForValue = (id: string): string | undefined => {
+		if (!specializationCurrent || String(specializationCurrent.id) !== id) return undefined;
+		if (specializationCurrent.archived) {
+			return `${specializationCurrent.name} (в архиве)`;
+		}
+		return specializationCurrent.name;
+	};
+
+	const fetchSpecializations = async (q: string, offset: number) => {
+		const page = await searchSpecializationsV1Page(AcademyPortalService.getInstance(), {q, offset});
+		return {items: page.specializations, total: page.total};
+	};
 
 	const renderSelectField = (
 		name: GroupFormField,
@@ -84,7 +104,7 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 					autoComplete="off"
 					value={value}
 					required={required}
-					disabled={fieldsDisabled || (name === "specialization_id" && specsEmpty)}
+					disabled={fieldsDisabled}
 					aria-invalid={Boolean(error)}
 					aria-labelledby={`${id}-label`}
 					aria-describedby={errorId}
@@ -151,7 +171,7 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 						idPrefix={idPrefix}
 						mode={mode}
 						coachIds={form.coach_ids}
-						coachOptions={coachOptions}
+						coachSeeds={coachSeeds}
 						coachRowError={coachRowError}
 						blockInvalid={Object.keys(coachRowErrors).length > 0}
 						disabled={fieldsDisabled}
@@ -191,20 +211,32 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 						</label>
 					)}
 					<div>
-						{renderSelectField(
-							"specialization_id",
-							"Направление",
-							form.specialization_id,
-							true,
-							specializationOptions,
-							"Выберите специализацию"
-						)}
-						{mode === "create" && specsEmpty ? (
+						<SearchListComboboxField<SpecializationV1Response>
+							id={`${idPrefix}-specialization_id`}
+							name="specialization_id"
+							label="Направление"
+							showRequiredIndicator
+							required
+							value={form.specialization_id}
+							disabled={fieldsDisabled}
+							error={fieldError("specialization_id")}
+							placeholder="Название направления"
+							searchMaxLength={SPECIALIZATIONS_SEARCH_Q_MAX_LEN}
+							listboxAriaLabel="Специализации"
+							emptySearchMessage="Направление не найдено"
+							emptyListMessage="Введите запрос или прокрутите список"
+							fetchPage={fetchSpecializations}
+							getItemId={spec => spec.id}
+							getItemLabel={spec => spec.name}
+							getLabelForValue={specializationLabelForValue}
+							onChange={id => onFieldChange("specialization_id", id)}
+						/>
+						{mode === "create" ? (
 							<p className="academy-field__hint">
+								Нет нужного направления?{" "}
 								<Link className="btn btn--link" to="/specializations" onClick={event => event.stopPropagation()}>
-									Добавьте специализацию
-								</Link>{" "}
-								в справочнике, чтобы создать группу.
+									Добавьте в справочнике
+								</Link>
 							</p>
 						) : null}
 						{showSpecializationArchivedHint ? (

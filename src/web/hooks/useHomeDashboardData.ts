@@ -11,7 +11,6 @@ import {
 	weekDaysFromMonday,
 	yesterdayIsoInClubTz
 } from "../util/clubCalendar";
-import {fetchAllGroupsByStatus} from "../../api/util/fetchAllGroupsByStatus";
 import {formatGroupCoachesNames, groupCoachesFieldLabel} from "../util/groupDisplay";
 
 export type HomeSectionStatus = "idle" | "loading" | "ready" | "error";
@@ -70,14 +69,6 @@ const paymentAttentionCount = (overview: GetPaymentsOverviewV1Response): number 
 	for (const row of overview.sessions_low) ids.add(row.athlete_id);
 	return ids.size;
 };
-
-const sortGroupsPopular = (groups: GroupV1Response[]): GroupV1Response[] =>
-	[...groups]
-		.filter(g => g.activity_status === "active")
-		.sort((a, b) => {
-			if (b.members_count !== a.members_count) return b.members_count - a.members_count;
-			return a.name.localeCompare(b.name, "ru");
-		});
 
 const scheduleCoachKey = (groupId: number, ruleId: number): string => `${groupId}:${ruleId}`;
 
@@ -214,9 +205,13 @@ export const useHomeDashboardData = (onUnauthorized: () => void): UseHomeDashboa
 	const loadGroups = useCallback(async () => {
 		setGroupsStatus("loading");
 		try {
-			const active = await fetchAllGroupsByStatus(service, "active");
-			const sorted = sortGroupsPopular(active);
-			setGroups({total: active.length, top: sorted.slice(0, 3)});
+			const page = await service.getGroupsV1({
+				activity_status: "active",
+				sort: "members_desc",
+				limit: 3,
+				offset: 0
+			});
+			setGroups({total: page.total, top: page.groups});
 			setGroupsStatus("ready");
 		} catch (error) {
 			if (handleFailure(error)) return;
@@ -247,7 +242,7 @@ export const useHomeDashboardData = (onUnauthorized: () => void): UseHomeDashboa
 			AttendanceSessionSummaryV1Response[]
 		];
 		const unclosed = yesterdaySessions.filter(
-			row => row.session_phase === "completed" && row.unmarked > 0
+			row => !row.cancelled && row.session_phase === "completed" && row.unmarked > 0
 		);
 		setPaymentsOverview(overview);
 		setYesterdayUnclosed(unclosed);

@@ -57,6 +57,10 @@ import SpecializationV1Response from "./models/specialization/SpecializationV1Re
 import PostSpecializationV1Request from "./models/specialization/PostSpecializationV1Request";
 import PutSpecializationV1Request from "./models/specialization/PutSpecializationV1Request";
 import GroupMemberV1Response from "./models/group/GroupMemberV1Response";
+import GetGroupTrainingSessionsV1Response from "./models/group/GetGroupTrainingSessionsV1Response";
+import GroupTrainingSessionV1Response from "./models/group/GroupTrainingSessionV1Response";
+import PostGroupTrainingSessionsCancelV1Request from "./models/group/PostGroupTrainingSessionsCancelV1Request";
+import PostGroupTrainingSessionsRestoreV1Request from "./models/group/PostGroupTrainingSessionsRestoreV1Request";
 import {coalesceOptionalString, isOptionalNullableString} from "./optionalJsonField";
 
 class AcademyPortalService {
@@ -712,6 +716,7 @@ class AcademyPortalService {
 		hall_id?: number;
 		specialization_id?: number;
 		activity_status?: string;
+		sort?: "name" | "members_desc";
 		limit?: number;
 		offset?: number;
 	}): Promise<GetGroupsV1Response> {
@@ -723,6 +728,7 @@ class AcademyPortalService {
 			search.set("specialization_id", String(params.specialization_id));
 		}
 		if (params.activity_status?.trim()) search.set("activity_status", params.activity_status.trim());
+		if (params.sort) search.set("sort", params.sort);
 		if (params.limit !== undefined) search.set("limit", String(params.limit));
 		if (params.offset !== undefined) search.set("offset", String(params.offset));
 		const query = search.toString();
@@ -918,6 +924,82 @@ class AcademyPortalService {
 		if (response.status === 401) throw new ApiError("unauthorized", response.status);
 		if (response.status === 403) throw new ApiError("forbidden", response.status);
 		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+	}
+
+	public async getGroupTrainingSessionsV1(
+		groupId: string,
+		params: {from: string; to: string}
+	): Promise<GetGroupTrainingSessionsV1Response> {
+		const search = new URLSearchParams();
+		search.set("from", params.from);
+		search.set("to", params.to);
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/sessions/v1?${search.toString()}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupTrainingSessionsListResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async cancelGroupTrainingSessionsV1(
+		groupId: string,
+		request: PostGroupTrainingSessionsCancelV1Request
+	): Promise<void> {
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/sessions/v1/cancel`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+	}
+
+	public async restoreGroupTrainingSessionsV1(
+		groupId: string,
+		request: PostGroupTrainingSessionsRestoreV1Request
+	): Promise<void> {
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/sessions/v1/restore`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
 		if (!response.ok) throw new ApiError("service", response.status);
 	}
 
@@ -1644,6 +1726,55 @@ class AcademyPortalService {
 			value.rules.every(item => this.isGroupScheduleRuleResponse(item));
 	}
 
+	private isGroupTrainingSessionCoachEmbed(value: unknown): boolean {
+		return (
+			this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.last_name === "string" &&
+			typeof value.first_name === "string"
+		);
+	}
+
+	private isGroupTrainingSessionHallEmbed(value: unknown): boolean {
+		return (
+			this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.name === "string" &&
+			typeof value.branch_id === "number" &&
+			typeof value.branch_name === "string"
+		);
+	}
+
+	private isGroupTrainingSessionStatus(value: unknown): boolean {
+		return value === "scheduled" || value === "cancelled";
+	}
+
+	private isGroupTrainingSessionResponse(value: unknown): value is GroupTrainingSessionV1Response {
+		return (
+			this.isRecord(value) &&
+			typeof value.rule_id === "number" &&
+			typeof value.occurrence_date === "string" &&
+			typeof value.start_time === "string" &&
+			typeof value.end_time === "string" &&
+			this.isGroupTrainingSessionStatus(value.status) &&
+			this.isGroupTrainingSessionHallEmbed(value.hall) &&
+			Array.isArray(value.coaches) &&
+			value.coaches.every(item => this.isGroupTrainingSessionCoachEmbed(item)) &&
+			(value.session_id === undefined || typeof value.session_id === "number")
+		);
+	}
+
+	private isGroupTrainingSessionsListResponse(value: unknown): value is GetGroupTrainingSessionsV1Response {
+		return (
+			this.isRecord(value) &&
+			Array.isArray(value.sessions) &&
+			value.sessions.every(item => this.isGroupTrainingSessionResponse(item)) &&
+			typeof value.from === "string" &&
+			typeof value.to === "string" &&
+			typeof value.total === "number"
+		);
+	}
+
 	private isScheduleEventCoachEmbed(value: unknown): boolean {
 		return this.isRecord(value) &&
 			typeof value.id === "number" &&
@@ -1672,7 +1803,8 @@ class AcademyPortalService {
 			Array.isArray(value.coaches) &&
 			value.coaches.length >= 1 &&
 			value.coaches.every(item => this.isScheduleEventCoachEmbed(item)) &&
-			this.isScheduleEventHallEmbed(value.hall)
+			this.isScheduleEventHallEmbed(value.hall) &&
+			(value.cancelled === undefined || typeof value.cancelled === "boolean")
 		);
 	}
 
@@ -1732,7 +1864,12 @@ class AcademyPortalService {
 	}
 
 	private isAttendanceSessionPhase(value: unknown): boolean {
-		return value === "completed" || value === "in_progress" || value === "upcoming";
+		return (
+			value === "completed" ||
+			value === "in_progress" ||
+			value === "upcoming" ||
+			value === "cancelled"
+		);
 	}
 
 	private isAttendanceSessionSummaryRow(value: unknown): value is AttendanceSessionSummaryV1Response {
@@ -1749,7 +1886,8 @@ class AcademyPortalService {
 			typeof value.absent === "number" &&
 			typeof value.sick === "number" &&
 			typeof value.unmarked === "number" &&
-			this.isAttendanceSessionPhase(value.session_phase);
+			this.isAttendanceSessionPhase(value.session_phase) &&
+			typeof value.cancelled === "boolean";
 	}
 
 	private isAttendanceSessionsSummaryList(value: unknown): value is AttendanceSessionSummaryV1Response[] {

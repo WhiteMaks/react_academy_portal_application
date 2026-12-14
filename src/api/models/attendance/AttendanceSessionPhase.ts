@@ -1,1 +1,1 @@
-export type AttendanceSessionPhase = "completed" | "in_progress" | "upcoming";
+export type AttendanceSessionPhase = "completed" | "in_progress" | "upcoming" | "cancelled";

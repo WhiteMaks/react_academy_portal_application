@@ -1,12 +1,8 @@
 import React, {FC, FormEvent, useEffect, useRef, useState} from "react";
 import AcademyPortalService from "../../../api/AcademyPortalService";
-import CoachV1Response from "../../../api/models/coach/CoachV1Response";
 import HallV1Response from "../../../api/models/hall/HallV1Response";
 import PostGroupV1Request from "../../../api/models/group/PostGroupV1Request";
-import {fetchAllActiveCoaches} from "../../../api/util/fetchAllActiveCoaches";
 import {fetchAllActiveHalls} from "../../../api/util/fetchAllActiveHalls";
-import {fetchAllActiveSpecializations} from "../../../api/util/fetchAllActiveSpecializations";
-import {mergeCurrentSpecializationOption} from "../../../api/util/mergeCurrentSpecializationOption";
 import DesignForm from "../common/design_form/DesignForm";
 import {FORM_CHECK_BANNER} from "../common/design_form/formContract";
 import FormCheckBanner from "../common/form_check_banner/FormCheckBanner";
@@ -55,11 +51,7 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 	const [clientErrors, setClientErrors] = useState<GroupFormFieldErrors>({});
 	const [clientCoachRowErrors, setClientCoachRowErrors] = useState<GroupCoachRowErrors>({});
 	const [formCheckBanner, setFormCheckBanner] = useState<string | null>(null);
-	const [coachOptions, setCoachOptions] = useState<CoachV1Response[]>([]);
 	const [hallOptions, setHallOptions] = useState<HallV1Response[]>([]);
-	const [specializationOptions, setSpecializationOptions] = useState(
-		mergeCurrentSpecializationOption([])
-	);
 	const [optionsLoading, setOptionsLoading] = useState(false);
 	const [optionsError, setOptionsError] = useState<string | null>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
@@ -98,20 +90,14 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 		setOptionsLoading(true);
 		setOptionsError(null);
 		const service = AcademyPortalService.getInstance();
-		void Promise.all([
-			fetchAllActiveCoaches(service),
-			fetchAllActiveHalls(service),
-			fetchAllActiveSpecializations(service)
-		])
-			.then(([coaches, halls, specializations]) => {
+		void fetchAllActiveHalls(service)
+			.then(halls => {
 				if (cancelled) return;
-				setCoachOptions(coaches);
 				setHallOptions(halls);
-				setSpecializationOptions(mergeCurrentSpecializationOption(specializations));
 			})
 			.catch(() => {
 				if (cancelled) return;
-				setOptionsError("Не удалось загрузить тренеров и залы. Закройте модалку и попробуйте снова.");
+				setOptionsError("Не удалось загрузить залы. Закройте модалку и попробуйте снова.");
 			})
 			.finally(() => {
 				if (!cancelled) setOptionsLoading(false);
@@ -186,9 +172,6 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 		setClientErrors({});
 		setClientCoachRowErrors({});
 		setFormCheckBanner(null);
-		if (specializationOptions.length === 0) {
-			return;
-		}
 		onSubmit(result.body);
 	};
 
@@ -241,9 +224,8 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 						onFieldChange={onFieldChange}
 						onCoachIdsChange={onCoachIdsChange}
 						idPrefix="group-create"
-						coachOptions={coachOptions}
+						coachSeeds={[]}
 						hallOptions={hallOptions}
-						specializationOptions={specializationOptions}
 						fieldsDisabled={submitting || optionsLoading}
 					/>
 					<footer className="academy-modal__actions">
@@ -253,7 +235,7 @@ const GroupCreateModal: FC<GroupCreateModalProps> = ({
 						<button
 							type="submit"
 							className="btn btn--gold"
-							disabled={submitting || optionsLoading || specializationOptions.length === 0}
+							disabled={submitting || optionsLoading}
 						>
 							Сохранить
 						</button>

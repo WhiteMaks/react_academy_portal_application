@@ -1,8 +1,10 @@
-import React, {ChangeEvent, FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
+import React, {FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import AcademyPortalService from "../../api/AcademyPortalService";
+import {SPECIALIZATIONS_SEARCH_Q_MAX_LEN} from "../../api/constants/specializationFieldLimits";
 import SpecializationV1Response from "../../api/models/specialization/SpecializationV1Response";
-import {fetchAllActiveSpecializations} from "../../api/util/fetchAllActiveSpecializations";
+import {searchSpecializationsV1Page} from "../../api/util/searchSpecializationsV1Page";
+import SearchListComboboxField from "../component/common/search_list_combobox/SearchListComboboxField";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
 import {createGroup, fetchGroups} from "../../data/state/group/GroupReducer";
 import GroupV1Response from "../../api/models/group/GroupV1Response";
@@ -43,7 +45,7 @@ const GroupsPage: FC = () => {
 	const [searchInput, setSearchInput] = useState("");
 	const [debouncedQ, setDebouncedQ] = useState("");
 	const [specializationFilter, setSpecializationFilter] = useState("");
-	const [filterOptions, setFilterOptions] = useState<SpecializationV1Response[]>([]);
+	const [specializationFilterLabel, setSpecializationFilterLabel] = useState<string | undefined>();
 	const specializationIdFilter =
 		specializationFilter && Number.isSafeInteger(Number(specializationFilter))
 			? Number(specializationFilter)
@@ -76,10 +78,6 @@ const GroupsPage: FC = () => {
 	useEffect(() => {
 		loadList(debouncedQ, 0);
 	}, [debouncedQ, loadList, coachIdFilter, hallIdFilter, specializationIdFilter]);
-
-	useEffect(() => {
-		void fetchAllActiveSpecializations(AcademyPortalService.getInstance()).then(setFilterOptions).catch(() => setFilterOptions([]));
-	}, []);
 
 	useEffect(() => {
 		if (listErrorKind === "unauthorized") {
@@ -179,9 +177,10 @@ const GroupsPage: FC = () => {
 		}
 	};
 
-	const onSpecializationFilterChange = (event: ChangeEvent<HTMLSelectElement>) => {
-		setSpecializationFilter(event.target.value);
-	};
+	const fetchSpecializations = useCallback(async (q: string, offset: number) => {
+		const page = await searchSpecializationsV1Page(AcademyPortalService.getInstance(), {q, offset});
+		return {items: page.specializations, total: page.total};
+	}, []);
 
 	const canPageBack = offset > 0;
 	const canPageForward = offset + limit < total;
@@ -215,23 +214,29 @@ const GroupsPage: FC = () => {
 						onChange={event => setSearchInput(trimToMax(event.target.value, GROUPS_SEARCH_Q_MAX_LEN))}
 					/>
 				</label>
-				<label className="academy-field academy-field--specialization-filter">
-					<span className="academy-field__label">Направление</span>
-					<select
-						className="academy-field__control academy-field__control--toolbar"
-						name="specialization_id"
-						aria-label="Фильтр по направлению"
-						value={specializationFilter}
-						onChange={onSpecializationFilterChange}
-					>
-						<option value="">Все направления</option>
-						{filterOptions.map(option => (
-							<option key={option.id} value={option.id}>
-								{option.name}
-							</option>
-						))}
-					</select>
-				</label>
+				<SearchListComboboxField<SpecializationV1Response>
+					id="groups-specialization-filter"
+					name="specialization_id"
+					label="Направление"
+					value={specializationFilter}
+					allowClear
+					clearOptionLabel="Все направления"
+					placeholder="Все направления"
+					searchMaxLength={SPECIALIZATIONS_SEARCH_Q_MAX_LEN}
+					listboxAriaLabel="Фильтр по направлению"
+					emptySearchMessage="Направление не найдено"
+					emptyListMessage="Введите запрос"
+					fieldClassName="academy-field--specialization-filter"
+					controlClassName="academy-field__control--toolbar"
+					fetchPage={fetchSpecializations}
+					getItemId={spec => spec.id}
+					getItemLabel={spec => spec.name}
+					getLabelForValue={id => (id === specializationFilter ? specializationFilterLabel : undefined)}
+					onChange={(id, item) => {
+						setSpecializationFilter(id);
+						setSpecializationFilterLabel(id ? item?.name : undefined);
+					}}
+				/>
 			</div>
 
 			{listAlert ? (

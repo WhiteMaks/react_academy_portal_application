@@ -24,6 +24,12 @@ import {useScheduleEventsQuery} from "../component/schedule/useScheduleEventsQue
 import {useScheduleFilterOptions} from "../component/schedule/useScheduleFilterOptions";
 import {useScheduleUrlState} from "../component/schedule/useScheduleUrlState";
 import {formatScheduleRuleWhen, formatScheduleTimeRange} from "../util/groupScheduleDisplay";
+import {formatDateRu} from "../util/athleteDisplay";
+import {scheduleEventToSlot} from "../util/groupTrainingSessions";
+import TrainingSessionCancelConfirmModal from "../component/groupSessions/TrainingSessionCancelConfirmModal";
+import TrainingSessionRestoreConfirmModal, {
+	API_ERROR_BANNER
+} from "../component/groupSessions/TrainingSessionRestoreConfirmModal";
 
 const SCHEDULE_LOAD_ERROR = "Не удалось загрузить расписание. Проверьте подключение и попробуйте снова.";
 const SCHEDULE_SAVE_ERROR = "Не удалось сохранить правило. Проверьте сеть и попробуйте снова.";
@@ -64,6 +70,12 @@ const SchedulePage: FC = () => {
 
 	const [ruleBanner, setRuleBanner] = useState<string | null>(null);
 	const [ruleFieldErrors, setRuleFieldErrors] = useState<ScheduleRuleFieldErrors | undefined>();
+
+	const [occurrenceCancelOpen, setOccurrenceCancelOpen] = useState(false);
+	const [occurrenceRestoreOpen, setOccurrenceRestoreOpen] = useState(false);
+	const [occurrenceMutateSubmitting, setOccurrenceMutateSubmitting] = useState(false);
+	const [occurrenceMutateBanner, setOccurrenceMutateBanner] = useState<string | null>(null);
+	const [occurrenceCancelReason, setOccurrenceCancelReason] = useState("");
 
 	const service = useMemo(() => AcademyPortalService.getInstance(), []);
 
@@ -197,6 +209,71 @@ const SchedulePage: FC = () => {
 		}
 	};
 
+	const runOccurrenceCancel = async () => {
+		if (!selectedEvent) return;
+		setOccurrenceMutateSubmitting(true);
+		setOccurrenceMutateBanner(null);
+		try {
+			const trimmed = occurrenceCancelReason.trim();
+			await service.cancelGroupTrainingSessionsV1(String(selectedEvent.group_id), {
+				slots: [scheduleEventToSlot(selectedEvent)],
+				...(trimmed ? {reason: trimmed} : {})
+			});
+			setOccurrenceCancelOpen(false);
+			setOccurrenceCancelReason("");
+			eventsQuery.refetch();
+		} catch (error) {
+			const failure = toApiFailure(error);
+			if (failure.kind === "unauthorized") {
+				void dispatch(logoutUser());
+				return;
+			}
+			setOccurrenceMutateBanner(API_ERROR_BANNER);
+		} finally {
+			setOccurrenceMutateSubmitting(false);
+		}
+	};
+
+	const runOccurrenceRestore = async () => {
+		if (!selectedEvent) return;
+		setOccurrenceMutateSubmitting(true);
+		setOccurrenceMutateBanner(null);
+		try {
+			await service.restoreGroupTrainingSessionsV1(String(selectedEvent.group_id), {
+				slots: [scheduleEventToSlot(selectedEvent)]
+			});
+			setOccurrenceRestoreOpen(false);
+			eventsQuery.refetch();
+		} catch (error) {
+			const failure = toApiFailure(error);
+			if (failure.kind === "unauthorized") {
+				void dispatch(logoutUser());
+				return;
+			}
+			setOccurrenceMutateBanner(API_ERROR_BANNER);
+		} finally {
+			setOccurrenceMutateSubmitting(false);
+		}
+	};
+
+	const scheduleCancelIntro =
+		selectedEvent !== null ? (
+			<>
+				Будет отменено занятий: <strong>1</strong> · {selectedEvent.group_name},{" "}
+				{formatDateRu(selectedEvent.occurrence_date)}{" "}
+				{formatScheduleTimeRange(selectedEvent.start_time, selectedEvent.end_time)}.
+			</>
+		) : null;
+
+	const scheduleRestoreIntro =
+		selectedEvent !== null ? (
+			<>
+				Слот снова будет доступен для посещаемости · {selectedEvent.group_name},{" "}
+				{formatDateRu(selectedEvent.occurrence_date)}{" "}
+				{formatScheduleTimeRange(selectedEvent.start_time, selectedEvent.end_time)}.
+			</>
+		) : null;
+
 	const handleDeleteConfirm = async () => {
 		if (!selectedEvent || !deleteRule) return;
 		try {
@@ -262,6 +339,15 @@ const SchedulePage: FC = () => {
 
 			<ScheduleEventActions
 				event={selectedEvent}
+				onCancelOccurrence={() => {
+					setOccurrenceCancelReason("");
+					setOccurrenceMutateBanner(null);
+					setOccurrenceCancelOpen(true);
+				}}
+				onRestoreOccurrence={() => {
+					setOccurrenceMutateBanner(null);
+					setOccurrenceRestoreOpen(true);
+				}}
 				onEdit={() => void handleEditFromEvent()}
 				onDelete={() => void handleDeleteFromEvent()}
 				onClose={() => setSelectedEvent(null)}
@@ -362,6 +448,37 @@ const SchedulePage: FC = () => {
 					setDeleteOpen(false);
 				}}
 				onConfirm={() => void handleDeleteConfirm()}
+			/>
+
+			<TrainingSessionCancelConfirmModal
+				open={occurrenceCancelOpen}
+				intro={scheduleCancelIntro}
+				submitting={occurrenceMutateSubmitting}
+				bannerError={occurrenceMutateBanner}
+				reason={occurrenceCancelReason}
+				onReasonChange={setOccurrenceCancelReason}
+				onClose={() => {
+					if (!occurrenceMutateSubmitting) {
+						setOccurrenceCancelOpen(false);
+						setOccurrenceMutateBanner(null);
+					}
+				}}
+				onSubmit={() => void runOccurrenceCancel()}
+			/>
+
+			<TrainingSessionRestoreConfirmModal
+				open={occurrenceRestoreOpen}
+				intro={scheduleRestoreIntro}
+				submitting={occurrenceMutateSubmitting}
+				bannerError={occurrenceMutateBanner}
+				reasonPlaceholder=""
+				onClose={() => {
+					if (!occurrenceMutateSubmitting) {
+						setOccurrenceRestoreOpen(false);
+						setOccurrenceMutateBanner(null);
+					}
+				}}
+				onSubmit={() => void runOccurrenceRestore()}
 			/>
 		</div>
 	);
