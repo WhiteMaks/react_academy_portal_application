@@ -453,6 +453,8 @@ const AthleteDetailPage: FC = () => {
 				</p>
 			) : null}
 
+			<div className="athletes-detail__layout">
+				<div className="athletes-detail__main">
 			<div className="athletes-detail__card" ref={formCardRef}>
 				{formInfoBanner ? (
 					<p className="academy-alert academy-alert--info athletes-detail__form-banner" role="status">
@@ -486,7 +488,8 @@ const AthleteDetailPage: FC = () => {
 					</DesignForm>
 				) : null}
 			</div>
-
+				</div>
+				<aside className="athletes-detail__aside" aria-label="Посещения, оплаты и тариф">
 			<AthleteVisitsSection
 				athleteId={id}
 				athleteFirstName={detail.first_name}
@@ -501,6 +504,8 @@ const AthleteDetailPage: FC = () => {
 				athleteName={displayName}
 				onUnauthorized={() => void dispatch(logoutUser())}
 			/>
+				</aside>
+			</div>
 		</>
 	);
 };

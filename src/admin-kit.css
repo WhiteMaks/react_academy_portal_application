@@ -1380,6 +1380,43 @@ select.academy-field__control.academy-field__control--toolbar {
   max-width: 520px;
 }
 
+/* Две колонки: анкета слева, посещения и тариф справа (≥1051px); ширина блоков как раньше — до 720px */
+.athletes-detail__layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 720px));
+  gap: 24px;
+  align-items: start;
+}
+
+.athletes-detail__main,
+.athletes-detail__aside {
+  min-width: 0;
+  max-width: 720px;
+}
+
+.athletes-detail__aside {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+@media (min-width: 1051px) {
+  .athletes-detail__layout .athletes-detail__visits-section,
+  .athletes-detail__layout .athletes-detail__billing-section {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 1050px) {
+  .athletes-detail__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .athletes-detail__aside {
+    gap: 0;
+  }
+}
+
 @media (max-width: 700px) {
   .athletes-detail__card {
     padding: 16px;
@@ -5044,13 +5081,22 @@ select option.group-coach-option--inactive {
 .payment-history-wrap {
   margin-top: 8px;
   -webkit-overflow-scrolling: touch;
-  overflow-x: auto;
 }
 
 .payment-history-table {
   width: 100%;
-  min-width: 560px;
-  table-layout: fixed;
+  min-width: 0;
+}
+
+@media (min-width: 701px) {
+  .payment-history-wrap {
+    overflow-x: auto;
+  }
+
+  .payment-history-table {
+    min-width: 560px;
+    table-layout: fixed;
+  }
 }
 
 .payment-history-col--date { width: 14%; }
@@ -5093,15 +5139,25 @@ select option.group-coach-option--inactive {
     justify-content: center;
   }
 
-  .payment-history-wrap {
+  .payment-history-wrap.data-table-wrap--stacked {
+    overflow: visible;
     margin-left: -4px;
     margin-right: -4px;
     padding-left: 4px;
     padding-right: 4px;
   }
 
-  .payment-history-table {
+  .payment-history-wrap .payment-history-table {
     min-width: 0;
+    table-layout: auto;
+  }
+
+  .payment-history-wrap .payment-history-table colgroup {
+    display: none;
+  }
+
+  .payment-history-wrap .payment-history-table td.payment-history-table__amount {
+    text-align: left;
   }
 }
 

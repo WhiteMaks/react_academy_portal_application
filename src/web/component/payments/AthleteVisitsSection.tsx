@@ -295,7 +295,7 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 												: item.paid_at;
 											return (
 												<tr key={rowKey}>
-													<td data-label="Дата">
+													<td className="data-table__cell-primary" data-label="Дата">
 														{displayDate ? (
 															<time dateTime={displayDate}>
 																{formatDateRu(displayDate)}
