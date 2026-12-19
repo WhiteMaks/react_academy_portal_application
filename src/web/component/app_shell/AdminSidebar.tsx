@@ -1,5 +1,6 @@
 import React, {FC} from "react";
 import {Link, useLocation} from "react-router-dom";
+import {AdminNavSvgIcon} from "./adminNavIcons";
 import {ADMIN_NAV_ITEMS} from "./adminNavConfig";
 
 interface AdminSidebarProps {
@@ -38,7 +39,9 @@ const AdminSidebar: FC<AdminSidebarProps> = ({id = "app-sidebar", onNavigate}) =
 							aria-current={active ? "page" : undefined}
 							onClick={onNavigate}
 						>
-							<span className="sidebar-nav__icon" aria-hidden="true">{item.icon}</span>
+							<span className="sidebar-nav__icon" aria-hidden="true">
+								{item.iconKey ? <AdminNavSvgIcon iconKey={item.iconKey}/> : item.icon}
+							</span>
 							{item.label}
 						</Link>
 					);

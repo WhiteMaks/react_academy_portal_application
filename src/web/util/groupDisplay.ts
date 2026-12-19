@@ -1,6 +1,14 @@
+import GroupCoachEmbedV1 from "../../api/models/group/GroupCoachEmbedV1";
 import GroupHallEmbedV1 from "../../api/models/group/GroupHallEmbedV1";
 import GroupV1Response from "../../api/models/group/GroupV1Response";
+import ScheduleEventCoachEmbedV1 from "../../api/models/schedule/ScheduleEventCoachEmbedV1";
 import {formatPersonName} from "./athleteDisplay";
+
+type CoachNameParts = {
+	first_name: string;
+	last_name: string;
+	patronymic?: string | null;
+};
 
 export const groupActivityStatusLabel = (status: string): {text: string; active: boolean} => {
 	const active = status === "active";
@@ -19,6 +27,26 @@ export const formatGroupCoachName = (
 	last: string,
 	patronymic?: string | null
 ): string => formatPersonName(first, last, patronymic);
+
+/** Список / расписание: «Фамилия И.О.» */
+export const formatGroupCoachNameShort = (first: string, last: string, patronymic?: string | null): string => {
+	const lastPart = last.trim();
+	const firstInitial = first.trim().charAt(0);
+	if (!lastPart || !firstInitial) return lastPart || first.trim();
+	const patronymicInitial = patronymic?.trim().charAt(0);
+	const initials = patronymicInitial ? `${firstInitial}.${patronymicInitial}.` : `${firstInitial}.`;
+	return `${lastPart} ${initials}`;
+};
+
+const formatCoachNameShortFromParts = (coach: CoachNameParts): string =>
+	formatGroupCoachNameShort(coach.first_name, coach.last_name, coach.patronymic);
+
+export const formatGroupCoachesNames = (
+	coaches: ReadonlyArray<GroupCoachEmbedV1 | ScheduleEventCoachEmbedV1>
+): string => coaches.map(formatCoachNameShortFromParts).join(", ");
+
+export const groupCoachesFieldLabel = (count: number): "Тренер" | "Тренеры" =>
+	count > 1 ? "Тренеры" : "Тренер";
 
 export const formatHallWithBranch = (hall: GroupHallEmbedV1): string => {
 	const branch = hall.branch_name?.trim();

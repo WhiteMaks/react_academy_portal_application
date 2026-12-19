@@ -2,6 +2,7 @@ import React, {FC} from "react";
 import {Link} from "react-router-dom";
 import {resolveCrumbTitle} from "./adminNavConfig";
 import {CrumbSegment, useShellChrome} from "./ShellChromeContext";
+import {ReactComponent as MenuIcon} from "./icons/menu.svg";
 
 interface AdminTopbarProps {
 	pathname: string;
@@ -56,7 +57,9 @@ const AdminTopbar: FC<AdminTopbarProps> = ({pathname, navOpen, onToggleNav}) => 
 					aria-label="Открыть меню навигации"
 					onClick={onToggleNav}
 				>
-					<span className="academy-app__menu-toggle-icon" aria-hidden="true"/>
+					<span className="academy-app__menu-toggle-icon" aria-hidden="true">
+						<MenuIcon focusable="false"/>
+					</span>
 				</button>
 				<p className="academy-app__mobile-title">{mobileTitle}</p>
 			</div>

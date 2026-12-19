@@ -1,8 +1,10 @@
-import React, {ChangeEvent, FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
+import React, {FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import AcademyPortalService from "../../api/AcademyPortalService";
+import {SPECIALIZATIONS_SEARCH_Q_MAX_LEN} from "../../api/constants/specializationFieldLimits";
 import SpecializationV1Response from "../../api/models/specialization/SpecializationV1Response";
-import {fetchAllActiveSpecializations} from "../../api/util/fetchAllActiveSpecializations";
+import {searchSpecializationsV1Page} from "../../api/util/searchSpecializationsV1Page";
+import SearchListComboboxField from "../component/common/search_list_combobox/SearchListComboboxField";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
 import {createGroup, fetchGroups} from "../../data/state/group/GroupReducer";
 import GroupV1Response from "../../api/models/group/GroupV1Response";
@@ -10,10 +12,10 @@ import PostGroupV1Request from "../../api/models/group/PostGroupV1Request";
 import {GROUPS_SEARCH_Q_MAX_LEN, trimToMax} from "../../api/constants/groupFieldLimits";
 import {FORM_CHECK_BANNER} from "../component/common/design_form/formContract";
 import GroupCreateModal from "../component/group/GroupCreateModal";
-import {GroupFormFieldErrors} from "../component/group/groupFormTypes";
+import {GroupCoachRowErrors, GroupFormFieldErrors} from "../component/group/groupFormTypes";
 import {formatNoteCell} from "../util/athleteDisplay";
 import {
-	formatGroupCoachName,
+	formatGroupCoachesNames,
 	formatGroupMetaLine,
 	formatMembersCount,
 	formatScheduleSummaryCell,
@@ -43,7 +45,7 @@ const GroupsPage: FC = () => {
 	const [searchInput, setSearchInput] = useState("");
 	const [debouncedQ, setDebouncedQ] = useState("");
 	const [specializationFilter, setSpecializationFilter] = useState("");
-	const [filterOptions, setFilterOptions] = useState<SpecializationV1Response[]>([]);
+	const [specializationFilterLabel, setSpecializationFilterLabel] = useState<string | undefined>();
 	const specializationIdFilter =
 		specializationFilter && Number.isSafeInteger(Number(specializationFilter))
 			? Number(specializationFilter)
@@ -51,6 +53,7 @@ const GroupsPage: FC = () => {
 	const [modalOpen, setModalOpen] = useState(false);
 	const [createBanner, setCreateBanner] = useState<string | null>(null);
 	const [createFieldErrors, setCreateFieldErrors] = useState<GroupFormFieldErrors | undefined>();
+	const [createCoachRowErrors, setCreateCoachRowErrors] = useState<GroupCoachRowErrors | undefined>();
 
 	useEffect(() => {
 		const handle = window.setTimeout(() => setDebouncedQ(searchInput.trim()), SEARCH_DEBOUNCE_MS);
@@ -77,10 +80,6 @@ const GroupsPage: FC = () => {
 	}, [debouncedQ, loadList, coachIdFilter, hallIdFilter, specializationIdFilter]);
 
 	useEffect(() => {
-		void fetchAllActiveSpecializations(AcademyPortalService.getInstance()).then(setFilterOptions).catch(() => setFilterOptions([]));
-	}, []);
-
-	useEffect(() => {
 		if (listErrorKind === "unauthorized") {
 			void dispatch(logoutUser());
 		}
@@ -102,6 +101,7 @@ const GroupsPage: FC = () => {
 	const openModal = () => {
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
+		setCreateCoachRowErrors(undefined);
 		setModalOpen(true);
 	};
 
@@ -110,6 +110,7 @@ const GroupsPage: FC = () => {
 		setModalOpen(false);
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
+		setCreateCoachRowErrors(undefined);
 		if (searchParams.get("modal") === "open") {
 			const next = new URLSearchParams(searchParams);
 			next.delete("modal");
@@ -120,6 +121,7 @@ const GroupsPage: FC = () => {
 	const handleCreate = async (body: PostGroupV1Request) => {
 		setCreateBanner(null);
 		setCreateFieldErrors(undefined);
+		setCreateCoachRowErrors(undefined);
 		try {
 			await dispatch(createGroup(body)).unwrap();
 			setModalOpen(false);
@@ -139,7 +141,8 @@ const GroupsPage: FC = () => {
 			}
 			if (failure.kind === "request") {
 				setCreateBanner(FORM_CHECK_BANNER);
-				setCreateFieldErrors({coach_id: "Выберите активного тренера", hall_id: "Выберите активный зал"});
+				setCreateCoachRowErrors({0: "Выберите активного тренера"});
+				setCreateFieldErrors({hall_id: "Выберите активный зал"});
 				return;
 			}
 			setCreateBanner("Не удалось сохранить. Проверьте сеть и повторите попытку.");
@@ -174,9 +177,10 @@ const GroupsPage: FC = () => {
 		}
 	};
 
-	const onSpecializationFilterChange = (event: ChangeEvent<HTMLSelectElement>) => {
-		setSpecializationFilter(event.target.value);
-	};
+	const fetchSpecializations = useCallback(async (q: string, offset: number) => {
+		const page = await searchSpecializationsV1Page(AcademyPortalService.getInstance(), {q, offset});
+		return {items: page.specializations, total: page.total};
+	}, []);
 
 	const canPageBack = offset > 0;
 	const canPageForward = offset + limit < total;
@@ -186,7 +190,7 @@ const GroupsPage: FC = () => {
 			<header className="page-head">
 				<div>
 					<h1>Группы</h1>
-					<p className="page-head__sub">Состав, тренер, зал и лимит участников</p>
+					<p className="page-head__sub">Состав, тренеры, зал и лимит участников</p>
 				</div>
 				<div className="page-head__actions">
 					<button type="button" className="btn btn--gold" aria-haspopup="dialog" onClick={openModal}>
@@ -210,23 +214,29 @@ const GroupsPage: FC = () => {
 						onChange={event => setSearchInput(trimToMax(event.target.value, GROUPS_SEARCH_Q_MAX_LEN))}
 					/>
 				</label>
-				<label className="academy-field academy-field--specialization-filter">
-					<span className="academy-field__label">Направление</span>
-					<select
-						className="academy-field__control academy-field__control--toolbar"
-						name="specialization_id"
-						aria-label="Фильтр по направлению"
-						value={specializationFilter}
-						onChange={onSpecializationFilterChange}
-					>
-						<option value="">Все направления</option>
-						{filterOptions.map(option => (
-							<option key={option.id} value={option.id}>
-								{option.name}
-							</option>
-						))}
-					</select>
-				</label>
+				<SearchListComboboxField<SpecializationV1Response>
+					id="groups-specialization-filter"
+					name="specialization_id"
+					label="Направление"
+					value={specializationFilter}
+					allowClear
+					clearOptionLabel="Все направления"
+					placeholder="Все направления"
+					searchMaxLength={SPECIALIZATIONS_SEARCH_Q_MAX_LEN}
+					listboxAriaLabel="Фильтр по направлению"
+					emptySearchMessage="Направление не найдено"
+					emptyListMessage="Введите запрос"
+					fieldClassName="academy-field--specialization-filter"
+					controlClassName="academy-field__control--toolbar"
+					fetchPage={fetchSpecializations}
+					getItemId={spec => spec.id}
+					getItemLabel={spec => spec.name}
+					getLabelForValue={id => (id === specializationFilter ? specializationFilterLabel : undefined)}
+					onChange={(id, item) => {
+						setSpecializationFilter(id);
+						setSpecializationFilterLabel(id ? item?.name : undefined);
+					}}
+				/>
 			</div>
 
 			{listAlert ? (
@@ -285,11 +295,7 @@ const GroupsPage: FC = () => {
 						{!listLoading
 							? list.map(group => {
 								const status = groupActivityStatusLabel(group.activity_status);
-								const coachName = formatGroupCoachName(
-									group.coach.first_name,
-									group.coach.last_name,
-									group.coach.patronymic
-								);
+								const coachLine = formatGroupCoachesNames(group.coaches);
 								const meta = formatGroupMetaLine(group);
 								return (
 									<tr
@@ -321,7 +327,11 @@ const GroupsPage: FC = () => {
 												</span>
 											</div>
 										</td>
-										<td data-label="Тренер">{coachName}</td>
+										<td data-label="Тренер">
+											<span className="groups-list-table__coaches" title={coachLine}>
+												{coachLine}
+											</span>
+										</td>
 										<td data-label="Зал">
 											<span className="groups-list-table__hall">
 												<span>{group.hall.name}</span>
@@ -376,11 +386,13 @@ const GroupsPage: FC = () => {
 				submitting={createLoading}
 				bannerError={createBanner}
 				serverFieldErrors={createFieldErrors}
+				serverCoachRowErrors={createCoachRowErrors}
 				onClose={closeModal}
 				onSubmit={body => void handleCreate(body)}
 				onClearServerErrors={() => {
 					setCreateBanner(null);
 					setCreateFieldErrors(undefined);
+					setCreateCoachRowErrors(undefined);
 				}}
 			/>
 		</>

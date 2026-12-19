@@ -1,4 +1,13 @@
-import React, {ChangeEvent, FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
+import React, {
+	ChangeEvent,
+	FC,
+	KeyboardEvent,
+	MouseEvent,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState
+} from "react";
 import {useNavigate} from "react-router-dom";
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import AttendanceSessionSummaryV1Response from "../../../api/models/attendance/AttendanceSessionSummaryV1Response";
@@ -14,6 +23,8 @@ import {
 } from "../../util/attendanceSessionDisplay";
 import {formatDateRu} from "../../util/athleteDisplay";
 import {formatScheduleTimeToken} from "../../util/groupScheduleDisplay";
+import {AdminNavSvgIcon} from "../../component/app_shell/adminNavIcons";
+import {sessionSlotStatusClassName} from "../../util/groupTrainingSessions";
 
 const LIST_LOAD_ERROR =
 	"Не удалось загрузить сводку посещаемости. Проверьте соединение и попробуйте снова.";
@@ -28,7 +39,6 @@ const AttendancePage: FC = () => {
 	const [rows, setRows] = useState<AttendanceSessionSummaryV1Response[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [errorKind, setErrorKind] = useState<string | undefined>();
-
 	const loadSummary = useCallback(async () => {
 		setLoading(true);
 		setErrorKind(undefined);
@@ -54,6 +64,17 @@ const AttendancePage: FC = () => {
 
 	const onDateInput = (event: ChangeEvent<HTMLInputElement>) => {
 		if (event.target.value) setOccurrenceDate(event.target.value);
+	};
+
+	const openOccurrenceDatePicker = (event: MouseEvent<HTMLInputElement>) => {
+		const input = event.currentTarget;
+		if (input.disabled) return;
+		if (typeof input.showPicker !== "function") return;
+		try {
+			input.showPicker();
+		} catch {
+			/* уже открыт или браузер отклонил в этом контексте */
+		}
 	};
 
 	const openSession = (row: AttendanceSessionSummaryV1Response) => {
@@ -120,6 +141,7 @@ const AttendancePage: FC = () => {
 							aria-label={`Дата занятий, ${formatDateRu(occurrenceDate)}`}
 							disabled={loading}
 							onChange={onDateInput}
+							onClick={openOccurrenceDatePicker}
 						/>
 					</span>
 				</label>
@@ -164,7 +186,7 @@ const AttendancePage: FC = () => {
 			{showEmpty ? (
 				<div className="attendance-empty" role="status">
 					<span className="attendance-empty__icon" aria-hidden="true">
-						▣
+						<AdminNavSvgIcon iconKey="attendance"/>
 					</span>
 					В этот день по расписанию тренировок нет
 				</div>
@@ -199,6 +221,59 @@ const AttendancePage: FC = () => {
 								{rows.map(row => {
 									const timeLabel = formatAttendanceSlotTimeRange(row.start_time, row.end_time);
 									const startToken = formatScheduleTimeToken(row.start_time);
+									if (row.cancelled) {
+										return (
+											<tr
+												key={row.session_id}
+												className="attendance-sessions-table__row--cancelled"
+											>
+												<td className="data-table__cell-primary" data-label="Группа">
+													<p className="attendance-sessions-table__title">{row.title}</p>
+													{row.hall_name ? (
+														<p className="data-table__meta">{row.hall_name}</p>
+													) : null}
+												</td>
+												<td className="attendance-sessions-table__time" data-label="Время">
+													<time dateTime={`${row.occurrence_date}T${startToken}`}>
+														{timeLabel}
+													</time>
+												</td>
+												<td className="attendance-sessions-table__phase" data-label="Занятие">
+													<span className={sessionSlotStatusClassName("cancelled")}>
+														Отменено
+													</span>
+												</td>
+												<td
+													className="attendance-sessions-table__count attendance-sessions-table__count--muted"
+													data-label="Пришли"
+													aria-hidden="true"
+												>
+													—
+												</td>
+												<td
+													className="attendance-sessions-table__count attendance-sessions-table__count--muted"
+													data-label="Не пришли"
+													aria-hidden="true"
+												>
+													—
+												</td>
+												<td
+													className="attendance-sessions-table__count attendance-sessions-table__count--muted"
+													data-label="Болеют"
+													aria-hidden="true"
+												>
+													—
+												</td>
+												<td
+													className="attendance-sessions-table__count attendance-sessions-table__count--muted"
+													data-label="Не отмечено"
+													aria-hidden="true"
+												>
+													—
+												</td>
+											</tr>
+										);
+									}
 									return (
 										<tr
 											key={row.session_id}

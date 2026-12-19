@@ -1,6 +1,7 @@
 import React, {FC, FormEvent, useCallback, useEffect, useState} from "react";
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import {toApiFailure} from "../../../api/ApiError";
+import {GROUP_PRICING_SESSIONS_PER_MONTH_MAX} from "../../../api/constants/paymentFieldLimits";
 import PutGroupPricingV1Request from "../../../api/models/payments/PutGroupPricingV1Request";
 import DesignForm from "../common/design_form/DesignForm";
 import {FORM_CHECK_BANNER, focusFirstFieldByName} from "../common/design_form/formContract";
@@ -18,12 +19,14 @@ export type GroupPricingSectionProps = {
 type PricingForm = {
 	monthly_amount_rubles: string;
 	session_amount_rubles: string;
+	sessions_per_month: string;
 	effective_from: string;
 };
 
 const EMPTY: PricingForm = {
 	monthly_amount_rubles: "",
 	session_amount_rubles: "",
+	sessions_per_month: "12",
 	effective_from: ""
 };
 
@@ -46,6 +49,7 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 			const values: PricingForm = {
 				monthly_amount_rubles: centsToRublesString(pricing.monthly_default_cents),
 				session_amount_rubles: centsToRublesString(pricing.session_default_cents),
+				sessions_per_month: String(pricing.sessions_per_month),
 				effective_from: pricing.effective_from ? formatDateRu(pricing.effective_from) : ""
 			};
 			setForm(values);
@@ -99,6 +103,14 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 		const session = parseRublesToCents(form.session_amount_rubles);
 		if (monthly == null) errors.monthly_amount_rubles = "Укажите сумму";
 		if (session == null) errors.session_amount_rubles = "Укажите сумму";
+		const sessionsPerMonth = Number(form.sessions_per_month);
+		if (
+			!Number.isFinite(sessionsPerMonth) ||
+			sessionsPerMonth < 1 ||
+			sessionsPerMonth > GROUP_PRICING_SESSIONS_PER_MONTH_MAX
+		) {
+			errors.sessions_per_month = `От 1 до ${GROUP_PRICING_SESSIONS_PER_MONTH_MAX}`;
+		}
 		let effectiveFromIso: string | undefined;
 		if (form.effective_from.trim()) {
 			const effective = validateRuDateMask(form.effective_from);
@@ -117,6 +129,7 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 		const body: PutGroupPricingV1Request = {
 			monthly_default_cents: monthly!,
 			session_default_cents: session!,
+			sessions_per_month: Math.floor(sessionsPerMonth),
 			effective_from: effectiveFromIso
 		};
 		setSubmitting(true);
@@ -128,6 +141,7 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 				const values: PricingForm = {
 					monthly_amount_rubles: centsToRublesString(pricing.monthly_default_cents),
 					session_amount_rubles: centsToRublesString(pricing.session_default_cents),
+					sessions_per_month: String(pricing.sessions_per_month),
 					effective_from: pricing.effective_from ? formatDateRu(pricing.effective_from) : ""
 				};
 				setForm(values);
@@ -209,6 +223,28 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 							useDesignKit
 							onChange={event => onChange("session_amount_rubles", event.target.value)}
 						/>
+						<TextField
+							id="group-pricing-sessions-per-month"
+							label="Занятий в месячном абонементе"
+							name="sessions_per_month"
+							type="number"
+							min={1}
+							max={GROUP_PRICING_SESSIONS_PER_MONTH_MAX}
+							step={1}
+							inputMode="numeric"
+							value={form.sessions_per_month}
+							showRequiredIndicator
+							required
+							disabled={submitting || loading}
+							invalid={Boolean(fieldErrors.sessions_per_month)}
+							error={fieldErrors.sessions_per_month}
+							describedBy="group-pricing-sessions-per-month-hint"
+							useDesignKit
+							onChange={event => onChange("sessions_per_month", event.target.value)}
+						/>
+						<p className="academy-field__hint" id="group-pricing-sessions-per-month-hint">
+							Используется при оплате monthly и при миграции активных абонементов
+						</p>
 						<TextField
 							id="group-pricing-effective"
 							label="Действуют с"

@@ -1,6 +1,5 @@
 export type GroupFormField =
 	| "name"
-	| "coach_id"
 	| "hall_id"
 	| "specialization_id"
 	| "age_label"
@@ -8,9 +7,11 @@ export type GroupFormField =
 
 export type GroupFormFieldErrors = Partial<Record<GroupFormField, string>>;
 
+export type GroupCoachRowErrors = Partial<Record<number, string>>;
+
 export type GroupFormValues = {
 	name: string;
-	coach_id: string;
+	coach_ids: string[];
 	hall_id: string;
 	hall_display: string;
 	specialization_id: string;
@@ -20,7 +21,7 @@ export type GroupFormValues = {
 
 export const EMPTY_GROUP_FORM: GroupFormValues = {
 	name: "",
-	coach_id: "",
+	coach_ids: [""],
 	hall_id: "",
 	hall_display: "",
 	specialization_id: "",
@@ -30,7 +31,6 @@ export const EMPTY_GROUP_FORM: GroupFormValues = {
 
 export const GROUP_FIELD_FOCUS_ORDER: GroupFormField[] = [
 	"name",
-	"coach_id",
 	"hall_id",
 	"specialization_id",
 	"age_label",

@@ -115,8 +115,6 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 						/>
 						<TextField
 							useDesignKit
-							showRequiredIndicator
-							required
 							id={`${idPrefix}-phone`}
 							name="phone"
 							label="Телефон"

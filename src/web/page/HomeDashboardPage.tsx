@@ -4,6 +4,7 @@ import {useGlobalDispatch} from "../../data/state/store";
 import {logoutUser} from "../../data/state/user/UserTokenReducer";
 import {CrumbSegment, useShellPageChrome} from "../component/app_shell/ShellChromeContext";
 import AttentionListWidget from "../component/home/AttentionListWidget";
+import BirthdaysWidget from "../component/home/BirthdaysWidget";
 import DashboardKpiRow from "../component/home/DashboardKpiRow";
 import PopularGroupsWidget from "../component/home/PopularGroupsWidget";
 import QuickActionsWidget from "../component/home/QuickActionsWidget";
@@ -57,6 +58,13 @@ const HomeDashboardPage: FC = () => {
 				</div>
 				<aside className="dashboard-grid__aside">
 					<QuickActionsWidget/>
+					<BirthdaysWidget
+						status={data.birthdaysStatus}
+						items={data.birthdays}
+						fromDate={data.birthdaysFromDate}
+						toDate={data.birthdaysToDate}
+						onRetry={data.retryBirthdays}
+					/>
 					<AttentionListWidget
 						status={data.attentionStatus}
 						overview={data.paymentsOverview}

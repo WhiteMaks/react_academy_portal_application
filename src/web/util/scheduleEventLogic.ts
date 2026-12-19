@@ -1,7 +1,8 @@
 import ScheduleEventV1Response from "../../api/models/schedule/ScheduleEventV1Response";
-import {formatGroupCoachName} from "./groupDisplay";
+import {formatGroupCoachesNames} from "./groupDisplay";
 import {formatScheduleTimeToken} from "./groupScheduleDisplay";
 import {formatScheduleEventOccurrenceLabel} from "./scheduleCalendar";
+import {isOccurrenceOnOrAfterClubToday, sessionSlotStatusLabel} from "./groupTrainingSessions";
 
 const timeToMinutes = (raw: string): number => {
 	const token = formatScheduleTimeToken(raw);
@@ -63,8 +64,18 @@ export const groupEventsByStartTime = (
 
 export const formatEventAriaLabel = (event: ScheduleEventV1Response): string => {
 	const time = `${formatScheduleTimeToken(event.start_time)}–${formatScheduleTimeToken(event.end_time)}`;
-	const coach = formatGroupCoachName(event.coach.first_name, event.coach.last_name, event.coach.patronymic);
-	return `${event.group_name}, ${time}, ${event.hall.name}, ${coach}`;
+	const coach = formatGroupCoachesNames(event.coaches);
+	const cancelledSuffix = event.cancelled ? ", отменено" : "";
+	return `${event.group_name}, ${time}, ${event.hall.name}, ${coach}${cancelledSuffix}`;
+};
+
+export const canMutateScheduleOccurrence = (event: ScheduleEventV1Response): boolean =>
+	isOccurrenceOnOrAfterClubToday(event.occurrence_date);
+
+export const formatEventPopoverMetaWithStatus = (event: ScheduleEventV1Response): string => {
+	const base = formatEventPopoverMeta(event);
+	if (!event.cancelled) return base;
+	return `${base} · ${sessionSlotStatusLabel("cancelled")}`;
 };
 
 export const formatEventPopoverMeta = (event: ScheduleEventV1Response): string => {

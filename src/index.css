@@ -48,6 +48,8 @@
 	--activity-icon-subscription-bg: #eef3f8;
 	--activity-icon-attendance-bg: #f3eddf;
 	--activity-icon-attendance-text: #8d713a;
+	--activity-icon-athlete-bg: #f3eddf;
+	--activity-icon-coach-bg: #eef0f4;
 	--status-inactive-bg: #eeede8;
 	--status-inactive-text: var(--muted);
 	--card-loading-overlay: color-mix(in srgb, var(--card) 72%, transparent);
@@ -75,6 +77,8 @@
 	--mini-avatar-bg: #eee8dc;
 	--mini-avatar-text: #725d32;
 	--input-subtle-bg: #fafaf8;
+	--belt-base-white: #f5f4f0;
+	--belt-edge-white: #c8c6be;
 	--belt-base-orange: #e37a28;
 	--belt-edge-orange: #c46318;
 	--belt-stripe-blue: #2a5a9e;

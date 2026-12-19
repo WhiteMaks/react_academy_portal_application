@@ -3,7 +3,7 @@ export default interface GroupMemberV1Response {
 	last_name: string;
 	first_name: string;
 	patronymic?: string | null;
-	phone: string;
+	phone?: string | null;
 	birth_date: string;
 	activity_status: string;
 	created_at: string;

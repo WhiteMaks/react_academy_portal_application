@@ -9,6 +9,6 @@ export default interface PaymentRecordV1Response {
 	sessions_count?: number | null;
 	note?: string | null;
 	created_at: string;
-	balance_cents_after: number;
+	sessions_remaining_after: number;
 	subscription_id?: number | null;
 }

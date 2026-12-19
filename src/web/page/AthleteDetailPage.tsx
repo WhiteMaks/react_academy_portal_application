@@ -7,6 +7,7 @@ import {athleteActions, fetchAthleteDetail, putAthleteV1} from "../../data/state
 import {
 	activityStatusLabel,
 	formatAgeRu,
+	formatAthletePhoneDisplay,
 	formatDateRu,
 	formatPersonName
 } from "../util/athleteDisplay";
@@ -40,7 +41,7 @@ import {
 import {validateAthleteForm} from "../component/athlete/athleteFormValidate";
 import {AthleteIdentityDocumentKind} from "../component/athlete/athleteFormTypes";
 import AthleteBillingSection from "../component/payments/AthleteBillingSection";
-import AthleteWalletSection from "../component/payments/AthleteWalletSection";
+import AthleteVisitsSection from "../component/payments/AthleteVisitsSection";
 
 const DETAIL_VALIDATION_BANNER = "Проверьте выделенные поля и исправьте ошибки.";
 const PHONE_CONFLICT_BANNER = "Спортсмен с таким телефоном уже есть в базе";
@@ -116,7 +117,7 @@ const AthleteDetailPage: FC = () => {
 
 	const subline = useMemo(() => {
 		if (!detail) return "";
-		return `${formatAgeRu(detail.birth_date)} · дата рождения ${formatDateRu(detail.birth_date)} · телефон ${detail.phone}`;
+		return `${formatAgeRu(detail.birth_date)} · дата рождения ${formatDateRu(detail.birth_date)} · телефон ${formatAthletePhoneDisplay(detail.phone)}`;
 	}, [detail]);
 
 	useEffect(() => {
@@ -452,6 +453,8 @@ const AthleteDetailPage: FC = () => {
 				</p>
 			) : null}
 
+			<div className="athletes-detail__layout">
+				<div className="athletes-detail__main">
 			<div className="athletes-detail__card" ref={formCardRef}>
 				{formInfoBanner ? (
 					<p className="academy-alert academy-alert--info athletes-detail__form-banner" role="status">
@@ -485,12 +488,14 @@ const AthleteDetailPage: FC = () => {
 					</DesignForm>
 				) : null}
 			</div>
-
-			<AthleteWalletSection
+				</div>
+				<aside className="athletes-detail__aside" aria-label="Посещения, оплаты и тариф">
+			<AthleteVisitsSection
 				athleteId={id}
 				athleteFirstName={detail.first_name}
 				athleteLastName={detail.last_name}
 				athletePatronymic={detail.patronymic}
+				athleteActivityStatus={detail.activity_status}
 				onUnauthorized={() => void dispatch(logoutUser())}
 			/>
 
@@ -499,6 +504,8 @@ const AthleteDetailPage: FC = () => {
 				athleteName={displayName}
 				onUnauthorized={() => void dispatch(logoutUser())}
 			/>
+				</aside>
+			</div>
 		</>
 	);
 };

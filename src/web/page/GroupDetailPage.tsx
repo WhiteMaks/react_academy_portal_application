@@ -1,13 +1,8 @@
 import React, {FC, FormEvent, useEffect, useMemo, useRef, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
-import AcademyPortalService from "../../api/AcademyPortalService";
 import CoachV1Response from "../../api/models/coach/CoachV1Response";
 import PutGroupV1Request from "../../api/models/group/PutGroupV1Request";
 import {toApiFailure} from "../../api/ApiError";
-import {fetchAllActiveCoaches} from "../../api/util/fetchAllActiveCoaches";
-import {fetchAllActiveSpecializations} from "../../api/util/fetchAllActiveSpecializations";
-import {mergeCurrentSpecializationOption} from "../../api/util/mergeCurrentSpecializationOption";
-import SpecializationV1Response from "../../api/models/specialization/SpecializationV1Response";
 import GroupMemberV1Response from "../../api/models/group/GroupMemberV1Response";
 import GroupScheduleRuleV1Response from "../../api/models/group/GroupScheduleRuleV1Response";
 import PostGroupScheduleRuleV1Request from "../../api/models/group/PostGroupScheduleRuleV1Request";
@@ -31,12 +26,18 @@ import GroupFormFields from "../component/group/GroupFormFields";
 import {groupResponseToFormValues, isGroupFormDirty} from "../component/group/groupFormFromResponse";
 import {
 	GROUP_FIELD_FOCUS_ORDER,
+	GroupCoachRowErrors,
 	GroupFormField,
 	GroupFormFieldErrors,
 	GroupFormValues,
 	EMPTY_GROUP_FORM
 } from "../component/group/groupFormTypes";
-import {clearGroupFieldErrorsOnChange, updateGroupFormValue} from "../component/group/groupFormFieldUtils";
+import {
+	clearGroupFieldErrorsOnChange,
+	focusFirstGroupFormError,
+	updateGroupCoachIds,
+	updateGroupFormValue
+} from "../component/group/groupFormFieldUtils";
 import {groupFormToPutBody, validateGroupDetailForm} from "../component/group/groupFormValidate";
 import {useShellChrome} from "../component/app_shell/ShellChromeContext";
 import GroupMemberAddModal from "../component/group/GroupMemberAddModal";
@@ -47,6 +48,7 @@ import GroupScheduleSection from "../component/group/GroupScheduleSection";
 import {ScheduleRuleFieldErrors} from "../component/group/scheduleRuleFormTypes";
 import {formatGroupDetailSubline, formatGroupMemberName, groupActivityStatusLabel} from "../util/groupDisplay";
 import GroupPricingSection from "../component/payments/GroupPricingSection";
+import GroupSessionsSection from "../component/groupSessions/GroupSessionsSection";
 
 const DETAIL_VALIDATION_BANNER = "Исправьте ошибки в форме";
 const GROUP_NAME_CONFLICT_BANNER = "Группа с таким названием уже есть";
@@ -110,12 +112,12 @@ const GroupDetailPage: FC = () => {
 	const [form, setForm] = useState<GroupFormValues>(EMPTY_GROUP_FORM);
 	const [baselineForm, setBaselineForm] = useState<GroupFormValues>(EMPTY_GROUP_FORM);
 	const [clientErrors, setClientErrors] = useState<GroupFormFieldErrors>({});
+	const [clientCoachRowErrors, setClientCoachRowErrors] = useState<GroupCoachRowErrors>({});
 	const [serverFieldErrors, setServerFieldErrors] = useState<GroupFormFieldErrors>({});
+	const [serverCoachRowErrors, setServerCoachRowErrors] = useState<GroupCoachRowErrors>({});
 	const [formBanner, setFormBanner] = useState<string | null>(null);
 	const [pageSuccess, setPageSuccess] = useState<string | null>(null);
 	const [submitMode, setSubmitMode] = useState<SubmitMode>(null);
-	const [coachOptions, setCoachOptions] = useState<CoachV1Response[]>([]);
-	const [activeSpecializations, setActiveSpecializations] = useState<SpecializationV1Response[]>([]);
 	const formCardRef = useRef<HTMLDivElement>(null);
 	const loadedDetailIdRef = useRef<number | null>(null);
 	const [memberModalOpen, setMemberModalOpen] = useState(false);
@@ -145,26 +147,6 @@ const GroupDetailPage: FC = () => {
 		}
 	}, [detailErrorKind, dispatch, navigate]);
 
-	useEffect(() => {
-		let cancelled = false;
-		const service = AcademyPortalService.getInstance();
-		void Promise.all([fetchAllActiveCoaches(service), fetchAllActiveSpecializations(service)])
-			.then(([coaches, specializations]) => {
-				if (cancelled) return;
-				setCoachOptions(coaches);
-				setActiveSpecializations(specializations);
-			})
-			.catch(() => {
-				if (!cancelled) {
-					setCoachOptions([]);
-					setActiveSpecializations([]);
-				}
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, []);
-
 	const detailId = detail?.id;
 
 	useEffect(() => {
@@ -189,27 +171,27 @@ const GroupDetailPage: FC = () => {
 		setBaselineForm(values);
 		if (isNew) {
 			setClientErrors({});
+			setClientCoachRowErrors({});
 			setServerFieldErrors({});
+			setServerCoachRowErrors({});
 			setFormBanner(null);
 			setPageSuccess(null);
 		}
 	}, [detail]);
 
-	const coachSelectOptions = useMemo(() => {
-		if (!detail) return coachOptions;
-		const hasCoach = coachOptions.some(coach => coach.id === detail.coach_id);
-		if (hasCoach) return coachOptions;
-		return [embedCoachToOption(detail.coach), ...coachOptions];
-	}, [coachOptions, detail]);
+	const coachSeeds = useMemo((): CoachV1Response[] => {
+		if (!detail) return [];
+		return detail.coaches.map(coach => embedCoachToOption(coach));
+	}, [detail]);
 
-	const specializationSelectOptions = useMemo(() => {
-		if (!detail) return mergeCurrentSpecializationOption(activeSpecializations);
-		return mergeCurrentSpecializationOption(activeSpecializations, {
-			specialization_id: detail.specialization_id,
-			specialization_name: detail.specialization_name,
-			specialization_archived: detail.specialization_archived
-		});
-	}, [activeSpecializations, detail]);
+	const specializationCurrent = useMemo(() => {
+		if (!detail) return undefined;
+		return {
+			id: detail.specialization_id,
+			name: detail.specialization_name,
+			archived: detail.specialization_archived
+		};
+	}, [detail]);
 
 	const displayName = detail?.name ?? "Группа";
 	const subline = useMemo(() => (detail ? formatGroupDetailSubline(detail) : ""), [detail]);
@@ -231,9 +213,19 @@ const GroupDetailPage: FC = () => {
 	const fieldError = (field: GroupFormField): string | undefined =>
 		clientErrors[field] ?? serverFieldErrors[field];
 
-	const focusFirstInvalidField = (errors: GroupFormFieldErrors) => {
-		const names = GROUP_FIELD_FOCUS_ORDER.filter(field => errors[field]);
-		focusFirstFieldByName(formCardRef.current, names);
+	const coachRowError = (index: number): string | undefined =>
+		clientCoachRowErrors[index] ?? serverCoachRowErrors[index];
+
+	const mergedCoachRowErrors: GroupCoachRowErrors = {
+		...serverCoachRowErrors,
+		...clientCoachRowErrors
+	};
+
+	const focusFirstInvalidField = (
+		errors: GroupFormFieldErrors,
+		coachRowErrors: GroupCoachRowErrors = mergedCoachRowErrors
+	) => {
+		focusFirstGroupFormError(formCardRef.current, errors, coachRowErrors, GROUP_FIELD_FOCUS_ORDER);
 	};
 
 	const onFieldChange = (key: keyof GroupFormValues, value: string) => {
@@ -244,11 +236,20 @@ const GroupDetailPage: FC = () => {
 		setPageSuccess(null);
 	};
 
+	const onCoachIdsChange = (coachIds: string[]) => {
+		setForm(prev => updateGroupCoachIds(prev, coachIds));
+		setClientCoachRowErrors({});
+		setServerCoachRowErrors({});
+		setFormBanner(null);
+		setPageSuccess(null);
+	};
+
 	const runPut = async (body: PutGroupV1Request, mode: SubmitMode) => {
 		if (!groupId) return;
 		setSubmitMode(mode);
 		setFormBanner(null);
 		setServerFieldErrors({});
+		setServerCoachRowErrors({});
 		try {
 			const updated = await dispatch(putGroupV1({id: groupId, body})).unwrap();
 			const values = groupResponseToFormValues(updated);
@@ -262,6 +263,7 @@ const GroupDetailPage: FC = () => {
 					: SAVE_SUCCESS
 			);
 			setClientErrors({});
+			setClientCoachRowErrors({});
 		} catch (error) {
 			const failure = toApiFailure(error);
 			if (failure.kind === "unauthorized") {
@@ -290,8 +292,9 @@ const GroupDetailPage: FC = () => {
 				const revalidate = validateGroupDetailForm(form);
 				if (!revalidate.ok) {
 					setClientErrors(revalidate.errors);
+					setClientCoachRowErrors(revalidate.coachRowErrors);
 					setFormBanner(DETAIL_VALIDATION_BANNER);
-					focusFirstInvalidField(revalidate.errors);
+					focusFirstInvalidField(revalidate.errors, revalidate.coachRowErrors);
 				} else {
 					setFormBanner(DETAIL_VALIDATION_BANNER);
 				}
@@ -309,8 +312,9 @@ const GroupDetailPage: FC = () => {
 		const result = validateGroupDetailForm(form);
 		if (!result.ok) {
 			setClientErrors(result.errors);
+			setClientCoachRowErrors(result.coachRowErrors);
 			setFormBanner(DETAIL_VALIDATION_BANNER);
-			focusFirstInvalidField(result.errors);
+			focusFirstInvalidField(result.errors, result.coachRowErrors);
 			return;
 		}
 		const body = groupFormToPutBody(form, detail.activity_status);
@@ -331,31 +335,68 @@ const GroupDetailPage: FC = () => {
 		setMemberAddFieldError(null);
 	};
 
-	const handleAddMember = async (athleteId: number) => {
-		if (!groupId) return;
+	const handleAddMembers = async (athleteIds: number[]): Promise<number[]> => {
+		if (!groupId || athleteIds.length === 0) return [];
 		setMemberAddBanner(null);
 		setMemberAddFieldError(null);
-		try {
-			await dispatch(addGroupMember({groupId, body: {athlete_id: athleteId}})).unwrap();
-			setMemberModalOpen(false);
+
+		const addedIds: number[] = [];
+		let conflictCount = 0;
+		let requestErrorCount = 0;
+		let otherErrorCount = 0;
+
+		for (const athleteId of athleteIds) {
+			try {
+				await dispatch(addGroupMember({groupId, body: {athlete_id: athleteId}})).unwrap();
+				addedIds.push(athleteId);
+			} catch (error) {
+				const failure = toApiFailure(error);
+				if (failure.kind === "unauthorized") {
+					void dispatch(logoutUser());
+					break;
+				}
+				if (failure.kind === "conflict") {
+					conflictCount += 1;
+					continue;
+				}
+				if (failure.kind === "request") {
+					requestErrorCount += 1;
+					continue;
+				}
+				otherErrorCount += 1;
+			}
+		}
+
+		if (addedIds.length > 0) {
 			await refreshGroupSnapshot();
-		} catch (error) {
-			const failure = toApiFailure(error);
-			if (failure.kind === "unauthorized") {
-				void dispatch(logoutUser());
-				return;
-			}
-			if (failure.kind === "conflict") {
-				setMemberAddBanner(MEMBER_DUPLICATE_BANNER);
-				setMemberAddFieldError(MEMBER_DUPLICATE_FIELD);
-				return;
-			}
-			if (failure.kind === "request") {
-				setMemberAddBanner(MEMBER_ARCHIVED_BANNER);
-				return;
-			}
+		}
+
+		if (addedIds.length === athleteIds.length) {
+			setMemberModalOpen(false);
+			return addedIds;
+		}
+
+		if (addedIds.length > 0) {
+			const skipped = athleteIds.length - addedIds.length;
+			setMemberAddBanner(
+				`Добавлено ${addedIds.length} из ${athleteIds.length}. Не добавлено: ${skipped}. Проверьте очередь и повторите.`
+			);
+			return addedIds;
+		}
+
+		if (conflictCount > 0) {
+			setMemberAddBanner(MEMBER_DUPLICATE_BANNER);
+			setMemberAddFieldError(MEMBER_DUPLICATE_FIELD);
+			return addedIds;
+		}
+		if (requestErrorCount > 0) {
+			setMemberAddBanner(MEMBER_ARCHIVED_BANNER);
+			return addedIds;
+		}
+		if (otherErrorCount > 0) {
 			setMemberAddBanner("Не удалось добавить. Проверьте сеть и попробуйте снова.");
 		}
+		return addedIds;
 	};
 
 	const confirmRemoveMember = async () => {
@@ -454,8 +495,9 @@ const GroupDetailPage: FC = () => {
 		const result = validateGroupDetailForm(form);
 		if (!result.ok) {
 			setClientErrors(result.errors);
+			setClientCoachRowErrors(result.coachRowErrors);
 			setFormBanner(DETAIL_VALIDATION_BANNER);
-			focusFirstInvalidField(result.errors);
+			focusFirstInvalidField(result.errors, result.coachRowErrors);
 			return;
 		}
 		const nextStatus = detail.activity_status === "active" ? "inactive" : "active";
@@ -605,12 +647,15 @@ const GroupDetailPage: FC = () => {
 							mode="detail"
 							form={form}
 							fieldError={fieldError}
+							coachRowError={coachRowError}
+							coachRowErrors={mergedCoachRowErrors}
 							onFieldChange={onFieldChange}
+							onCoachIdsChange={onCoachIdsChange}
 							idPrefix="group-detail"
 							sectionHeading="h2"
 							noteAsTextarea
-							coachOptions={coachSelectOptions}
-							specializationOptions={specializationSelectOptions}
+							coachSeeds={coachSeeds}
+							specializationCurrent={specializationCurrent}
 							showSpecializationArchivedHint={Boolean(detail?.specialization_archived)}
 							fieldsDisabled={submitting}
 						/>
@@ -642,14 +687,19 @@ const GroupDetailPage: FC = () => {
 				onDelete={handleDeleteRule}
 			/>
 
+			<GroupSessionsSection
+				groupId={groupId}
+				onUnauthorized={() => void dispatch(logoutUser())}
+			/>
+
 			<GroupMemberAddModal
 				open={memberModalOpen}
+				groupId={Number(groupId)}
 				submitting={addMemberLoading}
 				bannerError={memberAddBanner}
 				fieldError={memberAddFieldError}
-				excludeAthleteIds={members.map(member => member.athlete_id)}
 				onClose={closeMemberModal}
-				onSubmit={athleteId => void handleAddMember(athleteId)}
+				onSubmit={handleAddMembers}
 				onClearErrors={() => {
 					setMemberAddBanner(null);
 					setMemberAddFieldError(null);

@@ -6,14 +6,8 @@ import {formatCentsRubles} from "./paymentsDisplay";
 export type PaymentRecordKindUi =
 	| "monthly_1"
 	| "monthly_n"
-	| "session_1"
-	| "session_n"
-	| "balance_top_up";
-
-function defaultTopUpCents(row: PaymentOverviewAthleteV1): number {
-	if (row.balance_cents < 0) return -row.balance_cents;
-	return 0;
-}
+	| "sessions_purchase"
+	| "adjustment";
 
 function isExempt(profile: AthleteBillingProfileV1Response): boolean {
 	return profile.is_exempt || profile.tariff_override === "exempt";
@@ -55,33 +49,31 @@ function parsePositiveInt(raw: string, fallback: number): number {
 }
 
 export function suggestedPaymentRecordCents(
-	row: PaymentOverviewAthleteV1,
-	profile: AthleteBillingProfileV1Response | null,
+	_profile: PaymentOverviewAthleteV1,
+	billingProfile: AthleteBillingProfileV1Response | null,
 	pricing: GroupPricingV1Response | null,
 	kindUi: PaymentRecordKindUi,
 	monthsCount: string,
 	sessionsCount: string
 ): number {
-	if (kindUi === "balance_top_up") {
-		return defaultTopUpCents(row);
+	if (kindUi === "adjustment") {
+		return 0;
 	}
 
-	if (!profile || !pricing) {
+	if (!billingProfile || !pricing) {
 		return 0;
 	}
 
 	switch (kindUi) {
 		case "monthly_1":
-			return monthlyUnitCents(profile, pricing);
+			return monthlyUnitCents(billingProfile, pricing);
 		case "monthly_n": {
 			const months = parsePositiveInt(monthsCount, 2);
-			return monthlyUnitCents(profile, pricing) * months;
+			return monthlyUnitCents(billingProfile, pricing) * months;
 		}
-		case "session_1":
-			return sessionUnitCents(profile, pricing);
-		case "session_n": {
-			const sessions = parsePositiveInt(sessionsCount, 2);
-			return sessionUnitCents(profile, pricing) * sessions;
+		case "sessions_purchase": {
+			const sessions = parsePositiveInt(sessionsCount, 1);
+			return sessionUnitCents(billingProfile, pricing) * sessions;
 		}
 		default:
 			return 0;
@@ -92,5 +84,14 @@ export function formatGroupPricingHint(
 	groupName: string,
 	pricing: GroupPricingV1Response
 ): string {
-	return `Цены группы «${groupName}»: месяц ${formatCentsRubles(pricing.monthly_default_cents)} · разовое ${formatCentsRubles(pricing.session_default_cents)}`;
+	return `Тариф группы «${groupName}»: месяц ${formatCentsRubles(pricing.monthly_default_cents)} → ${pricing.sessions_per_month} занятий · разовое ${formatCentsRubles(pricing.session_default_cents)} за занятие`;
+}
+
+export function monthlySessionsPreview(
+	pricing: GroupPricingV1Response | null,
+	monthsCount: string
+): {total: number; formula: string} {
+	const spm = pricing?.sessions_per_month ?? 12;
+	const months = Math.max(1, parsePositiveInt(monthsCount, 1));
+	return {total: months * spm, formula: `${months} × ${spm}`};
 }

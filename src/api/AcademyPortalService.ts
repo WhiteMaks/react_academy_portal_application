@@ -49,13 +49,21 @@ import AthleteBillingProfileV1Response from "./models/payments/AthleteBillingPro
 import PatchAthleteBillingProfileV1Request from "./models/payments/PatchAthleteBillingProfileV1Request";
 import GroupPricingV1Response from "./models/payments/GroupPricingV1Response";
 import PutGroupPricingV1Request from "./models/payments/PutGroupPricingV1Request";
-import GetAthleteWalletV1Response from "./models/payments/GetAthleteWalletV1Response";
+import GetAthleteBillingV1Response from "./models/payments/GetAthleteBillingV1Response";
+import AthletePaymentRecordV1 from "./models/payments/AthletePaymentRecordV1";
 import AthleteSubscriptionV1 from "./models/payments/AthleteSubscriptionV1";
-import WalletLedgerEntryV1 from "./models/payments/WalletLedgerEntryV1";
 import GetSpecializationsV1Response from "./models/specialization/GetSpecializationsV1Response";
 import SpecializationV1Response from "./models/specialization/SpecializationV1Response";
 import PostSpecializationV1Request from "./models/specialization/PostSpecializationV1Request";
 import PutSpecializationV1Request from "./models/specialization/PutSpecializationV1Request";
+import GroupMemberV1Response from "./models/group/GroupMemberV1Response";
+import GetGroupTrainingSessionsV1Response from "./models/group/GetGroupTrainingSessionsV1Response";
+import GroupTrainingSessionV1Response from "./models/group/GroupTrainingSessionV1Response";
+import PostGroupTrainingSessionsCancelV1Request from "./models/group/PostGroupTrainingSessionsCancelV1Request";
+import PostGroupTrainingSessionsRestoreV1Request from "./models/group/PostGroupTrainingSessionsRestoreV1Request";
+import GetDashboardBirthdaysV1Response from "./models/dashboard/GetDashboardBirthdaysV1Response";
+import DashboardBirthdayItemV1 from "./models/dashboard/DashboardBirthdayItemV1";
+import {coalesceOptionalString, isOptionalNullableString} from "./optionalJsonField";
 
 class AcademyPortalService {
 	private static instance: AcademyPortalService | null = null;
@@ -113,6 +121,9 @@ class AcademyPortalService {
 
 	private readonly PAYMENTS: string = this.API + "/payments";
 	private readonly PAYMENTS_V1: string = this.PAYMENTS + this.V1;
+
+	private readonly DASHBOARD: string = this.API + "/dashboard";
+	private readonly DASHBOARD_V1: string = this.DASHBOARD + this.V1;
 
 	private constructor(host: string) {
 		this.host = host;
@@ -233,7 +244,10 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isAthletesListResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return {
+				...data,
+				athletes: data.athletes.map(item => this.normalizeAthleteV1Response(item))
+			};
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -255,7 +269,7 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isAthleteResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return this.normalizeAthleteV1Response(data);
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -283,7 +297,7 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isAthleteResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return this.normalizeAthleteV1Response(data);
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -707,6 +721,7 @@ class AcademyPortalService {
 		hall_id?: number;
 		specialization_id?: number;
 		activity_status?: string;
+		sort?: "name" | "members_desc";
 		limit?: number;
 		offset?: number;
 	}): Promise<GetGroupsV1Response> {
@@ -718,6 +733,7 @@ class AcademyPortalService {
 			search.set("specialization_id", String(params.specialization_id));
 		}
 		if (params.activity_status?.trim()) search.set("activity_status", params.activity_status.trim());
+		if (params.sort) search.set("sort", params.sort);
 		if (params.limit !== undefined) search.set("limit", String(params.limit));
 		if (params.offset !== undefined) search.set("offset", String(params.offset));
 		const query = search.toString();
@@ -820,6 +836,41 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getGroupMemberCandidatesV1(
+		groupId: number | string,
+		params: {q?: string; limit?: number; offset?: number}
+	): Promise<GetAthletesV1Response> {
+		const search = new URLSearchParams();
+		if (params.q?.trim()) search.set("q", params.q.trim());
+		if (params.limit !== undefined) search.set("limit", String(params.limit));
+		if (params.offset !== undefined) search.set("offset", String(params.offset));
+		const query = search.toString();
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(String(groupId))}/members/candidates/v1` +
+			(query ? `?${query}` : "");
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isAthletesListResponse(data)) throw new ApiError("service", response.status);
+			return {
+				...data,
+				athletes: data.athletes.map(item => this.normalizeAthleteV1Response(item))
+			};
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
 	public async getGroupMembersV1(groupId: string): Promise<GetGroupMembersV1Response> {
 		const url = `${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/members/v1`;
 		let response: Response;
@@ -835,7 +886,9 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isGroupMembersResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return {
+				members: data.members.map(member => this.normalizeGroupMemberV1Response(member))
+			};
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -876,6 +929,82 @@ class AcademyPortalService {
 		if (response.status === 401) throw new ApiError("unauthorized", response.status);
 		if (response.status === 403) throw new ApiError("forbidden", response.status);
 		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+	}
+
+	public async getGroupTrainingSessionsV1(
+		groupId: string,
+		params: {from: string; to: string}
+	): Promise<GetGroupTrainingSessionsV1Response> {
+		const search = new URLSearchParams();
+		search.set("from", params.from);
+		search.set("to", params.to);
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/sessions/v1?${search.toString()}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isGroupTrainingSessionsListResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async cancelGroupTrainingSessionsV1(
+		groupId: string,
+		request: PostGroupTrainingSessionsCancelV1Request
+	): Promise<void> {
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/sessions/v1/cancel`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+	}
+
+	public async restoreGroupTrainingSessionsV1(
+		groupId: string,
+		request: PostGroupTrainingSessionsRestoreV1Request
+	): Promise<void> {
+		const url =
+			`${this.host}${this.GROUPS_V1}/${encodeURIComponent(groupId)}/sessions/v1/restore`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
 		if (!response.ok) throw new ApiError("service", response.status);
 	}
 
@@ -1049,6 +1178,35 @@ class AcademyPortalService {
 		}
 	}
 
+	public async getDashboardBirthdaysV1(params: {
+		window_days?: number;
+		anchor_date?: string;
+	} = {}): Promise<GetDashboardBirthdaysV1Response> {
+		const search = new URLSearchParams();
+		if (params.window_days !== undefined) search.set("window_days", String(params.window_days));
+		if (params.anchor_date) search.set("anchor_date", params.anchor_date);
+		const qs = search.toString();
+		const url = `${this.host}${this.DASHBOARD_V1}/birthdays${qs ? `?${qs}` : ""}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isDashboardBirthdaysResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
 	public async getPaymentsOverviewV1(params: {
 		q?: string;
 		billing_mode?: string;
@@ -1106,14 +1264,14 @@ class AcademyPortalService {
 		}
 	}
 
-	public async getAthleteWalletV1(
+	public async getAthleteBillingV1(
 		athleteId: string,
-		params?: {ledger_limit?: number}
-	): Promise<GetAthleteWalletV1Response> {
+		params?: {payment_limit?: number}
+	): Promise<GetAthleteBillingV1Response> {
 		const search = new URLSearchParams();
-		if (params?.ledger_limit != null) search.set("ledger_limit", String(params.ledger_limit));
+		if (params?.payment_limit != null) search.set("payment_limit", String(params.payment_limit));
 		const qs = search.toString();
-		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/wallet${qs ? `?${qs}` : ""}`;
+		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/billing${qs ? `?${qs}` : ""}`;
 		let response: Response;
 		try {
 			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
@@ -1126,7 +1284,7 @@ class AcademyPortalService {
 		if (!response.ok) throw new ApiError("service", response.status);
 		try {
 			const data: unknown = await response.json();
-			if (!this.isAthleteWalletResponse(data)) throw new ApiError("service", response.status);
+			if (!this.isAthleteBillingResponse(data)) throw new ApiError("service", response.status);
 			return data;
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
@@ -1362,7 +1520,7 @@ class AcademyPortalService {
 		try {
 			const data: unknown = await response.json();
 			if (!this.isAthleteResponse(data)) throw new ApiError("service", response.status);
-			return data;
+			return this.normalizeAthleteV1Response(data);
 		} catch (error) {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
@@ -1421,6 +1579,14 @@ class AcademyPortalService {
 		return typeof value === "object" && value !== null;
 	}
 
+	private normalizeAthleteV1Response(athlete: AthleteV1Response): AthleteV1Response {
+		return {...athlete, phone: coalesceOptionalString(athlete.phone)};
+	}
+
+	private normalizeGroupMemberV1Response(member: GroupMemberV1Response): GroupMemberV1Response {
+		return {...member, phone: coalesceOptionalString(member.phone)};
+	}
+
 	private isUserResponse(value: unknown): value is GetUserV1Response {
 		return this.isRecord(value) && typeof value.id === "number" &&
 			typeof value.username === "string" && typeof value.role === "string";
@@ -1436,7 +1602,7 @@ class AcademyPortalService {
 			typeof value.last_name === "string" &&
 			typeof value.first_name === "string" &&
 			typeof value.birth_date === "string" &&
-			typeof value.phone === "string" &&
+			isOptionalNullableString(value.phone) &&
 			typeof value.activity_status === "string";
 	}
 
@@ -1537,18 +1703,21 @@ class AcademyPortalService {
 	}
 
 	private isGroupResponse(value: unknown): value is GroupV1Response {
-		return this.isRecord(value) &&
+		return (
+			this.isRecord(value) &&
 			typeof value.id === "number" &&
 			typeof value.name === "string" &&
-			typeof value.coach_id === "number" &&
 			typeof value.hall_id === "number" &&
 			typeof value.specialization_id === "number" &&
 			typeof value.specialization_name === "string" &&
 			typeof value.specialization_archived === "boolean" &&
 			typeof value.activity_status === "string" &&
 			typeof value.members_count === "number" &&
-			this.isGroupCoachEmbed(value.coach) &&
-			this.isGroupHallEmbed(value.hall);
+			Array.isArray(value.coaches) &&
+			value.coaches.length >= 1 &&
+			value.coaches.every(item => this.isGroupCoachEmbed(item)) &&
+			this.isGroupHallEmbed(value.hall)
+		);
 	}
 
 	private isGroupsListResponse(value: unknown): value is GetGroupsV1Response {
@@ -1564,7 +1733,8 @@ class AcademyPortalService {
 			typeof value.athlete_id === "number" &&
 			typeof value.last_name === "string" &&
 			typeof value.first_name === "string" &&
-			typeof value.phone === "string" &&
+			isOptionalNullableString(value.phone) &&
+			isOptionalNullableString(value.patronymic) &&
 			typeof value.birth_date === "string" &&
 			typeof value.activity_status === "string";
 	}
@@ -1590,6 +1760,55 @@ class AcademyPortalService {
 			value.rules.every(item => this.isGroupScheduleRuleResponse(item));
 	}
 
+	private isGroupTrainingSessionCoachEmbed(value: unknown): boolean {
+		return (
+			this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.last_name === "string" &&
+			typeof value.first_name === "string"
+		);
+	}
+
+	private isGroupTrainingSessionHallEmbed(value: unknown): boolean {
+		return (
+			this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.name === "string" &&
+			typeof value.branch_id === "number" &&
+			typeof value.branch_name === "string"
+		);
+	}
+
+	private isGroupTrainingSessionStatus(value: unknown): boolean {
+		return value === "scheduled" || value === "cancelled";
+	}
+
+	private isGroupTrainingSessionResponse(value: unknown): value is GroupTrainingSessionV1Response {
+		return (
+			this.isRecord(value) &&
+			typeof value.rule_id === "number" &&
+			typeof value.occurrence_date === "string" &&
+			typeof value.start_time === "string" &&
+			typeof value.end_time === "string" &&
+			this.isGroupTrainingSessionStatus(value.status) &&
+			this.isGroupTrainingSessionHallEmbed(value.hall) &&
+			Array.isArray(value.coaches) &&
+			value.coaches.every(item => this.isGroupTrainingSessionCoachEmbed(item)) &&
+			(value.session_id === undefined || typeof value.session_id === "number")
+		);
+	}
+
+	private isGroupTrainingSessionsListResponse(value: unknown): value is GetGroupTrainingSessionsV1Response {
+		return (
+			this.isRecord(value) &&
+			Array.isArray(value.sessions) &&
+			value.sessions.every(item => this.isGroupTrainingSessionResponse(item)) &&
+			typeof value.from === "string" &&
+			typeof value.to === "string" &&
+			typeof value.total === "number"
+		);
+	}
+
 	private isScheduleEventCoachEmbed(value: unknown): boolean {
 		return this.isRecord(value) &&
 			typeof value.id === "number" &&
@@ -1606,7 +1825,8 @@ class AcademyPortalService {
 	}
 
 	private isScheduleEventResponse(value: unknown): value is ScheduleEventV1Response {
-		return this.isRecord(value) &&
+		return (
+			this.isRecord(value) &&
 			typeof value.occurrence_date === "string" &&
 			typeof value.start_time === "string" &&
 			typeof value.end_time === "string" &&
@@ -1614,8 +1834,12 @@ class AcademyPortalService {
 			typeof value.group_name === "string" &&
 			typeof value.rule_id === "number" &&
 			typeof value.recurrence === "string" &&
-			this.isScheduleEventCoachEmbed(value.coach) &&
-			this.isScheduleEventHallEmbed(value.hall);
+			Array.isArray(value.coaches) &&
+			value.coaches.length >= 1 &&
+			value.coaches.every(item => this.isScheduleEventCoachEmbed(item)) &&
+			this.isScheduleEventHallEmbed(value.hall) &&
+			(value.cancelled === undefined || typeof value.cancelled === "boolean")
+		);
 	}
 
 	private isScheduleFilterBranchOption(value: unknown): value is ScheduleFilterBranchOptionV1 {
@@ -1674,7 +1898,12 @@ class AcademyPortalService {
 	}
 
 	private isAttendanceSessionPhase(value: unknown): boolean {
-		return value === "completed" || value === "in_progress" || value === "upcoming";
+		return (
+			value === "completed" ||
+			value === "in_progress" ||
+			value === "upcoming" ||
+			value === "cancelled"
+		);
 	}
 
 	private isAttendanceSessionSummaryRow(value: unknown): value is AttendanceSessionSummaryV1Response {
@@ -1691,7 +1920,8 @@ class AcademyPortalService {
 			typeof value.absent === "number" &&
 			typeof value.sick === "number" &&
 			typeof value.unmarked === "number" &&
-			this.isAttendanceSessionPhase(value.session_phase);
+			this.isAttendanceSessionPhase(value.session_phase) &&
+			typeof value.cancelled === "boolean";
 	}
 
 	private isAttendanceSessionsSummaryList(value: unknown): value is AttendanceSessionSummaryV1Response[] {
@@ -1750,18 +1980,56 @@ class AcademyPortalService {
 			typeof value.last_name === "string" &&
 			typeof value.first_name === "string" &&
 			typeof value.billing_mode === "string" &&
-			typeof value.balance_cents === "number" &&
-			typeof value.training_access_when_in_debt === "string";
+			typeof value.sessions_remaining === "number" &&
+			typeof value.training_access_when_in_debt === "string" &&
+			typeof value.active_batches_count === "number" &&
+			typeof value.activity_status === "string";
 	}
 
 	private isPaymentsOverviewResponse(value: unknown): value is GetPaymentsOverviewV1Response {
 		return this.isRecord(value) &&
-			Array.isArray(value.negative_balance) &&
-			Array.isArray(value.subscription_expiring) &&
-			Array.isArray(value.no_coverage) &&
-			value.negative_balance.every(row => this.isPaymentOverviewRow(row)) &&
-			value.subscription_expiring.every(row => this.isPaymentOverviewRow(row)) &&
-			value.no_coverage.every(row => this.isPaymentOverviewRow(row));
+			Array.isArray(value.sessions_low) &&
+			Array.isArray(value.no_sessions) &&
+			value.sessions_low.every(row => this.isPaymentOverviewRow(row)) &&
+			value.no_sessions.every(row => this.isPaymentOverviewRow(row));
+	}
+
+	private isDashboardBirthdayItem(value: unknown): value is DashboardBirthdayItemV1 {
+		if (!this.isRecord(value)) return false;
+		const personKind = value.person_kind;
+		if (personKind !== "athlete" && personKind !== "coach") return false;
+		const relative = value.relative_label;
+		if (
+			relative !== undefined &&
+			relative !== null &&
+			relative !== "today" &&
+			relative !== "yesterday" &&
+			relative !== "tomorrow"
+		) {
+			return false;
+		}
+		return (
+			typeof value.id === "number" &&
+			typeof value.last_name === "string" &&
+			typeof value.first_name === "string" &&
+			isOptionalNullableString(value.patronymic) &&
+			typeof value.birth_date === "string" &&
+			typeof value.occurrence_date === "string" &&
+			typeof value.day_offset === "number" &&
+			typeof value.turning_age === "number"
+		);
+	}
+
+	private isDashboardBirthdaysResponse(value: unknown): value is GetDashboardBirthdaysV1Response {
+		return (
+			this.isRecord(value) &&
+			typeof value.anchor_date === "string" &&
+			typeof value.window_days === "number" &&
+			typeof value.from_date === "string" &&
+			typeof value.to_date === "string" &&
+			Array.isArray(value.items) &&
+			value.items.every(item => this.isDashboardBirthdayItem(item))
+		);
 	}
 
 	private isPaymentRecordResponse(value: unknown): value is PaymentRecordV1Response {
@@ -1773,7 +2041,17 @@ class AcademyPortalService {
 			typeof value.paid_at === "string" &&
 			typeof value.method === "string" &&
 			typeof value.created_at === "string" &&
-			typeof value.balance_cents_after === "number";
+			typeof value.sessions_remaining_after === "number";
+	}
+
+	private isAthletePaymentRecordResponse(value: unknown): value is AthletePaymentRecordV1 {
+		return this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.kind === "string" &&
+			typeof value.amount_cents === "number" &&
+			typeof value.paid_at === "string" &&
+			typeof value.method === "string" &&
+			typeof value.created_at === "string";
 	}
 
 	private isAthleteSubscriptionResponse(value: unknown): value is AthleteSubscriptionV1 {
@@ -1785,24 +2063,29 @@ class AcademyPortalService {
 			typeof value.updated_at === "string";
 	}
 
-	private isWalletLedgerEntryResponse(value: unknown): value is WalletLedgerEntryV1 {
-		return this.isRecord(value) &&
-			typeof value.id === "number" &&
-			typeof value.entry_kind === "string" &&
-			typeof value.amount_cents === "number" &&
-			typeof value.balance_after_cents === "number" &&
-			typeof value.created_at === "string";
+	private isAthleteBillingActivityResponse(value: unknown): value is import("./models/payments/AthleteBillingActivityV1").default {
+		if (!this.isRecord(value) || typeof value.occurred_at !== "string" || typeof value.type !== "string") {
+			return false;
+		}
+		if (value.type === "payment") {
+			return typeof value.kind === "string";
+		}
+		if (value.type === "session_debit") {
+			return typeof value.session_date === "string";
+		}
+		return false;
 	}
 
-	private isAthleteWalletResponse(value: unknown): value is GetAthleteWalletV1Response {
+	private isAthleteBillingResponse(value: unknown): value is GetAthleteBillingV1Response {
 		return this.isRecord(value) &&
 			typeof value.athlete_id === "number" &&
-			typeof value.balance_cents === "number" &&
-			(value.ledger_total_count === undefined || typeof value.ledger_total_count === "number") &&
+			typeof value.sessions_remaining === "number" &&
 			Array.isArray(value.subscriptions) &&
-			Array.isArray(value.ledger) &&
+			Array.isArray(value.payment_records) &&
+			Array.isArray(value.activity) &&
 			value.subscriptions.every(item => this.isAthleteSubscriptionResponse(item)) &&
-			value.ledger.every(item => this.isWalletLedgerEntryResponse(item));
+			value.payment_records.every(item => this.isAthletePaymentRecordResponse(item)) &&
+			value.activity.every(item => this.isAthleteBillingActivityResponse(item));
 	}
 
 	private isAthleteBillingProfileResponse(value: unknown): value is AthleteBillingProfileV1Response {
@@ -1836,6 +2119,7 @@ class AcademyPortalService {
 			typeof value.group_id === "number" &&
 			typeof value.monthly_default_cents === "number" &&
 			typeof value.session_default_cents === "number" &&
+			typeof value.sessions_per_month === "number" &&
 			typeof value.effective_from === "string" &&
 			typeof value.updated_at === "string";
 	}

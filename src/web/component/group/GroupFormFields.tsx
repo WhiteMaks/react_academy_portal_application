@@ -7,24 +7,36 @@ import {
 } from "../../../api/constants/groupFieldLimits";
 import TextField from "../common/text_field/TextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
-import {formatGroupCoachName, formatHallWithBranch} from "../../util/groupDisplay";
+import {formatHallWithBranch} from "../../util/groupDisplay";
+import AcademyPortalService from "../../../api/AcademyPortalService";
+import {SPECIALIZATIONS_SEARCH_Q_MAX_LEN} from "../../../api/constants/specializationFieldLimits";
 import CoachV1Response from "../../../api/models/coach/CoachV1Response";
 import HallV1Response from "../../../api/models/hall/HallV1Response";
-import {SpecializationSelectOption} from "../../../api/util/mergeCurrentSpecializationOption";
-import {GroupFormField, GroupFormValues} from "./groupFormTypes";
+import SpecializationV1Response from "../../../api/models/specialization/SpecializationV1Response";
+import {searchSpecializationsV1Page} from "../../../api/util/searchSpecializationsV1Page";
+import SearchListComboboxField from "../common/search_list_combobox/SearchListComboboxField";
+import GroupCoachesFields from "./GroupCoachesFields";
+import {GroupCoachRowErrors, GroupFormField, GroupFormValues} from "./groupFormTypes";
 
 export type GroupFormFieldsProps = {
 	form: GroupFormValues;
 	fieldError: (field: GroupFormField) => string | undefined;
+	coachRowError: (index: number) => string | undefined;
+	coachRowErrors?: GroupCoachRowErrors;
 	onFieldChange: (key: keyof GroupFormValues, value: string) => void;
+	onCoachIdsChange: (coachIds: string[]) => void;
 	idPrefix?: string;
 	sectionHeading?: "h2" | "h3";
 	noteAsTextarea?: boolean;
 	fieldsDisabled?: boolean;
 	mode: "create" | "detail";
-	coachOptions: CoachV1Response[];
+	coachSeeds: CoachV1Response[];
 	hallOptions?: HallV1Response[];
-	specializationOptions: SpecializationSelectOption[];
+	specializationCurrent?: {
+		id: number;
+		name: string;
+		archived?: boolean;
+	};
 	showSpecializationArchivedHint?: boolean;
 	showSectionLead?: boolean;
 };
@@ -32,21 +44,36 @@ export type GroupFormFieldsProps = {
 const GroupFormFields: FC<GroupFormFieldsProps> = ({
 	form,
 	fieldError,
+	coachRowError,
+	coachRowErrors = {},
 	onFieldChange,
+	onCoachIdsChange,
 	idPrefix = "group",
 	sectionHeading = "h3",
 	noteAsTextarea = false,
 	fieldsDisabled = false,
 	mode,
-	coachOptions,
+	coachSeeds,
 	hallOptions = [],
-	specializationOptions,
+	specializationCurrent,
 	showSpecializationArchivedHint = false,
 	showSectionLead = false
 }) => {
 	const SectionTitle = sectionHeading;
 	const blockTitleId = `${idPrefix}-group-block-title`;
-	const specsEmpty = specializationOptions.length === 0;
+
+	const specializationLabelForValue = (id: string): string | undefined => {
+		if (!specializationCurrent || String(specializationCurrent.id) !== id) return undefined;
+		if (specializationCurrent.archived) {
+			return `${specializationCurrent.name} (в архиве)`;
+		}
+		return specializationCurrent.name;
+	};
+
+	const fetchSpecializations = async (q: string, offset: number) => {
+		const page = await searchSpecializationsV1Page(AcademyPortalService.getInstance(), {q, offset});
+		return {items: page.specializations, total: page.total};
+	};
 
 	const renderSelectField = (
 		name: GroupFormField,
@@ -77,7 +104,7 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 					autoComplete="off"
 					value={value}
 					required={required}
-					disabled={fieldsDisabled || (name === "specialization_id" && specsEmpty)}
+					disabled={fieldsDisabled}
 					aria-invalid={Boolean(error)}
 					aria-labelledby={`${id}-label`}
 					aria-describedby={errorId}
@@ -101,11 +128,6 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 		);
 	};
 
-	const coachSelectOptions = coachOptions.map(coach => ({
-		value: String(coach.id),
-		label: formatGroupCoachName(coach.first_name, coach.last_name, coach.patronymic)
-	}));
-
 	const hallSelectOptions = hallOptions.map(hall => ({
 		value: String(hall.id),
 		label: formatHallWithBranch({
@@ -120,8 +142,8 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 		<div className="academy-modal__sections">
 			{showSectionLead ? (
 				<span className="academy-modal__section-lead">
-					На создании обязательны название, активный тренер и активный зал. Расписание
-					задаётся на карточке группы.
+					На создании обязательны название, направление (специализация), минимум один активный
+					тренер, активный зал и лимит мест. Расписание задаётся на карточке группы.
 				</span>
 			) : null}
 			<section className="academy-modal__section" aria-labelledby={blockTitleId}>
@@ -145,14 +167,16 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 						readOnly={fieldsDisabled}
 						onChange={event => onFieldChange("name", event.target.value)}
 					/>
-					{renderSelectField(
-						"coach_id",
-						"Тренер",
-						form.coach_id,
-						true,
-						coachSelectOptions,
-						"Выберите тренера"
-					)}
+					<GroupCoachesFields
+						idPrefix={idPrefix}
+						mode={mode}
+						coachIds={form.coach_ids}
+						coachSeeds={coachSeeds}
+						coachRowError={coachRowError}
+						blockInvalid={Object.keys(coachRowErrors).length > 0}
+						disabled={fieldsDisabled}
+						onCoachIdsChange={onCoachIdsChange}
+					/>
 					{mode === "create" ? (
 						renderSelectField(
 							"hall_id",
@@ -187,20 +211,32 @@ const GroupFormFields: FC<GroupFormFieldsProps> = ({
 						</label>
 					)}
 					<div>
-						{renderSelectField(
-							"specialization_id",
-							"Направление",
-							form.specialization_id,
-							true,
-							specializationOptions,
-							"Выберите специализацию"
-						)}
-						{mode === "create" && specsEmpty ? (
+						<SearchListComboboxField<SpecializationV1Response>
+							id={`${idPrefix}-specialization_id`}
+							name="specialization_id"
+							label="Направление"
+							showRequiredIndicator
+							required
+							value={form.specialization_id}
+							disabled={fieldsDisabled}
+							error={fieldError("specialization_id")}
+							placeholder="Название направления"
+							searchMaxLength={SPECIALIZATIONS_SEARCH_Q_MAX_LEN}
+							listboxAriaLabel="Специализации"
+							emptySearchMessage="Направление не найдено"
+							emptyListMessage="Введите запрос или прокрутите список"
+							fetchPage={fetchSpecializations}
+							getItemId={spec => spec.id}
+							getItemLabel={spec => spec.name}
+							getLabelForValue={specializationLabelForValue}
+							onChange={id => onFieldChange("specialization_id", id)}
+						/>
+						{mode === "create" ? (
 							<p className="academy-field__hint">
+								Нет нужного направления?{" "}
 								<Link className="btn btn--link" to="/specializations" onClick={event => event.stopPropagation()}>
-									Добавьте специализацию
-								</Link>{" "}
-								в справочнике, чтобы создать группу.
+									Добавьте в справочнике
+								</Link>
 							</p>
 						) : null}
 						{showSpecializationArchivedHint ? (

@@ -1,6 +1,6 @@
 import React, {FC} from "react";
 import ScheduleEventV1Response from "../../../api/models/schedule/ScheduleEventV1Response";
-import {formatGroupCoachName} from "../../util/groupDisplay";
+import {formatGroupCoachesNames} from "../../util/groupDisplay";
 import {formatScheduleTimeRange} from "../../util/groupScheduleDisplay";
 import {eventKey, formatEventAriaLabel} from "../../util/scheduleEventLogic";
 
@@ -19,13 +19,11 @@ const ScheduleEventCard: FC<ScheduleEventCardProps> = ({
 	selected,
 	onSelect
 }) => {
-	const coachName = formatGroupCoachName(
-		event.coach.first_name,
-		event.coach.last_name,
-		event.coach.patronymic
-	);
+	const coachName = formatGroupCoachesNames(event.coaches);
+	const cancelled = Boolean(event.cancelled);
 	const className = [
 		"schedule-event",
+		cancelled ? "schedule-event--cancelled" : "",
 		overlap ? "schedule-event--overlap" : "",
 		inactiveGroup ? "schedule-event--inactive" : "",
 		selected ? "schedule-event--selected" : ""
@@ -48,10 +46,16 @@ const ScheduleEventCard: FC<ScheduleEventCardProps> = ({
 			className={className}
 			data-group-id={event.group_id}
 			data-rule-id={event.rule_id}
+			data-cancelled={cancelled ? "true" : undefined}
 			aria-pressed={selected}
 			aria-label={formatEventAriaLabel(event)}
 			onClick={() => onSelect(event)}
 		>
+			{cancelled ? (
+				<span className="session-slot-status session-slot-status--cancelled schedule-event__status">
+					Отменено
+				</span>
+			) : null}
 			<span className="schedule-event__title">{event.group_name}</span>
 			<span className="schedule-event__time">
 				{formatScheduleTimeRange(event.start_time, event.end_time)}

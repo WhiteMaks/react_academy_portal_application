@@ -17,6 +17,7 @@ import {
 	attendanceSessionDateTimeAttr,
 	formatAttendanceDetailSessionLine
 } from "../../util/attendanceSessionDisplay";
+import {AdminNavSvgIcon} from "../../component/app_shell/adminNavIcons";
 import {parseOccurrenceDateParam, useAttendanceOccurrenceDate} from "../../util/attendanceSessionDate";
 
 const LOAD_ERROR =
@@ -27,6 +28,7 @@ const SAVE_ERROR = "Не удалось сохранить отметки. Пр�
 const SAVE_SUCCESS = "Отметки сохранены";
 const SAVE_VALIDATION =
 	"Не удалось сохранить: проверьте, что все отмеченные спортсмены ещё в группе.";
+const SESSION_CANCELLED_COPY = "Тренировка отменена. Отметки посещаемости недоступны.";
 
 type LocalMarks = Record<number, AttendanceStatus | null>;
 
@@ -81,7 +83,7 @@ const AttendanceGroupPage: FC = () => {
 	const [pageSuccess, setPageSuccess] = useState<string | null>(null);
 	const [saveWarning, setSaveWarning] = useState<string | null>(null);
 	const [paymentAlerts, setPaymentAlerts] = useState<Map<number, AthletePaymentAlertV1>>(new Map());
-	const [walletWarnings, setWalletWarnings] = useState<Map<number, AttendanceWarningV1>>(new Map());
+	const [sessionsWarnings, setSessionsWarnings] = useState<Map<number, AttendanceWarningV1>>(new Map());
 
 	const athleteIds = useMemo(() => members.map(member => member.athlete_id), [members]);
 	const isDirty = useMemo(
@@ -104,14 +106,29 @@ const AttendanceGroupPage: FC = () => {
 		setSaveBanner(null);
 		setPageSuccess(null);
 		setSaveWarning(null);
-		setWalletWarnings(new Map());
+		setSessionsWarnings(new Map());
 		try {
-			const [group, membersResponse, attendanceResponse, summaryRows] = await Promise.all([
+			const [group, membersResponse, attendanceResponse] = await Promise.all([
 				service.getGroupV1(groupId),
 				service.getGroupMembersV1(groupId),
-				service.getGroupAttendanceV1(groupId, sessionId),
-				service.getAttendanceSessionsSummaryV1(listOccurrenceDate).catch(() => [])
+				service.getGroupAttendanceV1(groupId, sessionId)
 			]);
+			const summaryRows = await service
+				.getAttendanceSessionsSummaryV1(attendanceResponse.occurrence_date)
+				.catch(() => []);
+			const summaryMatch = summaryRows.find(row => row.session_id === sessionId);
+			if (summaryMatch?.cancelled) {
+				setGroupTitle(group.name);
+				setOccurrenceDate(attendanceResponse.occurrence_date);
+				setStartTime(attendanceResponse.start_time);
+				setEndTime(attendanceResponse.end_time);
+				setMembers([]);
+				setLocalMarks({});
+				setServerMarks({});
+				setSessionPhase(null);
+				setErrorKind("cancelled");
+				return;
+			}
 			const memberList = membersResponse.members;
 			const marks = marksFromResponse(memberList, attendanceResponse.marks);
 			setGroupTitle(group.name);
@@ -123,7 +140,6 @@ const AttendanceGroupPage: FC = () => {
 			setServerMarks(marks);
 			const alerts = attendanceResponse.payment_alerts ?? [];
 			setPaymentAlerts(new Map(alerts.map(alert => [alert.athlete_id, alert])));
-			const summaryMatch = summaryRows.find(row => row.session_id === sessionId);
 			setSessionPhase(summaryMatch?.session_phase ?? null);
 		} catch (error) {
 			const failure = toApiFailure(error);
@@ -145,7 +161,7 @@ const AttendanceGroupPage: FC = () => {
 		} finally {
 			setLoading(false);
 		}
-	}, [dispatch, groupId, listOccurrenceDate, service, sessionId]);
+	}, [dispatch, groupId, service, sessionId]);
 
 	useEffect(() => {
 		void loadData();
@@ -167,7 +183,7 @@ const AttendanceGroupPage: FC = () => {
 		};
 	}, [backHref, groupTitle, setCrumbTrail, setMobileTitleOverride]);
 
-	const onStatus = (athleteId: number, status: AttendanceStatus) => {
+	const onStatus = (athleteId: number, status: AttendanceStatus | null) => {
 		setPageSuccess(null);
 		setSaveBanner(null);
 		setLocalMarks(prev => ({...prev, [athleteId]: status}));
@@ -197,12 +213,12 @@ const AttendanceGroupPage: FC = () => {
 			const alerts = response.payment_alerts ?? [];
 			setPaymentAlerts(new Map(alerts.map(alert => [alert.athlete_id, alert])));
 			const warnings = response.warnings ?? [];
-			setWalletWarnings(new Map(warnings.map(warning => [warning.athlete_id, warning])));
+			setSessionsWarnings(new Map(warnings.map(warning => [warning.athlete_id, warning])));
 			setPageSuccess(SAVE_SUCCESS);
 			if (warnings.length > 0) {
 				const count = new Set(warnings.map(warning => warning.athlete_id)).size;
 				setSaveWarning(
-					`После сохранения: у ${count} спортсменов есть предупреждения по кошельку. Явка сохранена — отметки не блокируются.`
+					`После сохранения: у ${count} спортсменов есть предупреждения по посещениям. Явка сохранена — отметки не блокируются.`
 				);
 			}
 		} catch (error) {
@@ -212,7 +228,12 @@ const AttendanceGroupPage: FC = () => {
 				return;
 			}
 			if (failure.kind === "request") {
-				setSaveBanner(SAVE_VALIDATION);
+				const code = failure.message?.toLowerCase() ?? "";
+				if (code.includes("session_cancelled") || code.includes("cancelled")) {
+					setSaveBanner(SESSION_CANCELLED_COPY);
+				} else {
+					setSaveBanner(SAVE_VALIDATION);
+				}
 			} else if (failure.kind === "forbidden") {
 				setSaveBanner(FORBIDDEN_COPY);
 			} else {
@@ -225,6 +246,7 @@ const AttendanceGroupPage: FC = () => {
 
 	const loadAlert = useMemo(() => {
 		if (errorKind === "forbidden") return FORBIDDEN_COPY;
+		if (errorKind === "cancelled") return SESSION_CANCELLED_COPY;
 		if (errorKind === "session") return SESSION_LOAD_ERROR;
 		if (errorKind) return LOAD_ERROR;
 		return null;
@@ -281,12 +303,12 @@ const AttendanceGroupPage: FC = () => {
 			{loadAlert ? (
 				<p className="academy-alert academy-alert--error" role="alert">
 					{loadAlert}{" "}
-					{errorKind !== "forbidden" && errorKind !== "session" ? (
+					{errorKind !== "forbidden" && errorKind !== "session" && errorKind !== "cancelled" ? (
 						<button type="button" className="btn btn--small" onClick={() => void loadData()}>
 							Повторить
 						</button>
 					) : null}
-					{errorKind === "session" ? (
+					{errorKind === "session" || errorKind === "cancelled" ? (
 						<Link className="btn btn--small" to={backHref}>
 						← К списку
 						</Link>
@@ -307,7 +329,7 @@ const AttendanceGroupPage: FC = () => {
 			) : null}
 
 			{saveWarning ? (
-				<p className="academy-alert academy-alert--notice attendance-wallet-banner" role="status">
+				<p className="academy-alert academy-alert--notice attendance-sessions-banner" role="status">
 					{saveWarning}
 				</p>
 			) : null}
@@ -328,7 +350,7 @@ const AttendanceGroupPage: FC = () => {
 				{isEmpty ? (
 					<div className="attendance-empty" role="status">
 						<span className="attendance-empty__icon" aria-hidden="true">
-							♙
+							<AdminNavSvgIcon iconKey="athletes"/>
 						</span>
 						В этой группе пока нет спортсменов
 					</div>
@@ -342,7 +364,7 @@ const AttendanceGroupPage: FC = () => {
 								member={member}
 								status={localMarks[member.athlete_id] ?? null}
 								paymentAlert={paymentAlerts.get(member.athlete_id)}
-								walletWarning={walletWarnings.get(member.athlete_id)}
+								sessionsWarning={sessionsWarnings.get(member.athlete_id)}
 								onStatus={status => onStatus(member.athlete_id, status)}
 							/>
 						))}
@@ -351,8 +373,8 @@ const AttendanceGroupPage: FC = () => {
 
 				<footer className="attendance-panel__foot attendance-panel__foot--sticky">
 					<p className="attendance-panel__disclaimer">
-						При «Пришёл»: месячный → без списания; иначе пакет → −1 занятие; иначе разовое с баланса
-						(возможен минус). Отсутствие покрытия не блокирует явку.
+						При «Пришёл» списывается одно занятие. Если занятий не осталось, отметку всё равно можно
+						сохранить — с предупреждением, если это разрешено в тарифе спортсмена.
 					</p>
 					<div className="attendance-panel__save">
 						<button

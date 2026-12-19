@@ -14,4 +14,5 @@ export default interface AttendanceSessionSummaryV1Response {
 	sick: number;
 	unmarked: number;
 	session_phase: AttendanceSessionPhase;
+	cancelled: boolean;
 }

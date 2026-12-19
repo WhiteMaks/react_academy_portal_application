@@ -6,24 +6,63 @@ import {
 	GROUP_NAME_MAX_LEN,
 	GROUP_NOTE_MAX_LEN
 } from "../../../api/constants/groupFieldLimits";
-import {GroupFormFieldErrors, GroupFormValues} from "./groupFormTypes";
+import {GroupCoachRowErrors, GroupFormFieldErrors, GroupFormValues} from "./groupFormTypes";
 
 const tooLong = (value: string, max: number) => value.trim().length > max;
 
+export type GroupFormValidateFailure = {
+	ok: false;
+	errors: GroupFormFieldErrors;
+	coachRowErrors: GroupCoachRowErrors;
+};
+
 export type GroupFormValidateResult =
 	| {ok: true; body: PostGroupV1Request}
-	| {ok: false; errors: GroupFormFieldErrors};
+	| GroupFormValidateFailure;
 
-const sharedScalarValidation = (form: GroupFormValues, errors: GroupFormFieldErrors, includeHall: boolean) => {
+const parseCoachIds = (coachIds: string[]): {ids: number[] | null; coachRowErrors: GroupCoachRowErrors} => {
+	const coachRowErrors: GroupCoachRowErrors = {};
+	const parsed: number[] = [];
+	const seen = new Map<number, number>();
+
+	for (let index = 0; index < coachIds.length; index++) {
+		const raw = coachIds[index].trim();
+		if (!raw) {
+			coachRowErrors[index] = "Выберите тренера";
+			continue;
+		}
+		const id = Number(raw);
+		if (!Number.isSafeInteger(id) || id <= 0) {
+			coachRowErrors[index] = "Выберите тренера";
+			continue;
+		}
+		if (seen.has(id)) {
+			coachRowErrors[index] = "Тренер указан дважды";
+			continue;
+		}
+		seen.set(id, index);
+		parsed.push(id);
+	}
+
+	if (parsed.length === 0 && Object.keys(coachRowErrors).length === 0) {
+		coachRowErrors[0] = "Выберите тренера";
+	}
+
+	if (Object.keys(coachRowErrors).length > 0) {
+		return {ids: null, coachRowErrors};
+	}
+	return {ids: parsed, coachRowErrors};
+};
+
+const sharedScalarValidation = (
+	form: GroupFormValues,
+	errors: GroupFormFieldErrors,
+	includeHall: boolean
+) => {
 	const name = form.name.trim();
 	if (!name) errors.name = "Укажите название группы";
 	else if (tooLong(name, GROUP_NAME_MAX_LEN)) {
 		errors.name = GROUP_FIELD_TOO_LONG_MSG(GROUP_NAME_MAX_LEN);
-	}
-
-	const coachId = Number(form.coach_id);
-	if (!form.coach_id.trim() || !Number.isSafeInteger(coachId) || coachId <= 0) {
-		errors.coach_id = "Выберите тренера";
 	}
 
 	if (includeHall) {
@@ -50,7 +89,6 @@ const sharedScalarValidation = (form: GroupFormValues, errors: GroupFormFieldErr
 
 	return {
 		name,
-		coachId,
 		hallId: includeHall ? Number(form.hall_id) : undefined,
 		specializationId,
 		ageLabel,
@@ -61,12 +99,13 @@ const sharedScalarValidation = (form: GroupFormValues, errors: GroupFormFieldErr
 export const validateGroupCreateForm = (form: GroupFormValues): GroupFormValidateResult => {
 	const errors: GroupFormFieldErrors = {};
 	const parsed = sharedScalarValidation(form, errors, true);
-	if (Object.keys(errors).length > 0) {
-		return {ok: false, errors};
+	const {ids: coachIds, coachRowErrors} = parseCoachIds(form.coach_ids);
+	if (coachIds === null || Object.keys(errors).length > 0) {
+		return {ok: false, errors, coachRowErrors};
 	}
 	const body: PostGroupV1Request = {
 		name: parsed.name,
-		coach_id: parsed.coachId,
+		coach_ids: coachIds,
 		hall_id: parsed.hallId as number,
 		specialization_id: parsed.specializationId
 	};
@@ -77,15 +116,18 @@ export const validateGroupCreateForm = (form: GroupFormValues): GroupFormValidat
 
 export const validateGroupDetailForm = (
 	form: GroupFormValues
-): GroupFormValidateResult | {ok: true; putBody: Omit<PutGroupV1Request, "activity_status">} => {
+):
+	| GroupFormValidateFailure
+	| {ok: true; putBody: Omit<PutGroupV1Request, "activity_status">} => {
 	const errors: GroupFormFieldErrors = {};
 	const parsed = sharedScalarValidation(form, errors, false);
-	if (Object.keys(errors).length > 0) {
-		return {ok: false, errors};
+	const {ids: coachIds, coachRowErrors} = parseCoachIds(form.coach_ids);
+	if (coachIds === null || Object.keys(errors).length > 0) {
+		return {ok: false, errors, coachRowErrors};
 	}
 	const putBody: Omit<PutGroupV1Request, "activity_status"> = {
 		name: parsed.name,
-		coach_id: parsed.coachId,
+		coach_ids: coachIds,
 		specialization_id: parsed.specializationId
 	};
 	if (parsed.ageLabel) putBody.age_label = parsed.ageLabel;

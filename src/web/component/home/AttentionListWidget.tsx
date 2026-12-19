@@ -3,6 +3,7 @@ import {Link} from "react-router-dom";
 import AttendanceSessionSummaryV1Response from "../../../api/models/attendance/AttendanceSessionSummaryV1Response";
 import GetPaymentsOverviewV1Response from "../../../api/models/payments/GetPaymentsOverviewV1Response";
 import {HomeSectionStatus} from "../../hooks/useHomeDashboardData";
+import {AdminNavSvgIcon} from "../app_shell/adminNavIcons";
 import HomeSectionError from "./HomeSectionError";
 
 export type AttentionListWidgetProps = {
@@ -33,35 +34,19 @@ const AttentionListWidget: FC<AttentionListWidgetProps> = ({
 		const items: React.ReactNode[] = [];
 
 		const paymentAthleteIds = new Set<number>();
-		for (const row of overview.negative_balance) paymentAthleteIds.add(row.athlete_id);
-		for (const row of overview.no_coverage) paymentAthleteIds.add(row.athlete_id);
+		for (const row of overview.no_sessions) paymentAthleteIds.add(row.athlete_id);
+		for (const row of overview.sessions_low) paymentAthleteIds.add(row.athlete_id);
 
 		if (paymentAthleteIds.size > 0) {
 			items.push(
-				<li key="negative_balance" className="activity-list__item">
+				<li key="sessions_attention" className="activity-list__item">
 					<Link to="/payments">
 						<span className="activity-list__icon activity-list__icon--payment" aria-hidden="true">
-							₽
+							<AdminNavSvgIcon iconKey="payments"/>
 						</span>
 						<span className="activity-list__body">
-							<b>Есть задолженности</b>
+							<b>Нужна оплата / мало посещений</b>
 							<small>Спортсменов: {paymentAthleteIds.size}</small>
-						</span>
-					</Link>
-				</li>
-			);
-		}
-
-		if (overview.subscription_expiring.length > 0) {
-			items.push(
-				<li key="subscription_expiring" className="activity-list__item">
-					<Link to="/payments">
-						<span className="activity-list__icon activity-list__icon--subscription" aria-hidden="true">
-							◷
-						</span>
-						<span className="activity-list__body">
-							<b>Скоро истекает абонемент</b>
-							<small>Спортсменов: {overview.subscription_expiring.length}</small>
 						</span>
 					</Link>
 				</li>
@@ -77,7 +62,7 @@ const AttentionListWidget: FC<AttentionListWidgetProps> = ({
 				<li key={`attendance-${session.session_id}`} className="activity-list__item">
 					<Link to={href}>
 						<span className="activity-list__icon activity-list__icon--attendance" aria-hidden="true">
-							✓
+							<AdminNavSvgIcon iconKey="attendance"/>
 						</span>
 						<span className="activity-list__body">
 							<b>Не закрыта посещаемость</b>

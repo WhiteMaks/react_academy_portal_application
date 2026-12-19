@@ -19,7 +19,7 @@ export const athleteResponseToFormValues = (detail: AthleteV1Response): AthleteF
 		first_name: detail.first_name,
 		patronymic: detail.patronymic?.trim() ?? "",
 		birth_date: formatDateRu(detail.birth_date),
-		phone: detail.phone,
+		phone: detail.phone?.trim() ?? "",
 		identity_document_kind: hasIdentity ? mapIdentityKind(savedKind) : IDENTITY_KIND_BIRTH_CERTIFICATE,
 		identity_series: hasIdentity ? (detail.identity_series?.trim() ?? "") : "",
 		identity_number: hasIdentity ? (detail.identity_number?.trim() ?? "") : "",
