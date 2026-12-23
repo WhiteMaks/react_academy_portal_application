@@ -21,6 +21,8 @@ export function tariffOverrideListLabel(tariffOverride: string): string {
 			return "Скидка / надбавка";
 		case "exempt":
 			return "Бесплатно";
+		case "family":
+			return "Семейный";
 		default:
 			return tariffOverride;
 	}

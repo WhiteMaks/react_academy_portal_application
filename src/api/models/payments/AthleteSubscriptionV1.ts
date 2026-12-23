@@ -7,6 +7,7 @@ export default interface AthleteSubscriptionV1 {
 	sessions_total?: number | null;
 	sessions_remaining?: number | null;
 	payment_record_id?: number | null;
+	is_family_pool?: boolean;
 	created_at: string;
 	updated_at: string;
 }

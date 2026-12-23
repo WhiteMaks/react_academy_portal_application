@@ -30,7 +30,8 @@ const TARIFF_OVERRIDE_FILTER_VALUES: readonly AthletesTariffOverrideFilter[] = [
 	"inherit_group",
 	"custom",
 	"multiplier",
-	"exempt"
+	"exempt",
+	"family"
 ];
 
 const parseTariffOverrideParam = (raw: string | null): AthletesTariffOverrideFilter | "" => {
@@ -274,6 +275,7 @@ const AthletesPage: FC = () => {
 						<option value="custom">Своя цена</option>
 						<option value="multiplier">Скидка / надбавка</option>
 						<option value="exempt">Бесплатно</option>
+						<option value="family">Семейный</option>
 					</select>
 				</label>
 			</div>

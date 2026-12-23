@@ -26,6 +26,19 @@ describe("athleteTariffCellView", () => {
 		expect(view.override).toBe("Скидка / надбавка");
 	});
 
+	it("shows family override and monthly amount", () => {
+		const view = athleteTariffCellView(
+			baseSummary({
+				tariff_override: "family",
+				unit_amount_cents: 1_200_000,
+				amount_label: "per_month"
+			})
+		);
+		expect(view.mode).toBe("Месячный");
+		expect(view.override).toBe("Семейный");
+		expect(view.amount).toBe("12\u00a0000\u00a0₽\u00a0/\u00a0мес");
+	});
+
 	it("shows single_session mode and per-session amount", () => {
 		const view = athleteTariffCellView(
 			baseSummary({

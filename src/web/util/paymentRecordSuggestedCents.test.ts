@@ -25,6 +25,7 @@ const pricing: GroupPricingV1Response = {
 	monthly_default_cents: 480_000,
 	session_default_cents: 40_000,
 	sessions_per_month: 12,
+	family_discount_cents: 100_000,
 	effective_from: "2026-01-01",
 	updated_at: "2026-01-01T00:00:00Z"
 };

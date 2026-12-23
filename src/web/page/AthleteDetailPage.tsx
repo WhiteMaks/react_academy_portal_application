@@ -1,4 +1,4 @@
-import React, {FC, FormEvent, useEffect, useMemo, useRef, useState} from "react";
+import React, {FC, FormEvent, useCallback, useEffect, useMemo, useRef, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
 import PutAthleteV1Request from "../../api/models/athlete/PutAthleteV1Request";
@@ -16,6 +16,10 @@ import {logoutUser} from "../../data/state/user/UserTokenReducer";
 import DesignForm from "../component/common/design_form/DesignForm";
 import {focusFirstFieldByName} from "../component/common/design_form/formContract";
 import AthleteFormFields from "../component/athlete/AthleteFormFields";
+import AthletePersonalDataDisclosure, {
+	AthletePersonalDataDisclosureHandle
+} from "../component/athlete/AthletePersonalDataDisclosure";
+import LinkedAthletesDisclosure from "../component/athlete/LinkedAthletesDisclosure";
 import {athleteResponseToFormValues, isAthleteFormDirty} from "../component/athlete/athleteFormFromResponse";
 import {
 	ATHLETE_FIELD_FOCUS_ORDER,
@@ -25,6 +29,7 @@ import {
 	EMPTY_ATHLETE_FORM
 } from "../component/athlete/athleteFormTypes";
 import {
+	athletePersonalDataErrorsPresent,
 	clearAthleteFieldErrorsOnChange,
 	switchAthleteIdentityKind,
 	updateAthleteFormValue
@@ -41,6 +46,7 @@ import {
 import {validateAthleteForm} from "../component/athlete/athleteFormValidate";
 import {AthleteIdentityDocumentKind} from "../component/athlete/athleteFormTypes";
 import AthleteBillingSection from "../component/payments/AthleteBillingSection";
+import {AthleteDetailAsideProvider} from "../component/payments/AthleteDetailAsideContext";
 import AthleteVisitsSection from "../component/payments/AthleteVisitsSection";
 
 const DETAIL_VALIDATION_BANNER = "Проверьте выделенные поля и исправьте ошибки.";
@@ -68,7 +74,10 @@ const AthleteDetailPage: FC = () => {
 	const [formBanner, setFormBanner] = useState<string | null>(null);
 	const [pageSuccess, setPageSuccess] = useState<string | null>(null);
 	const [submitMode, setSubmitMode] = useState<SubmitMode>(null);
+	const [billingProfileReloadNonce, setBillingProfileReloadNonce] = useState(0);
 	const formCardRef = useRef<HTMLDivElement>(null);
+	const personalDataDisclosureRef = useRef<AthletePersonalDataDisclosureHandle>(null);
+	const pendingFocusErrorsRef = useRef<AthleteFormFieldErrors | null>(null);
 	const loadedDetailIdRef = useRef<number | null>(null);
 	const identitySnapshotsRef = useRef<Partial<Record<AthleteIdentityDocumentKind, IdentityFieldsSnapshot>>>(
 		{}
@@ -107,6 +116,8 @@ const AthleteDetailPage: FC = () => {
 			setServerFieldErrors({});
 			setFormBanner(null);
 			setPageSuccess(null);
+			personalDataDisclosureRef.current?.reset();
+			pendingFocusErrorsRef.current = null;
 		}
 	}, [detail]);
 
@@ -134,10 +145,41 @@ const AthleteDetailPage: FC = () => {
 
 	const isDirty = useMemo(() => isAthleteFormDirty(form, baselineForm), [form, baselineForm]);
 
+	const handleUnauthorized = useCallback(() => {
+		void dispatch(logoutUser());
+	}, [dispatch]);
+
 	const fieldError = (field: AthleteFormField): string | undefined =>
 		clientErrors[field] ?? serverFieldErrors[field];
 
+	const handlePersonalDataOpenChange = useCallback((open: boolean) => {
+		if (!open || !pendingFocusErrorsRef.current) {
+			return;
+		}
+		const errors = pendingFocusErrorsRef.current;
+		pendingFocusErrorsRef.current = null;
+		const names = ATHLETE_FIELD_FOCUS_ORDER.filter(field => errors[field]);
+		requestAnimationFrame(() => focusFirstFieldByName(formCardRef.current, names));
+	}, []);
+
+	const personalDataWrapper = useCallback(
+		(content: React.ReactNode) => (
+			<AthletePersonalDataDisclosure
+				ref={personalDataDisclosureRef}
+				onOpenChange={handlePersonalDataOpenChange}
+			>
+				{content}
+			</AthletePersonalDataDisclosure>
+		),
+		[handlePersonalDataOpenChange]
+	);
+
 	const focusFirstInvalidField = (errors: AthleteFormFieldErrors) => {
+		if (athletePersonalDataErrorsPresent(errors)) {
+			pendingFocusErrorsRef.current = errors;
+			personalDataDisclosureRef.current?.open();
+			return;
+		}
 		const names = ATHLETE_FIELD_FOCUS_ORDER.filter(field => errors[field]);
 		focusFirstFieldByName(formCardRef.current, names);
 	};
@@ -484,26 +526,43 @@ const AthleteDetailPage: FC = () => {
 							sectionHeading="h2"
 							noteAsTextarea
 							fieldsDisabled={submitMode === "save" && submitting}
+							personalDataWrapper={personalDataWrapper}
+							linkedAthletesSlot={
+								<LinkedAthletesDisclosure
+									athleteId={id}
+									onUnauthorized={() => void dispatch(logoutUser())}
+									onLinkedPeersChanged={() =>
+										setBillingProfileReloadNonce(n => n + 1)
+									}
+								/>
+							}
 						/>
 					</DesignForm>
 				) : null}
 			</div>
 				</div>
 				<aside className="athletes-detail__aside" aria-label="Посещения, оплаты и тариф">
-			<AthleteVisitsSection
-				athleteId={id}
-				athleteFirstName={detail.first_name}
-				athleteLastName={detail.last_name}
-				athletePatronymic={detail.patronymic}
-				athleteActivityStatus={detail.activity_status}
-				onUnauthorized={() => void dispatch(logoutUser())}
-			/>
-
-			<AthleteBillingSection
-				athleteId={id}
-				athleteName={displayName}
-				onUnauthorized={() => void dispatch(logoutUser())}
-			/>
+					<AthleteDetailAsideProvider
+						athleteId={id}
+						reloadNonce={billingProfileReloadNonce}
+						athleteFirstName={detail.first_name}
+						athleteLastName={detail.last_name}
+						athletePatronymic={detail.patronymic}
+						onUnauthorized={handleUnauthorized}
+					>
+						<AthleteVisitsSection
+							athleteFirstName={detail.first_name}
+							athleteLastName={detail.last_name}
+							athletePatronymic={detail.patronymic}
+							athleteActivityStatus={detail.activity_status}
+							onUnauthorized={handleUnauthorized}
+						/>
+						<AthleteBillingSection
+							athleteId={id}
+							athleteName={displayName}
+							onUnauthorized={handleUnauthorized}
+						/>
+					</AthleteDetailAsideProvider>
 				</aside>
 			</div>
 		</>

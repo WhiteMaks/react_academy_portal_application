@@ -24,12 +24,16 @@ import {
 	suggestedPaymentRecordCents
 } from "../../util/paymentRecordSuggestedCents";
 import {formatCentsRubles, parseRublesToCents} from "../../util/paymentsDisplay";
+import AthleteFamilyContextV1Response from "../../../api/models/payments/AthleteFamilyContextV1Response";
+import FamilyPaymentPreview from "./FamilyPaymentPreview";
+import {familyPaymentPreviewView} from "../../util/familyPaymentPreviewDisplay";
 
 export type PaymentRecordModalProps = {
 	open: boolean;
 	row: PaymentOverviewAthleteV1 | null;
 	submitting: boolean;
 	bannerError?: string | null;
+	summaryVariant?: "overview" | "athleteDetail";
 	onClose: () => void;
 	onSubmit: (body: PostPaymentRecordV1Request) => void;
 	onUnauthorized?: () => void;
@@ -48,6 +52,7 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 	row,
 	submitting,
 	bannerError,
+	summaryVariant = "overview",
 	onClose,
 	onSubmit,
 	onUnauthorized
@@ -70,6 +75,8 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 	const [billingProfile, setBillingProfile] = useState<AthleteBillingProfileV1Response | null>(null);
 	const [groupPricing, setGroupPricing] = useState<GroupPricingV1Response | null>(null);
 	const [pricingLoading, setPricingLoading] = useState(false);
+	const [familyContext, setFamilyContext] = useState<AthleteFamilyContextV1Response | null>(null);
+	const [familyContextLoading, setFamilyContextLoading] = useState(false);
 
 	const athleteName = row
 		? formatPersonName(row.first_name, row.last_name, row.patronymic)
@@ -89,7 +96,9 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 			setVisitsDelta("1");
 			setBillingProfile(null);
 			setGroupPricing(null);
+			setFamilyContext(null);
 			setPricingLoading(true);
+			setFamilyContextLoading(false);
 			setAmountRubles("");
 			setPaidAt(todayRuDateMask());
 			setMethod("");
@@ -133,11 +142,66 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 		void loadPricingContext();
 	}, [loadPricingContext, open, row]);
 
+	const effectiveMonths =
+		kindUi === "monthly_n"
+			? Math.max(2, Number(monthsCount) || 2)
+			: Math.max(1, Number(monthsCount) || 1);
+
+	const isFamilyTariffMonthly =
+		billingProfile?.tariff_override === "family" &&
+		billingProfile?.billing_mode === "monthly" &&
+		isMonthlyKind;
+
+	const loadFamilyPreview = useCallback(async () => {
+		if (!row || !isFamilyTariffMonthly) {
+			setFamilyContext(null);
+			return;
+		}
+		setFamilyContextLoading(true);
+		const service = AcademyPortalService.getInstance();
+		try {
+			const ctx = await service.getAthleteFamilyContextV1(String(row.athlete_id), {
+				months: effectiveMonths
+			});
+			setFamilyContext(ctx);
+		} catch (error) {
+			const failure = toApiFailure(error);
+			if (failure.kind === "unauthorized") {
+				onUnauthorized?.();
+				return;
+			}
+			setFamilyContext(null);
+		} finally {
+			setFamilyContextLoading(false);
+		}
+	}, [effectiveMonths, isFamilyTariffMonthly, onUnauthorized, row]);
+
+	useEffect(() => {
+		if (!open || !row || pricingLoading) return;
+		void loadFamilyPreview();
+	}, [loadFamilyPreview, open, pricingLoading, row]);
+
+	const familyPreview = familyContext ? familyPaymentPreviewView(familyContext) : null;
+	const familyPaymentBlocked =
+		isFamilyTariffMonthly &&
+		(familyContext?.member_count ?? 0) < 2;
+	const familySubmitBlocked =
+		isFamilyTariffMonthly &&
+		(familyPaymentBlocked ||
+			familyContextLoading ||
+			!familyPreview ||
+			familyPreview.totalCents <= 0);
+
 	useEffect(() => {
 		if (!open || !row || pricingLoading) return;
 		if (isAdjustment) {
 			setAmountRubles("0");
 			setAmountReadOnly(true);
+			return;
+		}
+		if (isFamilyTariffMonthly && familyPreview && familyPreview.totalCents > 0) {
+			setAmountReadOnly(true);
+			setAmountRubles(String(familyPreview.totalCents / 100));
 			return;
 		}
 		const cents = suggestedPaymentRecordCents(
@@ -153,8 +217,10 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 		if (cents >= 0) setAmountRubles(String(cents / 100));
 	}, [
 		billingProfile,
+		familyPreview,
 		groupPricing,
 		isAdjustment,
+		isFamilyTariffMonthly,
 		isSessionsPurchase,
 		kindUi,
 		monthsCount,
@@ -203,7 +269,7 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 
 	const handleSubmit = (event: FormEvent) => {
 		event.preventDefault();
-		if (submitting || !row) return;
+		if (submitting || !row || familySubmitBlocked) return;
 		const errors: Record<string, string> = {};
 		const amountCents = parseRublesToCents(amountRubles);
 		if (amountCents == null || amountCents < 0) errors.amount_rubles = "Укажите сумму";
@@ -278,9 +344,11 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 
 	const sessionsPreview = monthlySessionsPreview(groupPricing, monthsCount);
 	const roundingPreview = paymentRecordRoundingPreview(billingProfile, groupPricing, kindUi);
-	const amountDescribedBy = roundingPreview.visible
+	const hideIndividualMonthlyUi = isFamilyTariffMonthly && !familyPaymentBlocked;
+	const amountDescribedBy = roundingPreview.visible && !hideIndividualMonthlyUi
 		? "payment-amount-hint payment-rounding-breakdown"
 		: "payment-amount-hint";
+	const isAthleteDetailSummary = summaryVariant === "athleteDetail";
 
 	return (
 		<div
@@ -321,15 +389,22 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 						>
 							<div className="payments-record-summary">
 								<p>
-									Осталось занятий (агрегат):{" "}
+									{isAthleteDetailSummary ? "Осталось занятий:" : "Осталось занятий (агрегат):"}{" "}
 									<strong className="payments-record-summary__sessions">{row.sessions_remaining}</strong>
 								</p>
-								{pricingHint ? <p className="billing-profile__hint">{pricingHint}</p> : null}
+								{isFamilyTariffMonthly && familyContext && !familyPaymentBlocked ? (
+									<p className="billing-profile__hint billing-profile__family-sync">
+										Тариф «Семейный» · <strong>{familyContext.member_count}</strong> участника · база
+										и скидка по группе с макс. месячной ценой
+									</p>
+								) : pricingHint ? (
+									<p className="billing-profile__hint">{pricingHint}</p>
+								) : null}
 							</div>
 						</section>
 						<section className="academy-modal__section" aria-labelledby="payment-athlete-block">
 							<h3 className="academy-modal__section-title" id="payment-athlete-block">
-								Спортсмен
+								{isAthleteDetailSummary ? "Спортсмен (плательщик)" : "Спортсмен"}
 							</h3>
 							<TextField
 								id="payment-athlete-name"
@@ -362,7 +437,7 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 									<option value="adjustment">Корректировка посещений</option>
 								</select>
 							</label>
-							{isMonthlyKind ? (
+							{isMonthlyKind && !hideIndividualMonthlyUi ? (
 								<p
 									className="academy-alert academy-alert--notice payments-record__monthly-hint"
 									id="payment-monthly-hint"
@@ -444,11 +519,18 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 									</p>
 								</div>
 							) : null}
+							{familyPreview ? <FamilyPaymentPreview preview={familyPreview}/> : null}
+							{familyPaymentBlocked ? (
+								<p className="academy-alert academy-alert--error" id="payment-family-blocked" role="alert">
+									Семейная оплата недоступна: в связи меньше двух спортсменов. Добавьте связь или смените
+									тариф.
+								</p>
+							) : null}
 							<div
 								className="billing-profile__due-preview payments-record__rounding-preview"
 								id="payment-rounding-preview"
 								role="status"
-								hidden={!roundingPreview.visible ? true : undefined}
+								hidden={!roundingPreview.visible || hideIndividualMonthlyUi ? true : undefined}
 							>
 								<p className="billing-profile__due-preview-title">
 									{roundingPreview.titlePrefix}:{" "}
@@ -591,7 +673,11 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 						<button type="button" className="btn" disabled={submitting} onClick={onClose}>
 							Отмена
 						</button>
-						<button type="submit" className="btn btn--gold" disabled={submitting}>
+						<button
+							type="submit"
+							className="btn btn--gold"
+							disabled={submitting || familySubmitBlocked}
+						>
 							Зафиксировать оплату
 						</button>
 					</footer>

@@ -1,4 +1,4 @@
-import React, {FC} from "react";
+import React, {FC, ReactNode} from "react";
 import {
 	ATHLETE_NAME_MAX_LEN,
 	ATHLETE_NOTE_MAX_LEN,
@@ -25,6 +25,10 @@ export type AthleteFormFieldsProps = {
 	onIdentityCopy?: () => void;
 	identityCopyDisabled?: boolean;
 	onIdentityKindChange?: (kind: AthleteIdentityDocumentKind) => void;
+	/** Обёртка документа и родителей (только AthleteDetailPage — disclosure «Персональные данные»). */
+	personalDataWrapper?: (personalDataContent: ReactNode) => ReactNode;
+	/** Блок после персональных данных (например связанные спортсмены). */
+	linkedAthletesSlot?: ReactNode;
 };
 
 const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
@@ -38,12 +42,53 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 	showIdentityCopyButton = false,
 	onIdentityCopy,
 	identityCopyDisabled = true,
-	onIdentityKindChange
+	onIdentityKindChange,
+	personalDataWrapper,
+	linkedAthletesSlot
 }) => {
 	const SectionTitle = sectionHeading;
 	const athleteTitleId = `${idPrefix}-athlete-block-title`;
 	const guardianTitleId = `${idPrefix}-guardian-block-title`;
 	const guardian2TitleId = `${idPrefix}-guardian-block2-title`;
+
+	const personalDataFields = (
+		<>
+			<AthleteIdentityDocumentFields
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				onKindChange={kind => onIdentityKindChange?.(kind)}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				fieldsDisabled={fieldsDisabled}
+				showCopyButton={showIdentityCopyButton}
+				onCopyClick={onIdentityCopy}
+				copyDisabled={identityCopyDisabled}
+			/>
+			<ParentRepresentativeFields
+				block="parent"
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				title="Родитель / законный представитель"
+				titleId={guardianTitleId}
+				fieldsDisabled={fieldsDisabled}
+			/>
+			<ParentRepresentativeFields
+				block="parent2"
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				title="Второй родитель / законный представитель"
+				titleId={guardian2TitleId}
+				fieldsDisabled={fieldsDisabled}
+			/>
+		</>
+	);
 
 	return (
 		<div className="academy-modal__sections">
@@ -140,40 +185,8 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 					</div>
 				</div>
 			</section>
-			<AthleteIdentityDocumentFields
-				form={form}
-				fieldError={fieldError}
-				onFieldChange={onFieldChange}
-				onKindChange={kind => onIdentityKindChange?.(kind)}
-				idPrefix={idPrefix}
-				sectionHeading={sectionHeading}
-				fieldsDisabled={fieldsDisabled}
-				showCopyButton={showIdentityCopyButton}
-				onCopyClick={onIdentityCopy}
-				copyDisabled={identityCopyDisabled}
-			/>
-			<ParentRepresentativeFields
-				block="parent"
-				form={form}
-				fieldError={fieldError}
-				onFieldChange={onFieldChange}
-				idPrefix={idPrefix}
-				sectionHeading={sectionHeading}
-				title="Родитель / законный представитель"
-				titleId={guardianTitleId}
-				fieldsDisabled={fieldsDisabled}
-			/>
-			<ParentRepresentativeFields
-				block="parent2"
-				form={form}
-				fieldError={fieldError}
-				onFieldChange={onFieldChange}
-				idPrefix={idPrefix}
-				sectionHeading={sectionHeading}
-				title="Второй родитель / законный представитель"
-				titleId={guardian2TitleId}
-				fieldsDisabled={fieldsDisabled}
-			/>
+			{personalDataWrapper ? personalDataWrapper(personalDataFields) : personalDataFields}
+			{linkedAthletesSlot}
 			{noteAsTextarea ? (
 				<TextAreaField
 					useDesignKit

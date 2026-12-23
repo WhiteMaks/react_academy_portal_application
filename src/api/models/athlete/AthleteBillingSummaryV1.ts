@@ -1,6 +1,8 @@
 export type AthleteBillingAmountLabel = "per_month" | "per_session";
 
-export type TariffOverrideKind = "inherit_group" | "custom" | "multiplier" | "exempt";
+import type {TariffOverrideV1} from "../TariffOverrideV1";
+
+export type TariffOverrideKind = TariffOverrideV1;
 
 export default interface AthleteBillingSummaryV1 {
 	billing_mode: string;

@@ -1340,6 +1340,191 @@ select.academy-field__control.academy-field__control--toolbar {
   gap: 20px;
 }
 
+.athletes-detail__form .academy-disclosure__body {
+  gap: 20px;
+}
+
+/* Связанные спортсмены (EPIC-FAMILY-001 D001) */
+.athletes-detail__linked-lead {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.athletes-detail__linked-empty {
+  padding: 18px 16px;
+  text-align: center;
+  background: var(--input-subtle-bg);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+}
+
+.athletes-detail__linked-empty p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.athletes-detail__linked-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.athletes-detail__linked-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  background: var(--card);
+}
+
+.athletes-detail__linked-item + .athletes-detail__linked-item {
+  border-top: 1px solid var(--table-row-border);
+}
+
+.athletes-detail__linked-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.athletes-detail__linked-main a {
+  font-weight: 650;
+  color: var(--link-gold);
+  text-decoration: none;
+}
+
+.athletes-detail__linked-main a:hover {
+  text-decoration: underline;
+}
+
+.athletes-detail__linked-actions {
+  margin-top: 14px;
+}
+
+.athletes-detail__linked-combobox {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.athletes-detail__linked-combobox--open {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--card);
+}
+
+.athletes-detail__linked-combobox--open:focus-within {
+  border-color: var(--gold);
+  box-shadow: var(--focus-ring);
+}
+
+.athletes-detail__linked-combobox--open .academy-field__control {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.athletes-detail__linked-combobox--open .academy-field__control:hover,
+.athletes-detail__linked-combobox--open .academy-field__control:focus,
+.athletes-detail__linked-combobox--open .academy-field__control:focus-visible {
+  border: 0;
+  box-shadow: none;
+}
+
+.athletes-detail__linked-pick {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.athletes-detail__linked-combobox--open .athletes-detail__linked-pick {
+  border-top: 1px solid var(--table-row-border);
+}
+
+.athletes-detail__linked-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.athletes-detail__linked-combobox--open .athletes-detail__linked-results {
+  max-height: min(280px, 45vh);
+  overflow-y: auto;
+}
+
+.athletes-detail__linked-results li + li {
+  border-top: 1px solid var(--table-row-border);
+}
+
+.athletes-detail__linked-results button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  background: var(--card);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.athletes-detail__linked-results button:hover {
+  background: var(--table-row-hover-bg);
+}
+
+.athletes-detail__linked-results button[aria-selected="true"] {
+  background: var(--input-subtle-bg);
+}
+
+.athletes-detail__linked-results small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.athletes-detail__linked-results-empty {
+  display: block;
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .athletes-detail__linked-item .btn--small {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .athletes-detail__linked-actions .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .athletes-detail__linked-empty .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
+
 .athletes-detail__form textarea.academy-field__control {
   min-height: 96px;
   resize: vertical;
@@ -4387,6 +4572,27 @@ select option.group-coach-option--inactive {
   display: none;
 }
 
+.billing-profile__family-note {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--input-subtle-bg);
+}
+
+.billing-profile__family-note .billing-profile__hint + .billing-profile__hint {
+  margin-top: 8px;
+}
+
+.billing-profile__family-sync {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.billing-profile__family-gate {
+  margin-top: 6px;
+}
+
 .billing-profile__amounts-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4452,6 +4658,76 @@ select option.group-coach-option--inactive {
 
 .billing-profile__due-preview[hidden] {
   display: none;
+}
+
+/* family-payment-preview — design/ui-kit/family-payment-preview/family-payment-preview.css */
+.family-payment-preview {
+  margin-bottom: 4px;
+}
+
+.family-payment-preview[hidden] {
+  display: none;
+}
+
+.family-payment-preview__breakdown {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.family-payment-preview__breakdown > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.family-payment-preview__breakdown dt {
+  margin: 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.family-payment-preview__breakdown dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--ink);
+  text-align: right;
+}
+
+.family-payment-preview__breakdown dd.family-payment-preview__amount--discount {
+  color: var(--green);
+}
+
+.family-payment-preview__period {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.family-payment-preview__scope {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.family-payment-preview__sessions {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.family-payment-preview__sessions strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
 }
 
 .billing-profile__due-preview-title {
@@ -4760,6 +5036,13 @@ select option.group-coach-option--inactive {
   background: var(--alert-info-bg);
   color: var(--alert-info-text);
   box-shadow: inset 0 0 0 1px var(--alert-info-border);
+  text-transform: none;
+}
+
+.wallet-badge--family {
+  background: var(--gold-soft, #f5ead8);
+  color: var(--gold-ink, #5c4a28);
+  box-shadow: inset 0 0 0 1px var(--gold-line, #d4bc8c);
   text-transform: none;
 }
 
@@ -5185,6 +5468,22 @@ select option.group-coach-option--inactive {
   background: var(--card);
 }
 
+.session-pack--family {
+  border-color: var(--gold-line, #d4bc8c);
+  background: linear-gradient(180deg, var(--gold-soft, #faf6ee) 0%, var(--card) 72%);
+}
+
+.session-pack__meta--secondary {
+  margin-top: 6px;
+}
+
+.session-pack__family-roster {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
 .session-pack__type {
   margin: 0 0 4px;
   font-size: 13px;
@@ -5246,6 +5545,23 @@ select option.group-coach-option--inactive {
 
 .payment-history-table__delta {
   color: var(--alert-notice-text);
+}
+
+.payment-history-family-footnote {
+  margin: 0 0 10px;
+  max-width: 52ch;
+}
+
+.payment-history-table__group {
+  display: block;
+}
+
+.payment-history-table__participant {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
 }
 
 @media (max-width: 700px) {
@@ -6626,4 +6942,83 @@ a.popular-group-card:hover {
 .academy-modal__section.belt-select-dropdown-host--open {
   overflow: visible;
   z-index: 2;
+}
+
+/* --- ui-kit/disclosure/disclosure.css --- */
+/*
+ * Disclosure — сворачиваемый блок (native <details>).
+ */
+
+.academy-disclosure {
+  display: block;
+  margin: 0;
+}
+
+.academy-disclosure__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 0;
+}
+
+.academy-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.academy-disclosure__summary::marker {
+  content: "";
+}
+
+.academy-disclosure__summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.academy-disclosure__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.academy-disclosure__badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.academy-disclosure__chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  margin-right: 4px;
+}
+
+.academy-disclosure[open] > .academy-disclosure__summary .academy-disclosure__chevron {
+  transform: rotate(-135deg);
+  margin-top: 4px;
+}
+
+.academy-disclosure__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.academy-disclosure:not([open]) > .academy-disclosure__body {
+  display: none;
 }

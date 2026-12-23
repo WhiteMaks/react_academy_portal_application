@@ -6,6 +6,10 @@ import {ApiError} from "./ApiError";
 import PostUserV1Request from "./models/user/PostUserV1Request";
 import PostUserV1Response from "./models/user/PostUserV1Response";
 import GetAthletesV1Response from "./models/athlete/GetAthletesV1Response";
+import GetAthleteLinkedAthletesV1Response from "./models/athlete/GetAthleteLinkedAthletesV1Response";
+import PostAthleteLinkedAthleteV1Request from "./models/athlete/PostAthleteLinkedAthleteV1Request";
+import LinkedAthleteV1Response from "./models/athlete/LinkedAthleteV1Response";
+import type {TariffOverrideV1} from "./models/TariffOverrideV1";
 import AthleteV1Response from "./models/athlete/AthleteV1Response";
 import PostAthleteV1Request from "./models/athlete/PostAthleteV1Request";
 import PutAthleteV1Request from "./models/athlete/PutAthleteV1Request";
@@ -49,6 +53,7 @@ import AthleteBillingProfileV1Response from "./models/payments/AthleteBillingPro
 import PatchAthleteBillingProfileV1Request from "./models/payments/PatchAthleteBillingProfileV1Request";
 import GroupPricingV1Response from "./models/payments/GroupPricingV1Response";
 import PutGroupPricingV1Request from "./models/payments/PutGroupPricingV1Request";
+import AthleteFamilyContextV1Response from "./models/payments/AthleteFamilyContextV1Response";
 import GetAthleteBillingV1Response from "./models/payments/GetAthleteBillingV1Response";
 import AthletePaymentRecordV1 from "./models/payments/AthletePaymentRecordV1";
 import AthleteSubscriptionV1 from "./models/payments/AthleteSubscriptionV1";
@@ -69,6 +74,9 @@ class AcademyPortalService {
 	private static instance: AcademyPortalService | null = null;
 
 	private readonly host: string;
+
+	/** Схлопывает параллельные GET с одним URL (Strict Mode / несколько подписчиков). */
+	private readonly inFlightReads = new Map<string, Promise<unknown>>();
 
 	private readonly API: string = "/api";
 	private readonly V1: string = "/v1";
@@ -229,7 +237,7 @@ class AcademyPortalService {
 		q?: string;
 		limit?: number;
 		offset?: number;
-		tariffOverride?: string;
+		tariffOverride?: TariffOverrideV1;
 	}): Promise<GetAthletesV1Response> {
 		const search = new URLSearchParams();
 		if (params.q?.trim()) search.set("q", params.q.trim());
@@ -308,6 +316,100 @@ class AcademyPortalService {
 			if (error instanceof ApiError) throw error;
 			throw new ApiError("service", response.status);
 		}
+	}
+
+	public async getLinkedAthletes(athleteId: string): Promise<GetAthleteLinkedAthletesV1Response> {
+		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/linked-athletes`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		try {
+			const data: unknown = await response.json();
+			if (!this.isAthleteLinkedAthletesResponse(data)) throw new ApiError("service", response.status);
+			return data;
+		} catch (error) {
+			if (error instanceof ApiError) throw error;
+			throw new ApiError("service", response.status);
+		}
+	}
+
+	public async linkAthlete(athleteId: string, request: PostAthleteLinkedAthleteV1Request): Promise<void> {
+		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/linked-athletes`;
+		let response: Response;
+		try {
+			response = await fetch(url, {
+				method: "POST",
+				headers: {"Content-Type": "application/json", ...this.generateHeaders()},
+				body: JSON.stringify(request)
+			});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 409) throw new ApiError("conflict", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+		if (response.status !== 201) throw new ApiError("service", response.status);
+	}
+
+	public async unlinkAthlete(athleteId: string, linkedAthleteId: string): Promise<void> {
+		const url =
+			`${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/linked-athletes/` +
+			`${encodeURIComponent(linkedAthleteId)}`;
+		let response: Response;
+		try {
+			response = await fetch(url, {method: "DELETE", headers: this.generateHeaders()});
+		} catch {
+			throw new ApiError("service");
+		}
+		if (response.status === 401) throw new ApiError("unauthorized", response.status);
+		if (response.status === 403) throw new ApiError("forbidden", response.status);
+		if (response.status === 404) throw new ApiError("notFound", response.status);
+		if (response.status === 400) throw new ApiError("request", response.status);
+		if (!response.ok) throw new ApiError("service", response.status);
+	}
+
+	public async getAthleteFamilyContextV1(
+		athleteId: string,
+		params: {months?: number} = {}
+	): Promise<AthleteFamilyContextV1Response> {
+		const search = new URLSearchParams();
+		if (params.months !== undefined && params.months > 0) {
+			search.set("months", String(params.months));
+		}
+		const query = search.toString();
+		const url =
+			`${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/family-context` +
+			(query ? `?${query}` : "");
+		return this.coalesceGet(url, async () => {
+			let response: Response;
+			try {
+				response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+			} catch {
+				throw new ApiError("service");
+			}
+			if (response.status === 401) throw new ApiError("unauthorized", response.status);
+			if (response.status === 403) throw new ApiError("forbidden", response.status);
+			if (response.status === 404) throw new ApiError("notFound", response.status);
+			if (!response.ok) throw new ApiError("service", response.status);
+			try {
+				const data: unknown = await response.json();
+				if (!this.isAthleteFamilyContextResponse(data)) throw new ApiError("service", response.status);
+				return data;
+			} catch (error) {
+				if (error instanceof ApiError) throw error;
+				throw new ApiError("service", response.status);
+			}
+		});
 	}
 
 	public async getCoachesV1(params: {q?: string; limit?: number; offset?: number}): Promise<GetCoachesV1Response> {
@@ -1278,46 +1380,50 @@ class AcademyPortalService {
 		if (params?.payment_limit != null) search.set("payment_limit", String(params.payment_limit));
 		const qs = search.toString();
 		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/billing${qs ? `?${qs}` : ""}`;
-		let response: Response;
-		try {
-			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
-		} catch {
-			throw new ApiError("service");
-		}
-		if (response.status === 401) throw new ApiError("unauthorized", response.status);
-		if (response.status === 403) throw new ApiError("forbidden", response.status);
-		if (response.status === 404) throw new ApiError("notFound", response.status);
-		if (!response.ok) throw new ApiError("service", response.status);
-		try {
-			const data: unknown = await response.json();
-			if (!this.isAthleteBillingResponse(data)) throw new ApiError("service", response.status);
-			return data;
-		} catch (error) {
-			if (error instanceof ApiError) throw error;
-			throw new ApiError("service", response.status);
-		}
+		return this.coalesceGet(url, async () => {
+			let response: Response;
+			try {
+				response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+			} catch {
+				throw new ApiError("service");
+			}
+			if (response.status === 401) throw new ApiError("unauthorized", response.status);
+			if (response.status === 403) throw new ApiError("forbidden", response.status);
+			if (response.status === 404) throw new ApiError("notFound", response.status);
+			if (!response.ok) throw new ApiError("service", response.status);
+			try {
+				const data: unknown = await response.json();
+				if (!this.isAthleteBillingResponse(data)) throw new ApiError("service", response.status);
+				return data;
+			} catch (error) {
+				if (error instanceof ApiError) throw error;
+				throw new ApiError("service", response.status);
+			}
+		});
 	}
 
 	public async getAthleteBillingProfileV1(athleteId: string): Promise<AthleteBillingProfileV1Response> {
 		const url = `${this.host}${this.ATHLETES_V1}/${encodeURIComponent(athleteId)}/billing-profile`;
-		let response: Response;
-		try {
-			response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
-		} catch {
-			throw new ApiError("service");
-		}
-		if (response.status === 401) throw new ApiError("unauthorized", response.status);
-		if (response.status === 403) throw new ApiError("forbidden", response.status);
-		if (response.status === 404) throw new ApiError("notFound", response.status);
-		if (!response.ok) throw new ApiError("service", response.status);
-		try {
-			const data: unknown = await response.json();
-			if (!this.isAthleteBillingProfileResponse(data)) throw new ApiError("service", response.status);
-			return data;
-		} catch (error) {
-			if (error instanceof ApiError) throw error;
-			throw new ApiError("service", response.status);
-		}
+		return this.coalesceGet(url, async () => {
+			let response: Response;
+			try {
+				response = await fetch(url, {method: "GET", headers: this.generateHeaders()});
+			} catch {
+				throw new ApiError("service");
+			}
+			if (response.status === 401) throw new ApiError("unauthorized", response.status);
+			if (response.status === 403) throw new ApiError("forbidden", response.status);
+			if (response.status === 404) throw new ApiError("notFound", response.status);
+			if (!response.ok) throw new ApiError("service", response.status);
+			try {
+				const data: unknown = await response.json();
+				if (!this.isAthleteBillingProfileResponse(data)) throw new ApiError("service", response.status);
+				return data;
+			} catch (error) {
+				if (error instanceof ApiError) throw error;
+				throw new ApiError("service", response.status);
+			}
+		});
 	}
 
 	public async patchAthleteBillingProfileV1(
@@ -1562,6 +1668,20 @@ class AcademyPortalService {
 		} catch {
 			throw new ApiError("service", response.status);
 		}
+	}
+
+	private coalesceGet<T>(key: string, request: () => Promise<T>): Promise<T> {
+		const pending = this.inFlightReads.get(key);
+		if (pending) {
+			return pending as Promise<T>;
+		}
+		const promise = request().finally(() => {
+			if (this.inFlightReads.get(key) === promise) {
+				this.inFlightReads.delete(key);
+			}
+		});
+		this.inFlightReads.set(key, promise);
+		return promise;
 	}
 
 	private generateHeaders(): Record<string, string> {
@@ -2148,8 +2268,43 @@ class AcademyPortalService {
 			typeof value.monthly_default_cents === "number" &&
 			typeof value.session_default_cents === "number" &&
 			typeof value.sessions_per_month === "number" &&
+			typeof value.family_discount_cents === "number" &&
 			typeof value.effective_from === "string" &&
 			typeof value.updated_at === "string";
+	}
+
+	private isLinkedAthleteResponse(value: unknown): value is LinkedAthleteV1Response {
+		return (
+			this.isRecord(value) &&
+			typeof value.id === "number" &&
+			typeof value.full_name === "string" &&
+			typeof value.activity_status === "string"
+		);
+	}
+
+	private isAthleteLinkedAthletesResponse(value: unknown): value is GetAthleteLinkedAthletesV1Response {
+		return (
+			this.isRecord(value) &&
+			Array.isArray(value.linked_athletes) &&
+			value.linked_athletes.every(item => this.isLinkedAthleteResponse(item))
+		);
+	}
+
+	private isAthleteFamilyContextResponse(value: unknown): value is AthleteFamilyContextV1Response {
+		return (
+			this.isRecord(value) &&
+			Array.isArray(value.member_ids) &&
+			value.member_ids.every(id => typeof id === "number") &&
+			typeof value.member_count === "number" &&
+			typeof value.family_tariff_active === "boolean" &&
+			typeof value.monthly_preview_cents === "number" &&
+			typeof value.months_count === "number" &&
+			typeof value.monthly_due_cents === "number" &&
+			typeof value.monthly_default_cents === "number" &&
+			typeof value.family_discount_cents === "number" &&
+			typeof value.sessions_per_month === "number" &&
+			typeof value.sessions_each_member === "number"
+		);
 	}
 }
 
