@@ -2095,6 +2095,7 @@ class AcademyPortalService {
 			typeof value.billing_mode !== "string" ||
 			typeof value.tariff_override !== "string" ||
 			typeof value.is_exempt !== "boolean" ||
+			typeof value.round_tariff_to_hundreds !== "boolean" ||
 			typeof value.training_access_when_in_debt !== "string" ||
 			typeof value.updated_at !== "string"
 		) {

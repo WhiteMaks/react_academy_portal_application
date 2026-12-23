@@ -1,8 +1,14 @@
 import React, {ChangeEvent, FC} from "react";
 import {AthletePricingGroupOptionV1} from "../../../api/models/payments/AthleteBillingProfileV1Response";
+import GroupPricingV1Response from "../../../api/models/payments/GroupPricingV1Response";
 import TextField from "../common/text_field/TextField";
-import {BillingProfileFormField, BillingProfileFormValues} from "./billingProfileFormTypes";
-import {billingModeSelectLabel} from "../../util/paymentsDisplay";
+import {
+	billingFormToPricingProfile,
+	BillingProfileFormField,
+	BillingProfileFormValues
+} from "./billingProfileFormTypes";
+import {billingModeSelectLabel, formatCentsRubles} from "../../util/paymentsDisplay";
+import {billingMultiplierPricePreview} from "../../util/paymentRecordSuggestedCents";
 
 export type BillingProfileFieldsProps = {
 	form: BillingProfileFormValues;
@@ -13,6 +19,7 @@ export type BillingProfileFieldsProps = {
 	athleteName?: string;
 	variant: "modal" | "detail";
 	fieldsDisabled?: boolean;
+	groupPricing?: GroupPricingV1Response | null;
 };
 
 const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
@@ -23,17 +30,23 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 	idPrefix,
 	athleteName,
 	variant,
-	fieldsDisabled = false
+	fieldsDisabled = false,
+	groupPricing = null
 }) => {
 	const showCustom = form.tariff_override === "custom";
 	const showMultiplier = form.tariff_override === "multiplier";
 	const showExempt = form.tariff_override === "exempt";
+	const roundHintId = `${idPrefix}-round-hundreds-hint`;
+	const pricingProfile = billingFormToPricingProfile(form);
+	const multiplierPreview = showMultiplier
+		? billingMultiplierPricePreview(pricingProfile, groupPricing)
+		: null;
 
 	return (
 		<>
 			{variant === "modal" ? (
 				<p className="billing-profile__hint academy-modal__section-lead">
-					Базовая цена берётся из выбранной <strong>группы тарификации</strong> (B1). Спортсмен:{" "}
+					Базовая цена — из <strong>группы тарификации</strong>. Спортсмен:{" "}
 					<span>{athleteName ?? "—"}</span>.
 				</p>
 			) : null}
@@ -178,6 +191,73 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 							/>
 							<p className="academy-field__hint">
 								1,0 — цена группы без изменений; 0,8 — скидка 20&nbsp;%</p>
+							<label className="billing-profile__checkbox-row" htmlFor={`${idPrefix}-round-hundreds`}>
+								<input
+									type="checkbox"
+									id={`${idPrefix}-round-hundreds`}
+									name="round_tariff_to_hundreds"
+									value="true"
+									checked={form.round_tariff_to_hundreds === "true"}
+									disabled={fieldsDisabled}
+									aria-describedby={
+										form.round_tariff_to_hundreds === "true" ? roundHintId : undefined
+									}
+									onChange={(event: ChangeEvent<HTMLInputElement>) =>
+										onFieldChange(
+											"round_tariff_to_hundreds",
+											event.target.checked ? "true" : "false"
+										)
+									}
+								/>
+								<span>Округление до сотен</span>
+							</label>
+							{form.round_tariff_to_hundreds === "true" ? (
+								<p
+									className="billing-profile__hint billing-profile__hint--rounding"
+									id={roundHintId}
+								>
+									Итог кратен 100&nbsp;₽. Остаток ≤ 50&nbsp;₽ — в пользу клиента, &gt; 50&nbsp;₽ — в
+									пользу клуба.
+								</p>
+							) : null}
+							<div
+								className="billing-profile__due-preview"
+								role="status"
+								hidden={!multiplierPreview?.visible ? true : undefined}
+							>
+								{multiplierPreview?.needsPricing ? (
+									<p className="billing-profile__hint">Загрузка цены выбранной группы…</p>
+								) : null}
+								{multiplierPreview?.needsMultiplier ? (
+									<p className="billing-profile__hint">Укажите множитель — покажем итоговую стоимость.</p>
+								) : null}
+								{multiplierPreview?.monthly ? (
+									<>
+										<p className="billing-profile__due-preview-title">
+											Месяц к оплате:{" "}
+											<strong>{formatCentsRubles(multiplierPreview.monthly.finalCents)}</strong>
+										</p>
+										{multiplierPreview.monthly.breakdown ? (
+											<p className="billing-profile__hint billing-profile__hint--rounding-breakdown">
+												{multiplierPreview.monthly.breakdown}
+											</p>
+										) : null}
+									</>
+								) : null}
+								{multiplierPreview?.session ? (
+									<>
+										<p className="billing-profile__due-preview-title">
+											Разовое занятие:{" "}
+											<strong>{formatCentsRubles(multiplierPreview.session.finalCents)}</strong>
+										</p>
+										{multiplierPreview.session.breakdown ? (
+											<p className="billing-profile__hint billing-profile__hint--rounding-breakdown">
+												{multiplierPreview.session.breakdown}
+											</p>
+										) : null}
+									</>
+								) : null}
+							</div>
 						</div>
 					) : null}
 					{showExempt ? (

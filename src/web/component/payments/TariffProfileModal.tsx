@@ -2,6 +2,7 @@ import React, {FC, FormEvent, useCallback, useEffect, useRef, useState} from "re
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import {toApiFailure} from "../../../api/ApiError";
 import {AthletePricingGroupOptionV1} from "../../../api/models/payments/AthleteBillingProfileV1Response";
+import GroupPricingV1Response from "../../../api/models/payments/GroupPricingV1Response";
 import PaymentOverviewAthleteV1 from "../../../api/models/payments/PaymentOverviewAthleteV1";
 import {billingProfileGroupOptions} from "../../util/billingProfileGroupOptions";
 import DesignForm from "../common/design_form/DesignForm";
@@ -46,6 +47,7 @@ const TariffProfileModal: FC<TariffProfileModalProps> = ({
 	const [loading, setLoading] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
 	const [groupOptions, setGroupOptions] = useState<AthletePricingGroupOptionV1[]>([]);
+	const [groupPricing, setGroupPricing] = useState<GroupPricingV1Response | null>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 	const dialogRef = useRef<HTMLDivElement>(null);
 	const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -98,6 +100,27 @@ const TariffProfileModal: FC<TariffProfileModalProps> = ({
 		const el = returnFocusRef.current;
 		if (el && typeof el.focus === "function") el.focus();
 	}, [open]);
+
+	useEffect(() => {
+		if (!open || !form.pricing_group_id) {
+			setGroupPricing(null);
+			return;
+		}
+		const groupId = form.pricing_group_id;
+		let cancelled = false;
+		const service = AcademyPortalService.getInstance();
+		void (async () => {
+			try {
+				const pricing = await service.getGroupPricingV1(groupId);
+				if (!cancelled) setGroupPricing(pricing);
+			} catch {
+				if (!cancelled) setGroupPricing(null);
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [form.pricing_group_id, open]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -231,6 +254,7 @@ const TariffProfileModal: FC<TariffProfileModalProps> = ({
 						athleteName={athleteName}
 						variant="modal"
 						fieldsDisabled={submitting || loading}
+						groupPricing={groupPricing}
 					/>
 					<footer className="academy-modal__actions">
 						<button type="button" className="btn" disabled={submitting} onClick={onClose}>

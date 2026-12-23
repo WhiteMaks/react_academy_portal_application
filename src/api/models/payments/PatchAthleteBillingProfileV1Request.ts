@@ -6,5 +6,6 @@ export default interface PatchAthleteBillingProfileV1Request {
 	session_amount_cents?: number | null;
 	is_exempt: boolean;
 	group_price_multiplier?: number | null;
+	round_tariff_to_hundreds: boolean;
 	training_access_when_in_debt: "allow" | "deny";
 }

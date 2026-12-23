@@ -3,6 +3,7 @@ import {Link} from "react-router-dom";
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import {toApiFailure} from "../../../api/ApiError";
 import {AthletePricingGroupOptionV1} from "../../../api/models/payments/AthleteBillingProfileV1Response";
+import GroupPricingV1Response from "../../../api/models/payments/GroupPricingV1Response";
 import {billingProfileGroupOptions} from "../../util/billingProfileGroupOptions";
 import DesignForm from "../common/design_form/DesignForm";
 import {FORM_CHECK_BANNER, focusFirstFieldByName} from "../common/design_form/formContract";
@@ -43,6 +44,7 @@ const AthleteBillingSection: FC<AthleteBillingSectionProps> = ({
 	const [summaryMode, setSummaryMode] = useState("—");
 	const [summaryGroup, setSummaryGroup] = useState("—");
 	const [summaryAccess, setSummaryAccess] = useState("deny");
+	const [groupPricing, setGroupPricing] = useState<GroupPricingV1Response | null>(null);
 
 	const loadProfile = useCallback(async () => {
 		setLoading(true);
@@ -76,6 +78,27 @@ const AthleteBillingSection: FC<AthleteBillingSectionProps> = ({
 	useEffect(() => {
 		void loadProfile();
 	}, [loadProfile]);
+
+	useEffect(() => {
+		if (!form.pricing_group_id) {
+			setGroupPricing(null);
+			return;
+		}
+		const groupId = form.pricing_group_id;
+		let cancelled = false;
+		const service = AcademyPortalService.getInstance();
+		void (async () => {
+			try {
+				const pricing = await service.getGroupPricingV1(groupId);
+				if (!cancelled) setGroupPricing(pricing);
+			} catch {
+				if (!cancelled) setGroupPricing(null);
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [form.pricing_group_id]);
 
 	const fieldError = (field: BillingProfileFormField): string | undefined => clientErrors[field];
 
@@ -214,6 +237,7 @@ const AthleteBillingSection: FC<AthleteBillingSectionProps> = ({
 						athleteName={athleteName}
 						variant="detail"
 						fieldsDisabled={submitting || loading}
+						groupPricing={groupPricing}
 					/>
 					<footer className="athletes-detail__billing-actions">
 						<button

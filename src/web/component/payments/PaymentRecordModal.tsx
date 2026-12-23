@@ -20,9 +20,10 @@ import {
 	PaymentRecordKindUi,
 	formatGroupPricingHint,
 	monthlySessionsPreview,
+	paymentRecordRoundingPreview,
 	suggestedPaymentRecordCents
 } from "../../util/paymentRecordSuggestedCents";
-import {parseRublesToCents} from "../../util/paymentsDisplay";
+import {formatCentsRubles, parseRublesToCents} from "../../util/paymentsDisplay";
 
 export type PaymentRecordModalProps = {
 	open: boolean;
@@ -145,9 +146,10 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 			groupPricing,
 			kindUi,
 			monthsCount,
-			isSessionsPurchase ? sessionsCount : monthsCount
+			sessionsCount
 		);
-		setAmountReadOnly(!isAdjustment);
+		const roundingPreview = paymentRecordRoundingPreview(billingProfile, groupPricing, kindUi);
+		setAmountReadOnly(!isAdjustment && roundingPreview.visible);
 		if (cents >= 0) setAmountRubles(String(cents / 100));
 	}, [
 		billingProfile,
@@ -275,6 +277,10 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 				: null;
 
 	const sessionsPreview = monthlySessionsPreview(groupPricing, monthsCount);
+	const roundingPreview = paymentRecordRoundingPreview(billingProfile, groupPricing, kindUi);
+	const amountDescribedBy = roundingPreview.visible
+		? "payment-amount-hint payment-rounding-breakdown"
+		: "payment-amount-hint";
 
 	return (
 		<div
@@ -438,6 +444,27 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 									</p>
 								</div>
 							) : null}
+							<div
+								className="billing-profile__due-preview payments-record__rounding-preview"
+								id="payment-rounding-preview"
+								role="status"
+								hidden={!roundingPreview.visible ? true : undefined}
+							>
+								<p className="billing-profile__due-preview-title">
+									{roundingPreview.titlePrefix}:{" "}
+									<strong id="payment-rounding-due-label">
+										{formatCentsRubles(roundingPreview.unitCents)}
+									</strong>
+								</p>
+								{roundingPreview.visible ? (
+									<p
+										className="billing-profile__hint billing-profile__hint--rounding-breakdown"
+										id="payment-rounding-breakdown"
+									>
+										{roundingPreview.breakdown}
+									</p>
+								) : null}
+							</div>
 							<TextField
 								id="payment-amount-rubles"
 								label="Сумма, ₽"
@@ -450,7 +477,7 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 								readOnly={amountReadOnly}
 								showRequiredIndicator
 								required={!isAdjustment}
-								describedBy="payment-amount-hint"
+								describedBy={amountDescribedBy}
 								disabled={submitting}
 								invalid={Boolean(fieldErrors.amount_rubles)}
 								error={fieldErrors.amount_rubles}
@@ -458,8 +485,8 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 								onChange={event => setAmountRubles(event.target.value)}
 							/>
 							<p className="academy-field__hint" id="payment-amount-hint">
-								Превью по тарифу / billing-profile; в API — amount_cents. При exempt (0 ₽) — без
-								начисления посещений.
+								Превью по тарифу / billing-profile; в API — amount_cents. При exempt (0&nbsp;₽) —{" "}
+								<strong>без начисления посещений</strong>.
 							</p>
 							{exempt ? (
 								<p

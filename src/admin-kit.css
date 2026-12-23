@@ -4360,7 +4360,69 @@ select option.group-coach-option--inactive {
   .billing-profile__amounts-grid .academy-field--full {
     grid-column: auto;
   }
-}/* Платежи — композиция страницы (D001–D007). Kit: кнопки, поля, таблицы — в ui-kit. */
+}
+
+/* ui-kit/billing-rounding/billing-rounding.css (EPIC-BRH-001) */
+.billing-profile__checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  cursor: pointer;
+  user-select: none;
+}
+
+.billing-profile__checkbox-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.billing-profile__hint--rounding {
+  margin-top: 2px;
+}
+
+.billing-profile__due-preview {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--input-subtle-bg);
+}
+
+.billing-profile__due-preview[hidden] {
+  display: none;
+}
+
+.billing-profile__due-preview-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.billing-profile__due-preview-title strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.billing-profile__hint--rounding-breakdown {
+  margin: 0;
+}
+
+/* Платежи — композиция страницы (D001–D007). Kit: кнопки, поля, таблицы — в ui-kit. */
 
 .visually-hidden {
   position: absolute;
@@ -4842,6 +4904,14 @@ select option.group-coach-option--inactive {
 .payments-record-summary__debt {
   color: var(--red);
   font-weight: 600;
+}
+
+.payments-record__rounding-preview {
+  margin-bottom: 4px;
+}
+
+.payments-record__rounding-preview[hidden] {
+  display: none;
 }
 
 .payments-record__kind-panel[hidden] {
