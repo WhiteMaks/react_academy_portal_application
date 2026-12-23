@@ -5,7 +5,6 @@ import {
 	trimToMax
 } from "../../../api/constants/coachFieldLimits";
 import {maskBirthDateInput} from "../../util/athleteDisplay";
-import {maskPhoneInput} from "../../util/phoneInput";
 import {CoachFormField, CoachFormFieldErrors, CoachFormValues} from "./coachFormTypes";
 
 export const updateCoachFormValue = (
@@ -19,7 +18,7 @@ export const updateCoachFormValue = (
 	} else if (key === "birth_date") {
 		next = maskBirthDateInput(value);
 	} else if (key === "phone") {
-		next = maskPhoneInput(value, COACH_PHONE_INPUT_MAX_LEN);
+		next = trimToMax(value, COACH_PHONE_INPUT_MAX_LEN);
 	} else if (key === "kyokushinQualificationCode") {
 		next = value;
 	} else {

@@ -1,6 +1,7 @@
 import CoachV1Response from "../../../api/models/coach/CoachV1Response";
 import {isKyokushinQualificationCode} from "../../../api/constants/kyokushinQualifications";
 import {formatDateRu} from "../../util/athleteDisplay";
+import {formatPhoneForForm} from "../../util/phoneInput";
 import {CoachFormValues} from "./coachFormTypes";
 
 const idsEqual = (a: number[], b: number[]): boolean =>
@@ -11,7 +12,7 @@ export const coachResponseToFormValues = (detail: CoachV1Response): CoachFormVal
 	first_name: detail.first_name,
 	patronymic: detail.patronymic?.trim() ?? "",
 	birth_date: formatDateRu(detail.birth_date),
-	phone: detail.phone,
+	phone: formatPhoneForForm(detail.phone),
 	kyokushinQualificationCode:
 		detail.kyokushin_qualification_code &&
 		isKyokushinQualificationCode(detail.kyokushin_qualification_code.trim())

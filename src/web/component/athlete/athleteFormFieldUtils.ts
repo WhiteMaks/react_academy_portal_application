@@ -7,7 +7,6 @@ import {
 	trimToMax
 } from "../../../api/constants/athleteFieldLimits";
 import {maskBirthDateInput} from "../../util/athleteDisplay";
-import {maskPhoneInput} from "../../util/phoneInput";
 import {
 	emptyIdentityFields,
 	IdentityFieldsSnapshot,
@@ -27,7 +26,7 @@ export const updateAthleteFormValue = (
 	if (key === "note") {
 		next = trimToMax(value, ATHLETE_NOTE_MAX_LEN);
 	} else if (key === "phone" || key === "parent_phone" || key === "parent2_phone") {
-		next = maskPhoneInput(value, ATHLETE_PHONE_INPUT_MAX_LEN);
+		next = trimToMax(value, ATHLETE_PHONE_INPUT_MAX_LEN);
 	} else if (
 		key === "birth_date" ||
 		key === "parent_birth_date" ||

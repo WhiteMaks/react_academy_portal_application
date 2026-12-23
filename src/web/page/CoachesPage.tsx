@@ -13,6 +13,7 @@ import {
 	activityStatusLabel,
 	athleteInitials,
 	formatAgeRu,
+	formatAthletePhoneDisplay,
 	formatDateRu,
 	formatNoteCell,
 	formatPersonName
@@ -289,7 +290,7 @@ const CoachesPage: FC = () => {
 												</Link>
 											)}
 										</td>
-										<td data-label="Телефон">{coach.phone}</td>
+										<td data-label="Телефон">{formatAthletePhoneDisplay(coach.phone)}</td>
 										<td data-label="Квалификация">
 											<KyokushinQualificationTableCell
 												code={coach.kyokushin_qualification_code}
