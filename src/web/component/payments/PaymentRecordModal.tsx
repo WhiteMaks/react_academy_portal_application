@@ -345,9 +345,19 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 	const sessionsPreview = monthlySessionsPreview(groupPricing, monthsCount);
 	const roundingPreview = paymentRecordRoundingPreview(billingProfile, groupPricing, kindUi);
 	const hideIndividualMonthlyUi = isFamilyTariffMonthly && !familyPaymentBlocked;
-	const amountDescribedBy = roundingPreview.visible && !hideIndividualMonthlyUi
-		? "payment-amount-hint payment-rounding-breakdown"
-		: "payment-amount-hint";
+	const amountDescribedByIds: string[] = [];
+	if (roundingPreview.visible && !hideIndividualMonthlyUi) {
+		amountDescribedByIds.push("payment-rounding-breakdown");
+	}
+	if (exempt) {
+		amountDescribedByIds.push("payment-exempt-hint");
+	}
+	const showAmountEditableHint = !amountReadOnly && !isAdjustment && !exempt;
+	if (showAmountEditableHint) {
+		amountDescribedByIds.push("payment-amount-editable-hint");
+	}
+	const amountDescribedBy =
+		amountDescribedByIds.length > 0 ? amountDescribedByIds.join(" ") : undefined;
 	const isAthleteDetailSummary = summaryVariant === "athleteDetail";
 
 	return (
@@ -547,6 +557,15 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 									</p>
 								) : null}
 							</div>
+							{exempt ? (
+								<p
+									className="academy-alert academy-alert--info payments-record__exempt-hint"
+									id="payment-exempt-hint"
+									role="status"
+								>
+									Тариф «бесплатно»: сумма 0 ₽, посещения не начисляются.
+								</p>
+							) : null}
 							<TextField
 								id="payment-amount-rubles"
 								label="Сумма, ₽"
@@ -566,17 +585,9 @@ const PaymentRecordModal: FC<PaymentRecordModalProps> = ({
 								useDesignKit
 								onChange={event => setAmountRubles(event.target.value)}
 							/>
-							<p className="academy-field__hint" id="payment-amount-hint">
-								Превью по тарифу / billing-profile; в API — amount_cents. При exempt (0&nbsp;₽) —{" "}
-								<strong>без начисления посещений</strong>.
-							</p>
-							{exempt ? (
-								<p
-									className="academy-alert academy-alert--info payments-record__exempt-hint"
-									id="payment-exempt-hint"
-									role="status"
-								>
-									Тариф «бесплатно»: сумма 0 ₽, посещения не начисляются.
+							{showAmountEditableHint ? (
+								<p className="academy-field__hint" id="payment-amount-editable-hint">
+									При необходимости измените сумму вручную.
 								</p>
 							) : null}
 							<TextField
