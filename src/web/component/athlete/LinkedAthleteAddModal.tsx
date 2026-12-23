@@ -1,20 +1,21 @@
-import React, {FC, FormEvent, useCallback, useEffect, useMemo, useRef, useState} from "react";
+import React, {FC, FormEvent, useCallback, useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import AthleteV1Response from "../../../api/models/athlete/AthleteV1Response";
 import {
+	LINKED_ATHLETE_RECENT_CANDIDATES_PAGE_SIZE,
 	LINKED_ATHLETE_SEARCH_Q_MAX_LEN,
 	LINKED_ATHLETE_SEARCH_RESULT_LIMIT
 } from "../../../api/constants/linkedAthleteFieldLimits";
-import {trimToMax} from "../../../api/constants/groupFieldLimits";
 import DesignForm from "../common/design_form/DesignForm";
-import TextField from "../common/text_field/TextField";
+import SearchListComboboxField, {
+	SEARCH_LIST_COMBOBOX_LINKED_ATHLETE_STYLES
+} from "../common/search_list_combobox/SearchListComboboxField";
 import {activityStatusLabel, formatAthletePhoneDisplay, formatPersonName} from "../../util/athleteDisplay";
 
 export type LinkedAthleteAddModalProps = {
 	open: boolean;
 	athleteId: string;
-	excludeAthleteIds: ReadonlySet<number>;
 	submitting: boolean;
 	bannerError?: string | null;
 	onClose: () => void;
@@ -22,117 +23,54 @@ export type LinkedAthleteAddModalProps = {
 	onClearErrors?: () => void;
 };
 
-const SEARCH_DEBOUNCE_MS = 300;
 const SEARCH_INPUT_ID = "linked-add-search";
-const LINKED_ADD_LISTBOX_ID = "linked-add-listbox";
-const CANDIDATES_LOAD_ERROR =
-	"Не удалось загрузить список. Проверьте соединение и попробуйте снова.";
 const FOCUSABLE =
 	'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
 
 const LinkedAthleteAddModal: FC<LinkedAthleteAddModalProps> = ({
 	open,
 	athleteId,
-	excludeAthleteIds,
 	submitting,
 	bannerError,
 	onClose,
 	onSubmit,
 	onClearErrors
 }) => {
-	const [searchInput, setSearchInput] = useState("");
-	const [debouncedQ, setDebouncedQ] = useState("");
-	const [results, setResults] = useState<AthleteV1Response[]>([]);
-	const [searchLoading, setSearchLoading] = useState(false);
-	const [candidatesError, setCandidatesError] = useState<string | null>(null);
-	const [dropdownOpen, setDropdownOpen] = useState(false);
-	const [selected, setSelected] = useState<AthleteV1Response | null>(null);
+	const [selectedId, setSelectedId] = useState("");
+	const [selectedAthlete, setSelectedAthlete] = useState<AthleteV1Response | null>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 	const dialogRef = useRef<HTMLDivElement>(null);
-	const pickRef = useRef<HTMLDivElement>(null);
-	const blurCloseTimerRef = useRef<number | null>(null);
 	const returnFocusRef = useRef<HTMLElement | null>(null);
 	const wasOpenRef = useRef(false);
-	const fetchSeqRef = useRef(0);
+	const [pickerResetKey, setPickerResetKey] = useState(0);
 
-	const cancelScheduledDropdownClose = useCallback(() => {
-		if (blurCloseTimerRef.current !== null) {
-			window.clearTimeout(blurCloseTimerRef.current);
-			blurCloseTimerRef.current = null;
-		}
-	}, []);
-
-	const scheduleDropdownClose = useCallback(() => {
-		cancelScheduledDropdownClose();
-		blurCloseTimerRef.current = window.setTimeout(() => {
-			blurCloseTimerRef.current = null;
-			const active = document.activeElement;
-			if (active?.id === SEARCH_INPUT_ID) return;
-			if (active && pickRef.current?.contains(active)) return;
-			setDropdownOpen(false);
-		}, 0);
-	}, [cancelScheduledDropdownClose]);
+	const fetchCandidates = useCallback(
+		async (q: string, offset: number) => {
+			const trimmed = q.trim();
+			const limit = trimmed
+				? LINKED_ATHLETE_SEARCH_RESULT_LIMIT
+				: LINKED_ATHLETE_RECENT_CANDIDATES_PAGE_SIZE;
+			const payload = await AcademyPortalService.getInstance().getAthleteLinkedPeerCandidatesV1(athleteId, {
+				q: trimmed || undefined,
+				limit,
+				offset
+			});
+			return {items: payload.athletes, total: payload.total};
+		},
+		[athleteId]
+	);
 
 	useEffect(() => {
 		if (open && !wasOpenRef.current) {
 			returnFocusRef.current = document.activeElement as HTMLElement | null;
-			setSearchInput("");
-			setDebouncedQ("");
-			setResults([]);
-			setCandidatesError(null);
-			setDropdownOpen(false);
-			setSelected(null);
-			fetchSeqRef.current += 1;
+			setSelectedId("");
+			setSelectedAthlete(null);
+			setPickerResetKey(key => key + 1);
 			onClearErrors?.();
 			window.requestAnimationFrame(() => titleRef.current?.focus());
 		}
 		wasOpenRef.current = open;
 	}, [open, onClearErrors]);
-
-	useEffect(() => cancelScheduledDropdownClose, [cancelScheduledDropdownClose]);
-
-	useEffect(() => {
-		if (!open) return;
-		const handle = window.setTimeout(() => setDebouncedQ(searchInput.trim()), SEARCH_DEBOUNCE_MS);
-		return () => window.clearTimeout(handle);
-	}, [open, searchInput]);
-
-	useEffect(() => {
-		if (!open) return;
-		if (!debouncedQ) {
-			setResults([]);
-			setSearchLoading(false);
-			setCandidatesError(null);
-			return;
-		}
-		const seq = ++fetchSeqRef.current;
-		setCandidatesError(null);
-		setSearchLoading(true);
-		void AcademyPortalService.getInstance()
-			.getAthletesV1({q: debouncedQ, limit: LINKED_ATHLETE_SEARCH_RESULT_LIMIT, offset: 0})
-			.then(payload => {
-				if (seq !== fetchSeqRef.current) return;
-				const filtered = payload.athletes.filter(
-					athlete =>
-						athlete.activity_status === "active" &&
-						!excludeAthleteIds.has(athlete.id) &&
-						String(athlete.id) !== athleteId
-				);
-				setResults(filtered);
-				setCandidatesError(null);
-			})
-			.catch(() => {
-				if (seq !== fetchSeqRef.current) return;
-				setResults([]);
-				setCandidatesError(CANDIDATES_LOAD_ERROR);
-			})
-			.finally(() => {
-				if (seq === fetchSeqRef.current) setSearchLoading(false);
-			});
-		return () => {
-			fetchSeqRef.current += 1;
-		};
-	}, [athleteId, debouncedQ, excludeAthleteIds, open]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -159,31 +97,13 @@ const LinkedAthleteAddModal: FC<LinkedAthleteAddModalProps> = ({
 		return () => document.removeEventListener("keydown", onKey);
 	}, [open, onClose, submitting]);
 
-	const showPick = dropdownOpen && debouncedQ.length > 0;
-	const listLoading = searchLoading && debouncedQ.length > 0;
-
-	const selectAthlete = useCallback(
-		(athlete: AthleteV1Response) => {
-			cancelScheduledDropdownClose();
-			setSelected(athlete);
-			setSearchInput(
-				formatPersonName(athlete.first_name, athlete.last_name, athlete.patronymic)
-			);
-			setDropdownOpen(false);
-			onClearErrors?.();
-		},
-		[cancelScheduledDropdownClose, onClearErrors]
-	);
-
 	const handleSubmit = (event: FormEvent) => {
 		event.preventDefault();
-		if (submitting || !selected) return;
-		void onSubmit(selected.id);
+		if (submitting || !selectedAthlete) return;
+		void onSubmit(selectedAthlete.id);
 	};
 
-	const submitDisabled = submitting || !selected;
-
-	const listboxLabel = useMemo(() => "Результаты поиска", []);
+	const submitDisabled = submitting || !selectedAthlete;
 
 	if (!open) return null;
 
@@ -218,120 +138,51 @@ const LinkedAthleteAddModal: FC<LinkedAthleteAddModalProps> = ({
 				</header>
 				<DesignForm id="linkedAthleteAddForm" onSubmit={handleSubmit}>
 					<p className="academy-modal__section-lead">
-						Поиск по ФИО и телефону среди активных спортсменов. Текущий спортсмен и уже связанные не
-						показываются. Нового спортсмена здесь создать нельзя.
+						При фокусе в поле показываются последние добавленные спортсмены; можно искать по ФИО и
+						телефону. Текущий спортсмен, уже связанные и неактивные не показываются.
 					</p>
 					{bannerError ? (
 						<p className="academy-alert academy-alert--error academy-modal__banner-error" role="alert">
 							{bannerError}
 						</p>
 					) : null}
-					<TextField
-							useDesignKit
-							id={SEARCH_INPUT_ID}
-							name="q"
-							label="Поиск"
-							type="search"
-							autoComplete="off"
-							maxLength={LINKED_ATHLETE_SEARCH_Q_MAX_LEN}
-							placeholder="Фамилия, имя или телефон"
-							aria-label="Поиск спортсмена для связи"
-							role="combobox"
-							aria-expanded={dropdownOpen}
-							aria-controls={showPick ? LINKED_ADD_LISTBOX_ID : undefined}
-							aria-autocomplete="list"
-							value={searchInput}
-							onChange={event => {
-								const next = trimToMax(event.target.value, LINKED_ATHLETE_SEARCH_Q_MAX_LEN);
-								setSearchInput(next);
-								setSelected(null);
-								onClearErrors?.();
-							}}
-							onFocus={() => {
-								cancelScheduledDropdownClose();
-								setDropdownOpen(true);
-							}}
-							onBlur={() => scheduleDropdownClose()}
-							attachedPanelClassName="athletes-detail__linked-combobox"
-							attachedPanelOpen={dropdownOpen}
-							attachedPanel={
-								showPick ? (
-									<div
-										className="athletes-detail__linked-pick"
-										ref={pickRef}
-										onMouseDown={event => event.preventDefault()}
-									>
-										<ul
-											id={LINKED_ADD_LISTBOX_ID}
-											className="athletes-detail__linked-results"
-											role="listbox"
-											aria-label={listboxLabel}
-											aria-busy={listLoading ? true : undefined}
-										>
-											{listLoading ? (
-												<li role="presentation">
-													<span
-														className="athletes-detail__linked-results-empty"
-														role="status"
-														aria-live="polite"
-													>
-														Поиск…
-													</span>
-												</li>
-											) : null}
-											{candidatesError ? (
-												<li role="presentation">
-													<p
-														className="academy-alert academy-alert--error athletes-detail__linked-results-empty"
-														role="alert"
-													>
-														{candidatesError}
-													</p>
-												</li>
-											) : null}
-											{!listLoading && !candidatesError && results.length === 0 ? (
-												<li role="presentation">
-													<span
-														className="athletes-detail__linked-results-empty"
-														role="status"
-														aria-live="polite"
-													>
-														Никого не найдено
-													</span>
-												</li>
-											) : null}
-											{!listLoading
-												? results.map(athlete => {
-													const name = formatPersonName(
-														athlete.first_name,
-														athlete.last_name,
-														athlete.patronymic
-													);
-													const status = activityStatusLabel(athlete.activity_status);
-													const phone = formatAthletePhoneDisplay(athlete.phone);
-													const isSelected = selected?.id === athlete.id;
-													return (
-														<li key={athlete.id} role="presentation">
-															<button
-																type="button"
-																role="option"
-																aria-selected={isSelected}
-																onClick={() => selectAthlete(athlete)}
-															>
-																<span>{name}</span>
-																<small>
-																	{phone} · {status.text.toLowerCase()}
-																</small>
-															</button>
-														</li>
-													);
-												})
-												: null}
-										</ul>
-									</div>
-								) : undefined
-							}
-						/>
+					<SearchListComboboxField<AthleteV1Response>
+						key={pickerResetKey}
+						clearSelectionOnSearchInput
+						id={SEARCH_INPUT_ID}
+						name="q"
+						label="Поиск"
+						placeholder="Фамилия, имя или телефон"
+						inputAriaLabel="Поиск спортсмена для связи"
+						searchMaxLength={LINKED_ATHLETE_SEARCH_Q_MAX_LEN}
+						panelStyles={SEARCH_LIST_COMBOBOX_LINKED_ATHLETE_STYLES}
+						disabled={submitting}
+						value={selectedId}
+						listboxAriaLabel={({inSearchMode}) =>
+							inSearchMode ? "Результаты поиска" : "Недавние кандидаты"
+						}
+						loadingMessage={({inSearchMode}) => (inSearchMode ? "Поиск…" : "Загрузка…")}
+						emptySearchMessage="Никого не найдено"
+						emptyListMessage="Нет доступных спортсменов"
+						fetchPage={fetchCandidates}
+						getItemId={item => item.id}
+						getItemLabel={item =>
+							formatPersonName(item.first_name, item.last_name, item.patronymic)
+						}
+						renderItemMeta={item => {
+							const status = activityStatusLabel(item.activity_status);
+							return (
+								<>
+									{formatAthletePhoneDisplay(item.phone)} · {status.text.toLowerCase()}
+								</>
+							);
+						}}
+						onChange={(id, item) => {
+							setSelectedId(id);
+							setSelectedAthlete(item ?? null);
+							onClearErrors?.();
+						}}
+					/>
 					<footer className="academy-modal__actions">
 						<button type="button" className="btn" disabled={submitting} onClick={onClose}>
 							Отмена

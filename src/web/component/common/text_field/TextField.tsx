@@ -67,6 +67,8 @@ const TextField: FC<TextFieldProps> = ({
 	autoComplete,
 	...inputProps
 }) => {
+	// Кастомная обёртка combobox — всегда одна и та же DOM-структура, иначе при первом showPick инпут перемонтируется и теряет фокус.
+	const comboboxChrome = attachedPanelClassName !== "academy-field__combobox";
 	const resolvedAutoComplete = autoComplete ?? (useDesignKit ? ADMIN_INPUT_AUTOCOMPLETE : ADMIN_INPUT_AUTOCOMPLETE);
 	const errorId = error ? `${id}-error` : undefined;
 	const ariaDescribedBy = [errorId, describedBy].filter(Boolean).join(" ") || undefined;
@@ -100,7 +102,7 @@ const TextField: FC<TextFieldProps> = ({
 
 		const fieldRootClass = ["academy-field", fieldClassName].filter(Boolean).join(" ");
 
-		if (attachedPanel !== undefined) {
+		if (comboboxChrome || attachedPanel !== undefined) {
 			return (
 				<div className={fieldRootClass}>
 					{labelNode}

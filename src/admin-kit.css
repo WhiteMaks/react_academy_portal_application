@@ -1505,6 +1505,18 @@ select.academy-field__control.academy-field__control--toolbar {
   font-size: 13px;
 }
 
+.athletes-detail__linked-results-more {
+  width: 100%;
+  justify-content: center;
+}
+
+.athletes-detail__linked-combobox--open .athletes-detail__linked-results-more {
+  border: none;
+  border-top: 1px solid var(--table-row-border);
+  border-radius: 0;
+  margin: 0;
+}
+
 @media (max-width: 700px) {
   .athletes-detail__linked-item .btn--small {
     flex: 1 1 100%;

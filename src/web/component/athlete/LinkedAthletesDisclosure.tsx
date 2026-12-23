@@ -1,4 +1,4 @@
-import React, {FC, useCallback, useEffect, useMemo, useState} from "react";
+import React, {FC, useCallback, useEffect, useState} from "react";
 import {Link} from "react-router-dom";
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import LinkedAthleteV1Response from "../../../api/models/athlete/LinkedAthleteV1Response";
@@ -35,8 +35,6 @@ const LinkedAthletesDisclosure: FC<LinkedAthletesDisclosureProps> = ({
 	const [unlinkPeer, setUnlinkPeer] = useState<LinkedAthleteV1Response | null>(null);
 	const [unlinkSubmitting, setUnlinkSubmitting] = useState(false);
 	const [unlinkBannerError, setUnlinkBannerError] = useState<string | null>(null);
-
-	const excludeIds = useMemo(() => new Set(linked.map(item => item.id)), [linked]);
 
 	const loadLinked = useCallback(async () => {
 		setLoading(true);
@@ -217,7 +215,6 @@ const LinkedAthletesDisclosure: FC<LinkedAthletesDisclosureProps> = ({
 			<LinkedAthleteAddModal
 				open={addOpen}
 				athleteId={athleteId}
-				excludeAthleteIds={excludeIds}
 				submitting={addSubmitting}
 				bannerError={addBannerError}
 				onClose={() => {

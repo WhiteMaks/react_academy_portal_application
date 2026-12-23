@@ -5,6 +5,33 @@ import TextField from "../text_field/TextField";
 const SEARCH_DEBOUNCE_MS = 300;
 const LOAD_ERROR = "Не удалось загрузить список. Проверьте соединение и попробуйте снова.";
 
+export type SearchListComboboxPanelStyles = {
+	combobox: string;
+	pick: string;
+	results: string;
+	resultsEmpty: string;
+	resultsOptionSelected: string;
+	loadMore: string;
+};
+
+export const SEARCH_LIST_COMBOBOX_GROUP_MEMBER_STYLES: SearchListComboboxPanelStyles = {
+	combobox: "groups-detail__member-combobox",
+	pick: "groups-detail__member-pick",
+	results: "groups-detail__member-results",
+	resultsEmpty: "groups-detail__member-results-empty",
+	resultsOptionSelected: "groups-detail__member-results-option--queued",
+	loadMore: "btn groups-detail__member-results-more"
+};
+
+export const SEARCH_LIST_COMBOBOX_LINKED_ATHLETE_STYLES: SearchListComboboxPanelStyles = {
+	combobox: "athletes-detail__linked-combobox",
+	pick: "athletes-detail__linked-pick",
+	results: "athletes-detail__linked-results",
+	resultsEmpty: "athletes-detail__linked-results-empty",
+	resultsOptionSelected: "",
+	loadMore: "btn athletes-detail__linked-results-more"
+};
+
 export type SearchListComboboxFieldProps<T> = {
 	id: string;
 	name?: string;
@@ -16,15 +43,20 @@ export type SearchListComboboxFieldProps<T> = {
 	required?: boolean;
 	showRequiredIndicator?: boolean;
 	placeholder?: string;
+	inputAriaLabel?: string;
 	searchMaxLength: number;
-	listboxAriaLabel: string;
+	listboxAriaLabel: string | ((ctx: {inSearchMode: boolean}) => string);
 	emptySearchMessage?: string;
 	emptyListMessage?: string;
+	loadingMessage?: string | ((ctx: {inSearchMode: boolean}) => string);
+	panelStyles?: SearchListComboboxPanelStyles;
 	/** Класс на инпут (например `academy-field__control--toolbar`) */
 	controlClassName?: string;
 	fieldClassName?: string;
 	allowClear?: boolean;
 	clearOptionLabel?: string;
+	/** Сбросить value при новом вводе в поле (модалки выбора спортсмена). */
+	clearSelectionOnSearchInput?: boolean;
 	fetchPage: (q: string, offset: number) => Promise<{items: T[]; total: number}>;
 	getItemId: (item: T) => number;
 	getItemLabel: (item: T) => string;
@@ -43,14 +75,18 @@ function SearchListComboboxField<T>({
 	required = false,
 	showRequiredIndicator = false,
 	placeholder = "Начните вводить для поиска",
+	inputAriaLabel,
 	searchMaxLength,
 	listboxAriaLabel,
 	emptySearchMessage = "Ничего не найдено",
 	emptyListMessage = "Список пуст",
+	loadingMessage = "Поиск…",
+	panelStyles = SEARCH_LIST_COMBOBOX_GROUP_MEMBER_STYLES,
 	controlClassName,
 	fieldClassName,
 	allowClear = false,
 	clearOptionLabel = "Сбросить",
+	clearSelectionOnSearchInput = false,
 	fetchPage,
 	getItemId,
 	getItemLabel,
@@ -146,6 +182,10 @@ function SearchListComboboxField<T>({
 	const showPick = dropdownOpen;
 	const showLoadMore = results.length > 0 && results.length < total;
 	const inSearchMode = debouncedQ.length > 0;
+	const resolvedListboxLabel =
+		typeof listboxAriaLabel === "function" ? listboxAriaLabel({inSearchMode}) : listboxAriaLabel;
+	const resolvedLoadingMessage =
+		typeof loadingMessage === "function" ? loadingMessage({inSearchMode}) : loadingMessage;
 
 	const selectItem = (item: T) => {
 		const itemId = String(getItemId(item));
@@ -180,27 +220,28 @@ function SearchListComboboxField<T>({
 			required={required}
 			showRequiredIndicator={showRequiredIndicator}
 			disabled={disabled}
+			aria-label={inputAriaLabel}
 			role="combobox"
 			aria-expanded={dropdownOpen}
 			aria-controls={showPick ? listboxId : undefined}
 			aria-autocomplete="list"
 			controlClassName={controlClassName}
 			fieldClassName={fieldClassName}
-			attachedPanelClassName="groups-detail__member-combobox"
+			attachedPanelClassName={panelStyles.combobox}
 			attachedPanelOpen={dropdownOpen}
 			attachedPanel={
 				showPick ? (
 					<div
-						className="groups-detail__member-pick"
+						className={panelStyles.pick}
 						ref={pickRef}
 						onMouseDown={event => event.preventDefault()}
 					>
 						<ul
 							id={listboxId}
-							className="groups-detail__member-results"
+							className={panelStyles.results}
 							role="listbox"
-							aria-label={listboxAriaLabel}
-							aria-busy={loading ? true : undefined}
+							aria-label={resolvedListboxLabel}
+							aria-busy={loading && !inSearchMode ? true : undefined}
 						>
 							{allowClear && value ? (
 								<li role="presentation">
@@ -211,15 +252,15 @@ function SearchListComboboxField<T>({
 							) : null}
 							{loading ? (
 								<li role="presentation">
-									<span className="groups-detail__member-results-empty" role="status" aria-live="polite">
-										Поиск…
+									<span className={panelStyles.resultsEmpty} role="status" aria-live="polite">
+										{resolvedLoadingMessage}
 									</span>
 								</li>
 							) : null}
 							{loadError ? (
 								<li role="presentation">
 									<p
-										className="academy-alert academy-alert--error groups-detail__member-results-empty"
+										className={`academy-alert academy-alert--error ${panelStyles.resultsEmpty}`}
 										role="alert"
 									>
 										{loadError}
@@ -228,7 +269,7 @@ function SearchListComboboxField<T>({
 							) : null}
 							{!loading && !loadError && results.length === 0 ? (
 								<li role="presentation">
-									<span className="groups-detail__member-results-empty" role="status" aria-live="polite">
+									<span className={panelStyles.resultsEmpty} role="status" aria-live="polite">
 										{inSearchMode ? emptySearchMessage : emptyListMessage}
 									</span>
 								</li>
@@ -243,7 +284,11 @@ function SearchListComboboxField<T>({
 													type="button"
 													role="option"
 													aria-selected={selected}
-													className={selected ? "groups-detail__member-results-option--queued" : undefined}
+													className={
+														selected && panelStyles.resultsOptionSelected
+															? panelStyles.resultsOptionSelected
+															: undefined
+													}
 													onClick={() => selectItem(item)}
 												>
 													<span>{getItemLabel(item)}</span>
@@ -257,7 +302,7 @@ function SearchListComboboxField<T>({
 						{showLoadMore ? (
 							<button
 								type="button"
-								className="btn groups-detail__member-results-more"
+								className={panelStyles.loadMore}
 								disabled={loadMoreLoading || disabled}
 								onClick={() => void runFetch(debouncedQ, results.length, true)}
 							>
@@ -279,6 +324,9 @@ function SearchListComboboxField<T>({
 				setDropdownOpen(true);
 				setSearchInput(trimToMax(event.target.value, searchMaxLength));
 				setLoadError(null);
+				if (clearSelectionOnSearchInput && value) {
+					onChange("");
+				}
 			}}
 		/>
 	);
