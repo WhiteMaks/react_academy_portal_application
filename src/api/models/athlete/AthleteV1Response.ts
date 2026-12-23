@@ -1,3 +1,5 @@
+import AthleteBillingSummaryV1 from "./AthleteBillingSummaryV1";
+
 export default interface AthleteV1Response {
 	id: number;
 	last_name: string;
@@ -27,4 +29,5 @@ export default interface AthleteV1Response {
 	archived_at?: string | null;
 	created_at: string;
 	updated_at: string;
+	billing_summary?: AthleteBillingSummaryV1 | null;
 }

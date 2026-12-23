@@ -9,9 +9,12 @@ import {ATHLETES_LIST_DEFAULT_LIMIT} from "../../../api/constants/athleteFieldLi
 
 const LIST_LIMIT = ATHLETES_LIST_DEFAULT_LIMIT;
 
+export type AthletesTariffOverrideFilter = "inherit_group" | "custom" | "multiplier" | "exempt";
+
 export interface AthletesListParams {
 	q: string;
 	offset: number;
+	tariff_override?: AthletesTariffOverrideFilter;
 }
 
 interface AthletesState {
@@ -48,9 +51,14 @@ const service = AcademyPortalService.getInstance();
 
 export const fetchAthletes = createAsyncThunk<GetAthletesV1Response, AthletesListParams, {rejectValue: ApiFailure}>(
 	"athletes/list",
-	async ({q, offset}, {rejectWithValue}) => {
+	async ({q, offset, tariff_override}, {rejectWithValue}) => {
 		try {
-			return await service.getAthletesV1({q: q || undefined, limit: LIST_LIMIT, offset});
+			return await service.getAthletesV1({
+				q: q || undefined,
+				limit: LIST_LIMIT,
+				offset,
+				tariffOverride: tariff_override
+			});
 		} catch (error) {
 			return rejectWithValue(toApiFailure(error));
 		}

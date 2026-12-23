@@ -1213,18 +1213,62 @@ select.academy-field__control.academy-field__control--toolbar {
   background: var(--card);
   box-shadow: var(--shadow);
 }/* --- pages/athletes.css --- */
-/* Только композиция athletes: toolbar без лишних фильтров v1 */
-.athletes-toolbar .academy-field {
+/* Композиция списка спортсменов: toolbar (поиск + фильтр типа тарифа), колонка «Тариф». */
+.athletes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.athletes-toolbar .academy-field--search {
   flex: 1;
   min-width: 200px;
   max-width: 420px;
 }
 
+.athletes-toolbar .academy-field--tariff-override-filter {
+  flex: 0 1 200px;
+  min-width: 160px;
+}
+
 @media (max-width: 700px) {
-  .athletes-toolbar .academy-field {
+  .athletes-toolbar .academy-field--search,
+  .athletes-toolbar .academy-field--tariff-override-filter {
     max-width: none;
     flex-basis: 100%;
   }
+}
+
+/* flex только на внутреннем div, не на td — иначе ломаются border-collapse и линии строк */
+.athletes-tariff-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.athletes-tariff-cell__mode {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.athletes-tariff-cell__override {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.athletes-tariff-cell__amount {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.athletes-tariff-cell--exempt .athletes-tariff-cell__mode {
+  font-style: italic;
 }
 
 @media (min-width: 701px) {
@@ -1236,22 +1280,27 @@ select.academy-field__control.academy-field__control--toolbar {
 
   .athletes-list-table th:nth-child(1),
   .athletes-list-table td:nth-child(1) {
-    width: 36%;
+    width: 30%;
   }
 
   .athletes-list-table th:nth-child(2),
   .athletes-list-table td:nth-child(2) {
-    width: 14%;
+    width: 12%;
   }
 
   .athletes-list-table th:nth-child(3),
   .athletes-list-table td:nth-child(3) {
-    width: 24%;
+    width: 20%;
   }
 
   .athletes-list-table th:nth-child(4),
   .athletes-list-table td:nth-child(4) {
-    width: 26%;
+    width: 16%;
+  }
+
+  .athletes-list-table th:nth-child(5),
+  .athletes-list-table td:nth-child(5) {
+    width: 22%;
   }
 
   .athletes-list-table .data-table__note {

@@ -225,11 +225,17 @@ class AcademyPortalService {
 		}
 	}
 
-	public async getAthletesV1(params: {q?: string; limit?: number; offset?: number}): Promise<GetAthletesV1Response> {
+	public async getAthletesV1(params: {
+		q?: string;
+		limit?: number;
+		offset?: number;
+		tariffOverride?: string;
+	}): Promise<GetAthletesV1Response> {
 		const search = new URLSearchParams();
 		if (params.q?.trim()) search.set("q", params.q.trim());
 		if (params.limit !== undefined) search.set("limit", String(params.limit));
 		if (params.offset !== undefined) search.set("offset", String(params.offset));
+		if (params.tariffOverride) search.set("tariff_override", params.tariffOverride);
 		const query = search.toString();
 		const url = this.host + this.ATHLETES_V1 + (query ? `?${query}` : "");
 		let response: Response;
@@ -1596,14 +1602,35 @@ class AcademyPortalService {
 		return this.isRecord(value) && typeof value.token === "string" && value.token.length > 0;
 	}
 
+	private isAthleteBillingSummary(value: unknown): boolean {
+		return (
+			this.isRecord(value) &&
+			typeof value.billing_mode === "string" &&
+			typeof value.billing_mode_normalized === "string" &&
+			typeof value.pricing_group_id === "number" &&
+			typeof value.pricing_group_name === "string" &&
+			typeof value.tariff_override === "string" &&
+			typeof value.unit_amount_cents === "number" &&
+			typeof value.amount_label === "string"
+		);
+	}
+
 	private isAthleteResponse(value: unknown): value is AthleteV1Response {
-		return this.isRecord(value) &&
-			typeof value.id === "number" &&
-			typeof value.last_name === "string" &&
-			typeof value.first_name === "string" &&
-			typeof value.birth_date === "string" &&
-			isOptionalNullableString(value.phone) &&
-			typeof value.activity_status === "string";
+		if (
+			!this.isRecord(value) ||
+			typeof value.id !== "number" ||
+			typeof value.last_name !== "string" ||
+			typeof value.first_name !== "string" ||
+			typeof value.birth_date !== "string" ||
+			!isOptionalNullableString(value.phone) ||
+			typeof value.activity_status !== "string"
+		) {
+			return false;
+		}
+		if (value.billing_summary !== undefined && value.billing_summary !== null) {
+			return this.isAthleteBillingSummary(value.billing_summary);
+		}
+		return true;
 	}
 
 	private isAthletesListResponse(value: unknown): value is GetAthletesV1Response {
