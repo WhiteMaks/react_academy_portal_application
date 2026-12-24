@@ -6,12 +6,16 @@ import AthleteV1Response from "../../../api/models/athlete/AthleteV1Response";
 import PostAthleteV1Request from "../../../api/models/athlete/PostAthleteV1Request";
 import PutAthleteV1Request from "../../../api/models/athlete/PutAthleteV1Request";
 import {ATHLETES_LIST_DEFAULT_LIMIT} from "../../../api/constants/athleteFieldLimits";
+import type {TariffOverrideV1} from "../../../api/models/TariffOverrideV1";
 
 const LIST_LIMIT = ATHLETES_LIST_DEFAULT_LIMIT;
+
+export type AthletesTariffOverrideFilter = TariffOverrideV1;
 
 export interface AthletesListParams {
 	q: string;
 	offset: number;
+	tariff_override?: AthletesTariffOverrideFilter;
 }
 
 interface AthletesState {
@@ -48,9 +52,14 @@ const service = AcademyPortalService.getInstance();
 
 export const fetchAthletes = createAsyncThunk<GetAthletesV1Response, AthletesListParams, {rejectValue: ApiFailure}>(
 	"athletes/list",
-	async ({q, offset}, {rejectWithValue}) => {
+	async ({q, offset, tariff_override}, {rejectWithValue}) => {
 		try {
-			return await service.getAthletesV1({q: q || undefined, limit: LIST_LIMIT, offset});
+			return await service.getAthletesV1({
+				q: q || undefined,
+				limit: LIST_LIMIT,
+				offset,
+				tariffOverride: tariff_override
+			});
 		} catch (error) {
 			return rejectWithValue(toApiFailure(error));
 		}

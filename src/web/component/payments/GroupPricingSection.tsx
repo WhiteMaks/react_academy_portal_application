@@ -20,6 +20,7 @@ type PricingForm = {
 	monthly_amount_rubles: string;
 	session_amount_rubles: string;
 	sessions_per_month: string;
+	family_discount_rubles: string;
 	effective_from: string;
 };
 
@@ -27,6 +28,7 @@ const EMPTY: PricingForm = {
 	monthly_amount_rubles: "",
 	session_amount_rubles: "",
 	sessions_per_month: "12",
+	family_discount_rubles: "",
 	effective_from: ""
 };
 
@@ -50,6 +52,7 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 				monthly_amount_rubles: centsToRublesString(pricing.monthly_default_cents),
 				session_amount_rubles: centsToRublesString(pricing.session_default_cents),
 				sessions_per_month: String(pricing.sessions_per_month),
+				family_discount_rubles: centsToRublesString(pricing.family_discount_cents),
 				effective_from: pricing.effective_from ? formatDateRu(pricing.effective_from) : ""
 			};
 			setForm(values);
@@ -101,8 +104,10 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 		const errors: Partial<Record<keyof PricingForm, string>> = {};
 		const monthly = parseRublesToCents(form.monthly_amount_rubles);
 		const session = parseRublesToCents(form.session_amount_rubles);
+		const familyDiscount = parseRublesToCents(form.family_discount_rubles);
 		if (monthly == null) errors.monthly_amount_rubles = "Укажите сумму";
 		if (session == null) errors.session_amount_rubles = "Укажите сумму";
+		if (familyDiscount == null) errors.family_discount_rubles = "Укажите сумму";
 		const sessionsPerMonth = Number(form.sessions_per_month);
 		if (
 			!Number.isFinite(sessionsPerMonth) ||
@@ -130,6 +135,7 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 			monthly_default_cents: monthly!,
 			session_default_cents: session!,
 			sessions_per_month: Math.floor(sessionsPerMonth),
+			family_discount_cents: familyDiscount!,
 			effective_from: effectiveFromIso
 		};
 		setSubmitting(true);
@@ -142,6 +148,7 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 					monthly_amount_rubles: centsToRublesString(pricing.monthly_default_cents),
 					session_amount_rubles: centsToRublesString(pricing.session_default_cents),
 					sessions_per_month: String(pricing.sessions_per_month),
+					family_discount_rubles: centsToRublesString(pricing.family_discount_cents),
 					effective_from: pricing.effective_from ? formatDateRu(pricing.effective_from) : ""
 				};
 				setForm(values);
@@ -245,6 +252,23 @@ const GroupPricingSection: FC<GroupPricingSectionProps> = ({groupId, onUnauthori
 						<p className="academy-field__hint" id="group-pricing-sessions-per-month-hint">
 							Используется при оплате monthly и при миграции активных абонементов
 						</p>
+						<TextField
+							id="group-pricing-family-discount"
+							label="Скидка для тарифа семья, ₽"
+							name="family_discount_rubles"
+							type="number"
+							min={0}
+							step="0.01"
+							inputMode="decimal"
+							value={form.family_discount_rubles}
+							showRequiredIndicator
+							required
+							disabled={submitting || loading}
+							invalid={Boolean(fieldErrors.family_discount_rubles)}
+							error={fieldErrors.family_discount_rubles}
+							useDesignKit
+							onChange={event => onChange("family_discount_rubles", event.target.value)}
+						/>
 						<TextField
 							id="group-pricing-effective"
 							label="Действуют с"

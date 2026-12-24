@@ -9,6 +9,7 @@ export type BillingProfileFormValues = {
 	monthly_amount_rubles: string;
 	session_amount_rubles: string;
 	group_price_multiplier: string;
+	round_tariff_to_hundreds: string;
 	training_access_when_in_debt: string;
 };
 
@@ -21,6 +22,7 @@ export const BILLING_PROFILE_FIELD_FOCUS_ORDER: BillingProfileFormField[] = [
 	"monthly_amount_rubles",
 	"session_amount_rubles",
 	"group_price_multiplier",
+	"round_tariff_to_hundreds",
 	"training_access_when_in_debt"
 ];
 
@@ -31,6 +33,7 @@ export const EMPTY_BILLING_PROFILE_FORM: BillingProfileFormValues = {
 	monthly_amount_rubles: "",
 	session_amount_rubles: "",
 	group_price_multiplier: "",
+	round_tariff_to_hundreds: "false",
 	training_access_when_in_debt: "deny"
 };
 
@@ -45,7 +48,32 @@ export function billingProfileResponseToForm(profile: AthleteBillingProfileV1Res
 		session_amount_rubles: centsToRublesString(profile.session_amount_cents),
 		group_price_multiplier:
 			profile.group_price_multiplier != null ? String(profile.group_price_multiplier) : "",
+		round_tariff_to_hundreds: profile.round_tariff_to_hundreds ? "true" : "false",
 		training_access_when_in_debt: profile.training_access_when_in_debt || "deny"
+	};
+}
+
+export function billingFormToPricingProfile(form: BillingProfileFormValues): AthleteBillingProfileV1Response {
+	const multiplierRaw = form.group_price_multiplier.trim();
+	const multiplier = multiplierRaw ? Number(multiplierRaw.replace(",", ".")) : null;
+	return {
+		athlete_id: 0,
+		billing_mode: form.billing_mode,
+		pricing_group_id: form.pricing_group_id ? Number(form.pricing_group_id) : null,
+		tariff_override: form.tariff_override,
+		monthly_amount_cents:
+			form.tariff_override === "custom" && form.monthly_amount_rubles.trim()
+				? Math.round(Number(form.monthly_amount_rubles.replace(",", ".")) * 100)
+				: null,
+		session_amount_cents:
+			form.tariff_override === "custom" && form.session_amount_rubles.trim()
+				? Math.round(Number(form.session_amount_rubles.replace(",", ".")) * 100)
+				: null,
+		is_exempt: form.tariff_override === "exempt",
+		group_price_multiplier: Number.isFinite(multiplier as number) ? multiplier : null,
+		round_tariff_to_hundreds: form.round_tariff_to_hundreds === "true",
+		training_access_when_in_debt: form.training_access_when_in_debt,
+		updated_at: ""
 	};
 }
 

@@ -4,6 +4,7 @@ import {
 	ATHLETE_PHONE_INPUT_MAX_LEN
 } from "../../../api/constants/athleteFieldLimits";
 import TextField from "../common/text_field/TextField";
+import PhoneTextField from "../common/phone_field/PhoneTextField";
 import {AthleteFormField, AthleteFormValues} from "./athleteFormTypes";
 
 export type ParentRepresentativeBlockId = "parent" | "parent2";
@@ -115,23 +116,20 @@ const ParentRepresentativeFields: FC<ParentRepresentativeFieldsProps> = ({
 						readOnly={fieldsDisabled}
 						onChange={e => onFieldChange(birthDateKey, e.target.value)}
 					/>
-					<TextField
-						useDesignKit
+					<PhoneTextField
 						id={`${idPrefix}-${namePrefix}-phone`}
 						name={phoneKey}
 						label="Телефон"
-						type="tel"
-						autoComplete="off"
-						placeholder="+7 …"
+						placeholder="+7 (999) 999 99 99"
 						maxLength={ATHLETE_PHONE_INPUT_MAX_LEN}
 						value={form[phoneKey]}
 						error={fieldError(phoneKey as AthleteFormField)}
 						invalid={Boolean(fieldError(phoneKey as AthleteFormField))}
 						readOnly={fieldsDisabled}
-						onChange={e => onFieldChange(phoneKey, e.target.value)}
+						onChange={value => onFieldChange(phoneKey, value)}
 					/>
 					<p className="academy-modal__col-hint">
-						С кодом страны, с «+». Пробелы и дефисы можно — сохраним только цифры после «+».
+						Достаточно цифр: «+7» подставится сам, пробелы и скобки — для удобства.
 					</p>
 				</div>
 			</div>

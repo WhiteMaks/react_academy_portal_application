@@ -7,7 +7,6 @@ import {
 	trimToMax
 } from "../../../api/constants/athleteFieldLimits";
 import {maskBirthDateInput} from "../../util/athleteDisplay";
-import {maskPhoneInput} from "../../util/phoneInput";
 import {
 	emptyIdentityFields,
 	IdentityFieldsSnapshot,
@@ -16,7 +15,13 @@ import {
 	maskIdentityUnitCode,
 	pickIdentityFields
 } from "./athleteIdentityUtils";
-import {AthleteFormField, AthleteFormFieldErrors, AthleteFormValues, AthleteIdentityDocumentKind} from "./athleteFormTypes";
+import {
+	ATHLETE_FIELD_FOCUS_ORDER,
+	AthleteFormField,
+	AthleteFormFieldErrors,
+	AthleteFormValues,
+	AthleteIdentityDocumentKind
+} from "./athleteFormTypes";
 
 export const updateAthleteFormValue = (
 	form: AthleteFormValues,
@@ -27,7 +32,7 @@ export const updateAthleteFormValue = (
 	if (key === "note") {
 		next = trimToMax(value, ATHLETE_NOTE_MAX_LEN);
 	} else if (key === "phone" || key === "parent_phone" || key === "parent2_phone") {
-		next = maskPhoneInput(value, ATHLETE_PHONE_INPUT_MAX_LEN);
+		next = trimToMax(value, ATHLETE_PHONE_INPUT_MAX_LEN);
 	} else if (
 		key === "birth_date" ||
 		key === "parent_birth_date" ||
@@ -130,4 +135,14 @@ export const clearAthleteFieldErrorsOnChange = (
 		delete copy.identity_block;
 	}
 	return copy;
+};
+
+/** Поля документа и родителей + block-ключи (disclosure «Персональные данные» на детали). */
+const ATHLETE_PERSONAL_DATA_FIELDS = ATHLETE_FIELD_FOCUS_ORDER.slice(5, -1);
+
+export const athletePersonalDataErrorsPresent = (errors: AthleteFormFieldErrors): boolean => {
+	if (errors.identity_block || errors.parent_block || errors.parent2_block) {
+		return true;
+	}
+	return ATHLETE_PERSONAL_DATA_FIELDS.some(field => Boolean(errors[field]));
 };

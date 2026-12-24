@@ -6,6 +6,7 @@ import {
 } from "../../../api/constants/coachFieldLimits";
 import SpecializationV1Response from "../../../api/models/specialization/SpecializationV1Response";
 import TextField from "../common/text_field/TextField";
+import PhoneTextField from "../common/phone_field/PhoneTextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
 import {KYOKUSHIN_QUALIFICATION_FIELD_HINT} from "../../../api/constants/kyokushinQualifications";
 import BeltSelect from "../common/belt_select/BeltSelect";
@@ -107,22 +108,19 @@ const CoachFormFields: FC<CoachFormFieldsProps> = ({
 							readOnly={fieldsDisabled}
 							onChange={e => onFieldChange("birth_date", e.target.value)}
 						/>
-						<TextField
-							useDesignKit
-							showRequiredIndicator
-							required
+						<PhoneTextField
 							id={`${idPrefix}-phone`}
 							name="phone"
 							label="Телефон"
-							type="tel"
-							autoComplete="off"
-							placeholder="+7 …"
+							placeholder="+7 (999) 999 99 99"
 							maxLength={COACH_PHONE_INPUT_MAX_LEN}
 							value={form.phone}
 							error={fieldError("phone")}
 							invalid={Boolean(fieldError("phone"))}
 							readOnly={fieldsDisabled}
-							onChange={e => onFieldChange("phone", e.target.value)}
+							required
+							showRequiredIndicator
+							onChange={value => onFieldChange("phone", value)}
 						/>
 						<BeltSelect
 							id={`${idPrefix}-kyokushin-qualification`}
@@ -133,7 +131,7 @@ const CoachFormFields: FC<CoachFormFieldsProps> = ({
 							onChange={code => onFieldChange("kyokushinQualificationCode", code)}
 						/>
 						<p className="academy-modal__col-hint">
-							С кодом страны, с «+». Пробелы и дефисы можно — сохраним только цифры после «+».
+							Достаточно цифр: «+7» подставится сам, пробелы и скобки — для удобства.
 						</p>
 						<CoachSpecializationsField
 							idPrefix={idPrefix}

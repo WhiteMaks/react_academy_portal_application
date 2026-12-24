@@ -1,12 +1,17 @@
-import React, {FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
+import React, {ChangeEvent, FC, KeyboardEvent, useCallback, useEffect, useMemo, useState} from "react";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import {useGlobalDispatch, useGlobalSelector} from "../../data/state/store";
-import {createAthlete, fetchAthletes} from "../../data/state/athlete/AthleteReducer";
+import {
+	AthletesTariffOverrideFilter,
+	createAthlete,
+	fetchAthletes
+} from "../../data/state/athlete/AthleteReducer";
 import AthleteV1Response from "../../api/models/athlete/AthleteV1Response";
 import PostAthleteV1Request from "../../api/models/athlete/PostAthleteV1Request";
 import {ATHLETES_SEARCH_Q_MAX_LEN, trimToMax} from "../../api/constants/athleteFieldLimits";
 import {FORM_CHECK_BANNER} from "../component/common/design_form/formContract";
 import AthleteCreateModal from "../component/athlete/AthleteCreateModal";
+import AthleteTariffCell from "../component/athlete/AthleteTariffCell";
 import KyokushinQualificationTableCell from "../component/common/belt_select/KyokushinQualificationTableCell";
 import {
 	activityStatusLabel,
@@ -20,6 +25,34 @@ import {
 import {logoutUser} from "../../data/state/user/UserTokenReducer";
 
 const SEARCH_DEBOUNCE_MS = 300;
+
+const TARIFF_OVERRIDE_FILTER_VALUES: readonly AthletesTariffOverrideFilter[] = [
+	"inherit_group",
+	"custom",
+	"multiplier",
+	"exempt",
+	"family"
+];
+
+const parseTariffOverrideParam = (raw: string | null): AthletesTariffOverrideFilter | "" => {
+	if (raw && (TARIFF_OVERRIDE_FILTER_VALUES as readonly string[]).includes(raw)) {
+		return raw as AthletesTariffOverrideFilter;
+	}
+	return "";
+};
+
+const parseOffsetParam = (raw: string | null): number => {
+	if (!raw) return 0;
+	const value = Number(raw);
+	if (!Number.isFinite(value) || value < 0 || !Number.isInteger(value)) return 0;
+	return value;
+};
+
+type AthletesListQuery = {
+	q: string;
+	offset: number;
+	tariff_override: AthletesTariffOverrideFilter | "";
+};
 
 const AthletesPage: FC = () => {
 	const dispatch = useGlobalDispatch();
@@ -35,15 +68,57 @@ const AthletesPage: FC = () => {
 		createLoading
 	} = useGlobalSelector(state => state.athleteReducer);
 
-	const [searchInput, setSearchInput] = useState("");
-	const [debouncedQ, setDebouncedQ] = useState("");
+	const [searchInput, setSearchInput] = useState(() => searchParams.get("q") ?? "");
+	const [listQuery, setListQuery] = useState<AthletesListQuery>(() => ({
+		q: (searchParams.get("q") ?? "").trim(),
+		offset: parseOffsetParam(searchParams.get("offset")),
+		tariff_override: parseTariffOverrideParam(searchParams.get("tariff_override"))
+	}));
 	const [modalOpen, setModalOpen] = useState(false);
 	const [createBanner, setCreateBanner] = useState<string | null>(null);
 
 	useEffect(() => {
-		const handle = window.setTimeout(() => setDebouncedQ(searchInput.trim()), SEARCH_DEBOUNCE_MS);
+		const handle = window.setTimeout(() => {
+			const trimmed = searchInput.trim();
+			setListQuery(prev => (prev.q === trimmed ? prev : {...prev, q: trimmed, offset: 0}));
+		}, SEARCH_DEBOUNCE_MS);
 		return () => window.clearTimeout(handle);
 	}, [searchInput]);
+
+	useEffect(() => {
+		void dispatch(
+			fetchAthletes({
+				q: listQuery.q,
+				offset: listQuery.offset,
+				tariff_override: listQuery.tariff_override || undefined
+			})
+		);
+	}, [dispatch, listQuery.q, listQuery.offset, listQuery.tariff_override]);
+
+	useEffect(() => {
+		setSearchParams(
+			prev => {
+				const next = new URLSearchParams(prev);
+				if (listQuery.q) {
+					next.set("q", listQuery.q);
+				} else {
+					next.delete("q");
+				}
+				if (listQuery.tariff_override) {
+					next.set("tariff_override", listQuery.tariff_override);
+				} else {
+					next.delete("tariff_override");
+				}
+				if (listQuery.offset > 0) {
+					next.set("offset", String(listQuery.offset));
+				} else {
+					next.delete("offset");
+				}
+				return next;
+			},
+			{replace: true}
+		);
+	}, [listQuery.q, listQuery.offset, listQuery.tariff_override, setSearchParams]);
 
 	useEffect(() => {
 		if (searchParams.get("modal") === "open" || searchParams.get("create") === "1") {
@@ -56,16 +131,9 @@ const AthletesPage: FC = () => {
 		}
 	}, [searchParams, setSearchParams]);
 
-	const loadList = useCallback(
-		(q: string, nextOffset: number) => {
-			void dispatch(fetchAthletes({q, offset: nextOffset}));
-		},
-		[dispatch]
-	);
-
-	useEffect(() => {
-		loadList(debouncedQ, 0);
-	}, [debouncedQ, loadList]);
+	const loadListAtOffset = useCallback((nextOffset: number) => {
+		setListQuery(prev => ({...prev, offset: nextOffset}));
+	}, []);
 
 	useEffect(() => {
 		if (listErrorKind === "unauthorized") {
@@ -94,8 +162,20 @@ const AthletesPage: FC = () => {
 		try {
 			await dispatch(createAthlete(body)).unwrap();
 			setModalOpen(false);
-			if (debouncedQ !== "" || offset !== 0) {
-				loadList(debouncedQ, offset);
+			const needsRefetch =
+				listQuery.q !== "" || listQuery.tariff_override !== "" || listQuery.offset !== 0;
+			if (needsRefetch) {
+				if (listQuery.offset !== 0) {
+					setListQuery(prev => ({...prev, offset: 0}));
+				} else {
+					void dispatch(
+						fetchAthletes({
+							q: listQuery.q,
+							offset: 0,
+							tariff_override: listQuery.tariff_override || undefined
+						})
+					);
+				}
 			}
 		} catch (error) {
 			const failure = error as {kind?: string};
@@ -115,8 +195,17 @@ const AthletesPage: FC = () => {
 		}
 	};
 
+	const handleTariffFilterChange = (event: ChangeEvent<HTMLSelectElement>) => {
+		const value = parseTariffOverrideParam(event.target.value || null);
+		setListQuery(prev => ({...prev, tariff_override: value, offset: 0}));
+	};
+
 	const showEmpty = !listLoading && listErrorKind === undefined && list.length === 0;
 	const showUnavailable = listErrorKind !== undefined && list.length === 0;
+	const emptyRowMessage =
+		listQuery.tariff_override !== "" && showEmpty
+			? "По выбранному типу тарифа спортсменов нет"
+			: "Пока нет спортсменов";
 
 	const listAlert = useMemo(() => {
 		if (listErrorKind === "forbidden") {
@@ -141,6 +230,7 @@ const AthletesPage: FC = () => {
 
 	const canPageBack = offset > 0;
 	const canPageForward = offset + limit < total;
+	const tableColSpan = 5;
 
 	return (
 		<>
@@ -156,13 +246,13 @@ const AthletesPage: FC = () => {
 				</div>
 			</header>
 
-			<div className="data-table-toolbar athletes-toolbar">
-				<label className="academy-field">
+			<div className="athletes-toolbar data-table-toolbar">
+				<label className="academy-field academy-field--search">
 					<span className="academy-field__label">Поиск</span>
 					<input
 						className="academy-field__control academy-field__control--toolbar"
 						type="search"
-						name="athletes_search"
+						name="q"
 						autoComplete="off"
 						maxLength={ATHLETES_SEARCH_Q_MAX_LEN}
 						value={searchInput}
@@ -171,13 +261,30 @@ const AthletesPage: FC = () => {
 						onChange={event => setSearchInput(trimToMax(event.target.value, ATHLETES_SEARCH_Q_MAX_LEN))}
 					/>
 				</label>
+				<label className="academy-field academy-field--tariff-override-filter">
+					<span className="academy-field__label">Тип тарифа</span>
+					<select
+						className="academy-field__control academy-field__control--toolbar"
+						name="tariff_override"
+						value={listQuery.tariff_override}
+						aria-label="Фильтр по типу тарифа"
+						onChange={handleTariffFilterChange}
+					>
+						<option value="">Все типы</option>
+						<option value="inherit_group">Как у группы</option>
+						<option value="custom">Своя цена</option>
+						<option value="multiplier">Скидка / надбавка</option>
+						<option value="exempt">Бесплатно</option>
+						<option value="family">Семейный</option>
+					</select>
+				</label>
 			</div>
 
 			{listAlert ? (
 				<p className="academy-alert academy-alert--error" role="alert">
 					{listAlert}{" "}
 					{listErrorKind !== "forbidden" ? (
-						<button type="button" className="btn btn--link" onClick={() => loadList(debouncedQ, offset)}>
+						<button type="button" className="btn btn--link" onClick={() => loadListAtOffset(listQuery.offset)}>
 							Повторить
 						</button>
 					) : null}
@@ -203,25 +310,26 @@ const AthletesPage: FC = () => {
 							<th scope="col">Спортсмен</th>
 							<th scope="col">Телефон</th>
 							<th scope="col">Квалификация</th>
+							<th scope="col">Тариф</th>
 							<th scope="col">Примечание</th>
 						</tr>
 					</thead>
 					<tbody>
 						{listLoading ? (
 							<tr className="data-table__skeleton">
-								<td colSpan={4}>
+								<td colSpan={tableColSpan}>
 									<span className="data-table__skeleton-bar data-table__skeleton-bar--short"/>
 								</td>
 							</tr>
 						) : null}
 						{!listLoading && showEmpty ? (
 							<tr className="data-table__empty">
-								<td colSpan={4}>Пока нет спортсменов</td>
+								<td colSpan={tableColSpan}>{emptyRowMessage}</td>
 							</tr>
 						) : null}
 						{!listLoading && showUnavailable && !showEmpty ? (
 							<tr className="data-table__empty">
-								<td colSpan={4}>Данные недоступны</td>
+								<td colSpan={tableColSpan}>Данные недоступны</td>
 							</tr>
 						) : null}
 						{!listLoading
@@ -266,6 +374,7 @@ const AthletesPage: FC = () => {
 												code={athlete.kyokushin_qualification_code}
 											/>
 										</td>
+										<AthleteTariffCell summary={athlete.billing_summary} />
 										<td className="data-table__note" data-label="Примечание">
 											{formatNoteCell(athlete.note)}
 										</td>
@@ -283,7 +392,7 @@ const AthletesPage: FC = () => {
 						type="button"
 						className="btn btn--small"
 						disabled={!canPageBack || listLoading}
-						onClick={() => loadList(debouncedQ, Math.max(0, offset - limit))}
+						onClick={() => loadListAtOffset(Math.max(0, offset - limit))}
 					>
 						Назад
 					</button>
@@ -294,7 +403,7 @@ const AthletesPage: FC = () => {
 						type="button"
 						className="btn btn--small"
 						disabled={!canPageForward || listLoading}
-						onClick={() => loadList(debouncedQ, offset + limit)}
+						onClick={() => loadListAtOffset(offset + limit)}
 					>
 						Вперёд
 					</button>

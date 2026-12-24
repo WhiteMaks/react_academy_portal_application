@@ -1,10 +1,11 @@
-import React, {FC} from "react";
+import React, {FC, ReactNode} from "react";
 import {
 	ATHLETE_NAME_MAX_LEN,
 	ATHLETE_NOTE_MAX_LEN,
 	ATHLETE_PHONE_INPUT_MAX_LEN
 } from "../../../api/constants/athleteFieldLimits";
 import TextField from "../common/text_field/TextField";
+import PhoneTextField from "../common/phone_field/PhoneTextField";
 import TextAreaField from "../common/text_area_field/TextAreaField";
 import {KYOKUSHIN_QUALIFICATION_FIELD_HINT} from "../../../api/constants/kyokushinQualifications";
 import BeltSelect from "../common/belt_select/BeltSelect";
@@ -24,6 +25,10 @@ export type AthleteFormFieldsProps = {
 	onIdentityCopy?: () => void;
 	identityCopyDisabled?: boolean;
 	onIdentityKindChange?: (kind: AthleteIdentityDocumentKind) => void;
+	/** Обёртка документа и родителей (только AthleteDetailPage — disclosure «Персональные данные»). */
+	personalDataWrapper?: (personalDataContent: ReactNode) => ReactNode;
+	/** Блок после персональных данных (например связанные спортсмены). */
+	linkedAthletesSlot?: ReactNode;
 };
 
 const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
@@ -37,12 +42,53 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 	showIdentityCopyButton = false,
 	onIdentityCopy,
 	identityCopyDisabled = true,
-	onIdentityKindChange
+	onIdentityKindChange,
+	personalDataWrapper,
+	linkedAthletesSlot
 }) => {
 	const SectionTitle = sectionHeading;
 	const athleteTitleId = `${idPrefix}-athlete-block-title`;
 	const guardianTitleId = `${idPrefix}-guardian-block-title`;
 	const guardian2TitleId = `${idPrefix}-guardian-block2-title`;
+
+	const personalDataFields = (
+		<>
+			<AthleteIdentityDocumentFields
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				onKindChange={kind => onIdentityKindChange?.(kind)}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				fieldsDisabled={fieldsDisabled}
+				showCopyButton={showIdentityCopyButton}
+				onCopyClick={onIdentityCopy}
+				copyDisabled={identityCopyDisabled}
+			/>
+			<ParentRepresentativeFields
+				block="parent"
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				title="Родитель / законный представитель"
+				titleId={guardianTitleId}
+				fieldsDisabled={fieldsDisabled}
+			/>
+			<ParentRepresentativeFields
+				block="parent2"
+				form={form}
+				fieldError={fieldError}
+				onFieldChange={onFieldChange}
+				idPrefix={idPrefix}
+				sectionHeading={sectionHeading}
+				title="Второй родитель / законный представитель"
+				titleId={guardian2TitleId}
+				fieldsDisabled={fieldsDisabled}
+			/>
+		</>
+	);
 
 	return (
 		<div className="academy-modal__sections">
@@ -113,20 +159,17 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 							readOnly={fieldsDisabled}
 							onChange={e => onFieldChange("birth_date", e.target.value)}
 						/>
-						<TextField
-							useDesignKit
+						<PhoneTextField
 							id={`${idPrefix}-phone`}
 							name="phone"
 							label="Телефон"
-							type="tel"
-							autoComplete="off"
-							placeholder="+7 …"
+							placeholder="+7 (999) 999 99 99"
 							maxLength={ATHLETE_PHONE_INPUT_MAX_LEN}
 							value={form.phone}
 							error={fieldError("phone")}
 							invalid={Boolean(fieldError("phone"))}
 							readOnly={fieldsDisabled}
-							onChange={e => onFieldChange("phone", e.target.value)}
+							onChange={value => onFieldChange("phone", value)}
 						/>
 						<BeltSelect
 							id={`${idPrefix}-kyokushin-qualification`}
@@ -137,45 +180,13 @@ const AthleteFormFields: FC<AthleteFormFieldsProps> = ({
 							onChange={code => onFieldChange("kyokushinQualificationCode", code)}
 						/>
 						<p className="academy-modal__col-hint">
-							С кодом страны, с «+». Пробелы и дефисы можно — сохраним только цифры после «+».
+							Достаточно цифр: «+7» подставится сам, пробелы и скобки — для удобства.
 						</p>
 					</div>
 				</div>
 			</section>
-			<AthleteIdentityDocumentFields
-				form={form}
-				fieldError={fieldError}
-				onFieldChange={onFieldChange}
-				onKindChange={kind => onIdentityKindChange?.(kind)}
-				idPrefix={idPrefix}
-				sectionHeading={sectionHeading}
-				fieldsDisabled={fieldsDisabled}
-				showCopyButton={showIdentityCopyButton}
-				onCopyClick={onIdentityCopy}
-				copyDisabled={identityCopyDisabled}
-			/>
-			<ParentRepresentativeFields
-				block="parent"
-				form={form}
-				fieldError={fieldError}
-				onFieldChange={onFieldChange}
-				idPrefix={idPrefix}
-				sectionHeading={sectionHeading}
-				title="Родитель / законный представитель"
-				titleId={guardianTitleId}
-				fieldsDisabled={fieldsDisabled}
-			/>
-			<ParentRepresentativeFields
-				block="parent2"
-				form={form}
-				fieldError={fieldError}
-				onFieldChange={onFieldChange}
-				idPrefix={idPrefix}
-				sectionHeading={sectionHeading}
-				title="Второй родитель / законный представитель"
-				titleId={guardian2TitleId}
-				fieldsDisabled={fieldsDisabled}
-			/>
+			{personalDataWrapper ? personalDataWrapper(personalDataFields) : personalDataFields}
+			{linkedAthletesSlot}
 			{noteAsTextarea ? (
 				<TextAreaField
 					useDesignKit

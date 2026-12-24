@@ -1,5 +1,6 @@
 import AthleteV1Response from "../../../api/models/athlete/AthleteV1Response";
 import {formatDateRu} from "../../util/athleteDisplay";
+import {formatPhoneForForm} from "../../util/phoneInput";
 import {IDENTITY_KIND_BIRTH_CERTIFICATE, IDENTITY_KIND_PASSPORT} from "./athleteIdentityUtils";
 import {isKyokushinQualificationCode} from "../../../api/constants/kyokushinQualifications";
 import {AthleteFormValues, AthleteIdentityDocumentKind} from "./athleteFormTypes";
@@ -19,7 +20,7 @@ export const athleteResponseToFormValues = (detail: AthleteV1Response): AthleteF
 		first_name: detail.first_name,
 		patronymic: detail.patronymic?.trim() ?? "",
 		birth_date: formatDateRu(detail.birth_date),
-		phone: detail.phone?.trim() ?? "",
+		phone: detail.phone?.trim() ? formatPhoneForForm(detail.phone) : "",
 		identity_document_kind: hasIdentity ? mapIdentityKind(savedKind) : IDENTITY_KIND_BIRTH_CERTIFICATE,
 		identity_series: hasIdentity ? (detail.identity_series?.trim() ?? "") : "",
 		identity_number: hasIdentity ? (detail.identity_number?.trim() ?? "") : "",
@@ -31,12 +32,12 @@ export const athleteResponseToFormValues = (detail: AthleteV1Response): AthleteF
 		parent_first_name: detail.parent_first_name?.trim() ?? "",
 		parent_patronymic: detail.parent_patronymic?.trim() ?? "",
 		parent_birth_date: detail.parent_birth_date ? formatDateRu(detail.parent_birth_date) : "",
-		parent_phone: detail.parent_phone?.trim() ?? "",
+		parent_phone: detail.parent_phone?.trim() ? formatPhoneForForm(detail.parent_phone) : "",
 		parent2_last_name: detail.parent2_last_name?.trim() ?? "",
 		parent2_first_name: detail.parent2_first_name?.trim() ?? "",
 		parent2_patronymic: detail.parent2_patronymic?.trim() ?? "",
 		parent2_birth_date: detail.parent2_birth_date ? formatDateRu(detail.parent2_birth_date) : "",
-		parent2_phone: detail.parent2_phone?.trim() ?? "",
+		parent2_phone: detail.parent2_phone?.trim() ? formatPhoneForForm(detail.parent2_phone) : "",
 		note: detail.note?.trim() ?? "",
 		kyokushinQualificationCode:
 			detail.kyokushin_qualification_code &&

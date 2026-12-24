@@ -14,4 +14,6 @@ export default interface AthleteBillingActivityV1 {
 	group_name?: string;
 	session_date?: string;
 	sessions_delta?: number;
+	charge_athlete_id?: number;
+	charge_athlete_full_name?: string;
 }

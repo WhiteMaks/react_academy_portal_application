@@ -1,8 +1,14 @@
 import React, {ChangeEvent, FC} from "react";
 import {AthletePricingGroupOptionV1} from "../../../api/models/payments/AthleteBillingProfileV1Response";
+import GroupPricingV1Response from "../../../api/models/payments/GroupPricingV1Response";
 import TextField from "../common/text_field/TextField";
-import {BillingProfileFormField, BillingProfileFormValues} from "./billingProfileFormTypes";
-import {billingModeSelectLabel} from "../../util/paymentsDisplay";
+import {
+	billingFormToPricingProfile,
+	BillingProfileFormField,
+	BillingProfileFormValues
+} from "./billingProfileFormTypes";
+import {billingModeSelectLabel, formatCentsRubles} from "../../util/paymentsDisplay";
+import {billingMultiplierPricePreview} from "../../util/paymentRecordSuggestedCents";
 
 export type BillingProfileFieldsProps = {
 	form: BillingProfileFormValues;
@@ -13,6 +19,10 @@ export type BillingProfileFieldsProps = {
 	athleteName?: string;
 	variant: "modal" | "detail";
 	fieldsDisabled?: boolean;
+	groupPricing?: GroupPricingV1Response | null;
+	/** Карточка спортсмена (EPIC-FAMILY-001): гейт семейного тарифа. */
+	familyMemberCount?: number;
+	familyTariffActive?: boolean;
 };
 
 const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
@@ -23,17 +33,42 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 	idPrefix,
 	athleteName,
 	variant,
-	fieldsDisabled = false
+	fieldsDisabled = false,
+	groupPricing = null,
+	familyMemberCount = 0,
+	familyTariffActive = false
 }) => {
 	const showCustom = form.tariff_override === "custom";
 	const showMultiplier = form.tariff_override === "multiplier";
 	const showExempt = form.tariff_override === "exempt";
+	const showFamily = form.tariff_override === "family";
+	const isDetailFamily = variant === "detail";
+	const isMonthlyBilling = form.billing_mode === "monthly";
+	const hasFamilyLinks = familyMemberCount >= 2;
+	const familyOptionBlocked = !hasFamilyLinks || !isMonthlyBilling;
+	const familyGateId = `${idPrefix}-tariff-family-gate`;
+	const familyModeGateId = `${idPrefix}-tariff-family-mode-gate`;
+	const showFamilyLinkGate =
+		isDetailFamily && !hasFamilyLinks && form.tariff_override !== "family";
+	const showFamilyModeGate =
+		isDetailFamily && !isMonthlyBilling && hasFamilyLinks && form.tariff_override !== "family";
+	const tariffOverrideDescribedBy =
+		isDetailFamily && (showFamilyLinkGate || showFamilyModeGate)
+			? [showFamilyLinkGate ? familyGateId : null, showFamilyModeGate ? familyModeGateId : null]
+					.filter(Boolean)
+					.join(" ")
+			: undefined;
+	const roundHintId = `${idPrefix}-round-hundreds-hint`;
+	const pricingProfile = billingFormToPricingProfile(form);
+	const multiplierPreview = showMultiplier
+		? billingMultiplierPricePreview(pricingProfile, groupPricing)
+		: null;
 
 	return (
 		<>
 			{variant === "modal" ? (
 				<p className="billing-profile__hint academy-modal__section-lead">
-					Базовая цена берётся из выбранной <strong>группы тарификации</strong> (B1). Спортсмен:{" "}
+					Базовая цена — из <strong>группы тарификации</strong>. Спортсмен:{" "}
 					<span>{athleteName ?? "—"}</span>.
 				</p>
 			) : null}
@@ -114,6 +149,7 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 							required
 							disabled={fieldsDisabled}
 							aria-invalid={Boolean(fieldError("tariff_override"))}
+							aria-describedby={tariffOverrideDescribedBy}
 							onChange={(event: ChangeEvent<HTMLSelectElement>) =>
 								onFieldChange("tariff_override", event.target.value)
 							}
@@ -122,7 +158,33 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 							<option value="exempt">Бесплатно</option>
 							<option value="custom">Своя цена</option>
 							<option value="multiplier">Скидка / надбавка</option>
+							{isDetailFamily ? (
+								<option value="family" disabled={familyOptionBlocked}>
+									Семейный
+								</option>
+							) : null}
 						</select>
+						{showFamilyLinkGate ? (
+							<p
+								className="academy-field__hint billing-profile__family-gate"
+								id={familyGateId}
+							>
+								Доступно при двух и более связанных спортсменах.
+							</p>
+						) : null}
+						{showFamilyModeGate ? (
+							<p
+								className="academy-field__hint billing-profile__family-gate"
+								id={familyModeGateId}
+							>
+								Семейный тариф доступен только при режиме «Месячный абонемент».
+							</p>
+						) : null}
+						{fieldError("tariff_override") ? (
+							<p className="academy-field__error" role="alert">
+								{fieldError("tariff_override")}
+							</p>
+						) : null}
 					</label>
 					{showCustom ? (
 						<div className="billing-profile__override-panel billing-profile__amounts-grid">
@@ -178,6 +240,73 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 							/>
 							<p className="academy-field__hint">
 								1,0 — цена группы без изменений; 0,8 — скидка 20&nbsp;%</p>
+							<label className="billing-profile__checkbox-row" htmlFor={`${idPrefix}-round-hundreds`}>
+								<input
+									type="checkbox"
+									id={`${idPrefix}-round-hundreds`}
+									name="round_tariff_to_hundreds"
+									value="true"
+									checked={form.round_tariff_to_hundreds === "true"}
+									disabled={fieldsDisabled}
+									aria-describedby={
+										form.round_tariff_to_hundreds === "true" ? roundHintId : undefined
+									}
+									onChange={(event: ChangeEvent<HTMLInputElement>) =>
+										onFieldChange(
+											"round_tariff_to_hundreds",
+											event.target.checked ? "true" : "false"
+										)
+									}
+								/>
+								<span>Округление до сотен</span>
+							</label>
+							{form.round_tariff_to_hundreds === "true" ? (
+								<p
+									className="billing-profile__hint billing-profile__hint--rounding"
+									id={roundHintId}
+								>
+									Итог кратен 100&nbsp;₽. Остаток ≤ 50&nbsp;₽ — в пользу клиента, &gt; 50&nbsp;₽ — в
+									пользу клуба.
+								</p>
+							) : null}
+							<div
+								className="billing-profile__due-preview"
+								role="status"
+								hidden={!multiplierPreview?.visible ? true : undefined}
+							>
+								{multiplierPreview?.needsPricing ? (
+									<p className="billing-profile__hint">Загрузка цены выбранной группы…</p>
+								) : null}
+								{multiplierPreview?.needsMultiplier ? (
+									<p className="billing-profile__hint">Укажите множитель — покажем итоговую стоимость.</p>
+								) : null}
+								{multiplierPreview?.monthly ? (
+									<>
+										<p className="billing-profile__due-preview-title">
+											Месяц к оплате:{" "}
+											<strong>{formatCentsRubles(multiplierPreview.monthly.finalCents)}</strong>
+										</p>
+										{multiplierPreview.monthly.breakdown ? (
+											<p className="billing-profile__hint billing-profile__hint--rounding-breakdown">
+												{multiplierPreview.monthly.breakdown}
+											</p>
+										) : null}
+									</>
+								) : null}
+								{multiplierPreview?.session ? (
+									<>
+										<p className="billing-profile__due-preview-title">
+											Разовое занятие:{" "}
+											<strong>{formatCentsRubles(multiplierPreview.session.finalCents)}</strong>
+										</p>
+										{multiplierPreview.session.breakdown ? (
+											<p className="billing-profile__hint billing-profile__hint--rounding-breakdown">
+												{multiplierPreview.session.breakdown}
+											</p>
+										) : null}
+									</>
+								) : null}
+							</div>
 						</div>
 					) : null}
 					{showExempt ? (
@@ -186,6 +315,19 @@ const BillingProfileFields: FC<BillingProfileFieldsProps> = ({
 								Спортсмен <strong>не платит</strong> по тарифу группы: оплату не начисляем, долг по
 								абонементу не копится.
 							</p>
+						</div>
+					) : null}
+					{showFamily ? (
+						<div className="billing-profile__family-note">
+							<p className="billing-profile__hint">
+								Тариф синхронизируется со всей связанной семьёй: при выборе у одного участника
+								действует для всех связанных спортсменов.
+							</p>
+							{familyTariffActive ? (
+								<p className="billing-profile__hint billing-profile__family-sync">
+									Как у семьи — у всех участников связи в профиле оплаты выбран «Семейный».
+								</p>
+							) : null}
 						</div>
 					) : null}
 				</section>

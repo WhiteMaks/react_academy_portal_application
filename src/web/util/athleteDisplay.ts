@@ -1,3 +1,5 @@
+import {formatPhoneDisplay} from "./phoneInput";
+
 const pluralYears = (n: number): string => {
 	const mod10 = n % 10;
 	const mod100 = n % 100;
@@ -70,8 +72,8 @@ export const formatNoteCell = (note?: string | null): string => {
 
 /** Телефон спортсмена в таблице и подзаголовке карточки. */
 export const formatAthletePhoneDisplay = (phone?: string | null): string => {
-	const trimmed = phone?.trim();
-	return trimmed ? trimmed : "—";
+	const formatted = formatPhoneDisplay(phone);
+	return formatted ? formatted : "—";
 };
 
 /** Ограничение сегментов: день 01–31, месяц 01–12 (как в реальном календаре). */

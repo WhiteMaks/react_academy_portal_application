@@ -1,10 +1,10 @@
-import React, {FC, useCallback, useEffect, useMemo, useState} from "react";
+import React, {FC, useMemo, useState} from "react";
 import AcademyPortalService from "../../../api/AcademyPortalService";
 import {toApiFailure} from "../../../api/ApiError";
-import GetAthleteBillingV1Response from "../../../api/models/payments/GetAthleteBillingV1Response";
 import PaymentOverviewAthleteV1 from "../../../api/models/payments/PaymentOverviewAthleteV1";
 import PostPaymentRecordV1Request from "../../../api/models/payments/PostPaymentRecordV1Request";
 import AthleteSubscriptionV1 from "../../../api/models/payments/AthleteSubscriptionV1";
+import AthletePaymentRecordV1 from "../../../api/models/payments/AthletePaymentRecordV1";
 import {
 	aggregateSessionsBadge,
 	formatCentsRubles,
@@ -15,19 +15,24 @@ import {
 	subscriptionPackBadgeClass,
 	subscriptionPackTypeLabel
 } from "../../util/paymentsDisplay";
+import {
+	buildFamilySessionPackView,
+	familyMemberCountLabel,
+	hasActiveFamilyPoolPack,
+	isFamilyMonthlySubscriptionPack,
+	sessionDebitNoteContent
+} from "../../util/athleteVisitsFamilyDisplay";
 import PaymentRecordModal from "./PaymentRecordModal";
 import TariffProfileModal from "./TariffProfileModal";
+import {useAthleteDetailAside} from "./AthleteDetailAsideContext";
 
 export type AthleteVisitsSectionProps = {
-	athleteId: string;
 	athleteFirstName: string;
 	athleteLastName: string;
 	athletePatronymic?: string | null;
 	athleteActivityStatus?: string;
 	onUnauthorized: () => void;
 };
-
-const PAYMENT_HISTORY_LIMIT = 20;
 
 const activePacks = (subscriptions: AthleteSubscriptionV1[]): AthleteSubscriptionV1[] =>
 	subscriptions.filter(
@@ -41,74 +46,77 @@ const packFraction = (sub: AthleteSubscriptionV1): string => {
 };
 
 const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
-	athleteId,
 	athleteFirstName,
 	athleteLastName,
 	athletePatronymic,
 	athleteActivityStatus = "active",
 	onUnauthorized
 }) => {
-	const [billing, setBilling] = useState<GetAthleteBillingV1Response | null>(null);
-	const [overviewRow, setOverviewRow] = useState<PaymentOverviewAthleteV1 | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [loadError, setLoadError] = useState<string | null>(null);
+	const {billing, profile, familyContext, familyRosterNames, loading, error: loadError, reload} =
+		useAthleteDetailAside();
 	const [paymentOpen, setPaymentOpen] = useState(false);
 	const [tariffOpen, setTariffOpen] = useState(false);
 	const [recordSubmitting, setRecordSubmitting] = useState(false);
 	const [recordBanner, setRecordBanner] = useState<string | null>(null);
 
-	const loadBilling = useCallback(async () => {
-		setLoading(true);
-		setLoadError(null);
-		const service = AcademyPortalService.getInstance();
-		try {
-			const [billingData, profile] = await Promise.all([
-				service.getAthleteBillingV1(athleteId, {payment_limit: PAYMENT_HISTORY_LIMIT}),
-				service.getAthleteBillingProfileV1(athleteId)
-			]);
-			setBilling(billingData);
-			const groupName =
-				profile.pricing_group_options?.find(g => g.id === profile.pricing_group_id)?.name ?? null;
-			const packs = activePacks(billingData.subscriptions);
-			const headPack = packs[0];
-			setOverviewRow({
-				athlete_id: billingData.athlete_id,
-				first_name: athleteFirstName,
-				last_name: athleteLastName,
-				patronymic: athletePatronymic ?? null,
-				pricing_group_id: profile.pricing_group_id ?? null,
-				pricing_group_name: groupName,
-				billing_mode: profile.billing_mode,
-				sessions_remaining: billingData.sessions_remaining,
-				training_access_when_in_debt: profile.training_access_when_in_debt,
-				active_batches_count: packs.length,
-				activity_status: athleteActivityStatus,
-				head_subscription_type: headPack?.subscription_type ?? null,
-				head_sessions_remaining: headPack?.sessions_remaining ?? null,
-				head_sessions_total: headPack?.sessions_total ?? null
-			});
-		} catch (error) {
-			const failure = toApiFailure(error);
-			if (failure.kind === "unauthorized") {
-				onUnauthorized();
-				return;
-			}
-			setBilling(null);
-			setOverviewRow(null);
-			setLoadError("Не удалось загрузить посещения и оплаты. Проверьте соединение и попробуйте снова.");
-		} finally {
-			setLoading(false);
-		}
-	}, [athleteActivityStatus, athleteFirstName, athleteId, athleteLastName, athletePatronymic, onUnauthorized]);
+	const overviewRow = useMemo((): PaymentOverviewAthleteV1 | null => {
+		if (!billing || !profile) return null;
+		const groupName =
+			profile.pricing_group_options?.find(g => g.id === profile.pricing_group_id)?.name ?? null;
+		const packs = activePacks(billing.subscriptions);
+		const headPack = packs[0];
+		return {
+			athlete_id: billing.athlete_id,
+			first_name: athleteFirstName,
+			last_name: athleteLastName,
+			patronymic: athletePatronymic ?? null,
+			pricing_group_id: profile.pricing_group_id ?? null,
+			pricing_group_name: groupName,
+			billing_mode: profile.billing_mode,
+			sessions_remaining: billing.sessions_remaining,
+			training_access_when_in_debt: profile.training_access_when_in_debt,
+			active_batches_count: packs.length,
+			activity_status: athleteActivityStatus,
+			head_subscription_type: headPack?.subscription_type ?? null,
+			head_sessions_remaining: headPack?.sessions_remaining ?? null,
+			head_sessions_total: headPack?.sessions_total ?? null
+		};
+	}, [
+		athleteActivityStatus,
+		athleteFirstName,
+		athleteLastName,
+		athletePatronymic,
+		billing,
+		profile
+	]);
 
-	useEffect(() => {
-		void loadBilling();
-	}, [loadBilling]);
+	const familyVisits = useMemo(
+		() => ({
+			familyTariffActive: familyContext?.family_tariff_active ?? false,
+			memberCount: familyContext?.member_count ?? 0,
+			rosterNames: familyRosterNames
+		}),
+		[familyContext, familyRosterNames]
+	);
 
 	const packs = useMemo(
 		() => (billing ? activePacks(billing.subscriptions) : []),
 		[billing]
 	);
+
+	const paymentById = useMemo(() => {
+		const map = new Map<number, AthletePaymentRecordV1>();
+		if (billing) {
+			for (const record of billing.payment_records) {
+				map.set(record.id, record);
+			}
+		}
+		return map;
+	}, [billing]);
+
+	const {familyTariffActive, memberCount, rosterNames} = familyVisits;
+	const showFamilyVisitsUi = familyTariffActive && memberCount >= 2;
+	const showFamilyFanoutHint = showFamilyVisitsUi && hasActiveFamilyPoolPack(packs);
 
 	const aggregateBadge = billing
 		? aggregateSessionsBadge(billing.sessions_remaining)
@@ -122,7 +130,7 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 			.postPaymentRecordV1(body)
 			.then(() => {
 				setPaymentOpen(false);
-				void loadBilling();
+				void reload();
 			})
 			.catch(error => {
 				const failure = toApiFailure(error);
@@ -141,7 +149,7 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 				<div>
 					<h2 id="visits-section-title">Посещения и оплаты</h2>
 					<p className="athletes-detail__visits-sub">
-						Остаток занятий, действующие оплаты, платежи и списания за тренировки
+						Остаток занятий, действующие оплаты и история платежей
 					</p>
 				</div>
 				<div className="athletes-detail__visits-actions">
@@ -183,7 +191,7 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 				{loadError ? (
 					<p className="academy-alert academy-alert--error" role="alert">
 						{loadError}{" "}
-						<button type="button" className="btn btn--small" onClick={() => void loadBilling()}>
+						<button type="button" className="btn btn--small" onClick={() => void reload()}>
 							Повторить
 						</button>
 					</p>
@@ -206,8 +214,17 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 							</div>
 							<div className="sessions-aggregate-strip__hint">
 								<p className="billing-profile__hint">
-									Сколько занятий осталось по всем неизрасходованным оплатам. При отметке «Пришёл»
-									списывается одно занятие.
+									{showFamilyFanoutHint ? (
+										<>
+											При семейном тарифе списание на явке у одного участника уменьшает остаток{" "}
+											<strong>у каждого</strong> участника связи на 1 занятие.
+										</>
+									) : (
+										<>
+											Сколько занятий осталось по всем неизрасходованным оплатам. При отметке «Пришёл»
+											списывается одно занятие.
+										</>
+									)}
 								</p>
 							</div>
 						</dl>
@@ -217,40 +234,92 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 							<p className="data-table__meta">Нет неизрасходованных оплат</p>
 						) : (
 							<ul className="session-packs">
-								{packs.map(pack => (
-									<li
-										key={pack.id}
-										className={`session-pack session-pack--${pack.subscription_type === "monthly" ? "monthly" : "purchase"}`}
-									>
-										<div>
-											<p className="session-pack__type">
-												{subscriptionPackTypeLabel(pack.subscription_type)}{" "}
-												<span className={subscriptionPackBadgeClass(pack.subscription_type)}>
-													{packFraction(pack)}
-												</span>
-											</p>
-											{pack.valid_from ? (
-												<p className="session-pack__meta">
-													Оплата <time dateTime={pack.valid_from}>{formatDateRu(pack.valid_from)}</time>
-													{pack.sessions_total != null
-														? ` · начислено ${pack.sessions_total} занятий`
-														: null}
+								{packs.map(pack => {
+									if (isFamilyMonthlySubscriptionPack(pack)) {
+										const payment =
+											pack.payment_record_id != null
+												? paymentById.get(pack.payment_record_id) ?? null
+												: null;
+										const view = buildFamilySessionPackView({
+											pack,
+											memberCount,
+											rosterNames,
+											paymentOnThisCard: Boolean(payment)
+										});
+										return (
+											<li key={pack.id} className="session-pack session-pack--family">
+												<div>
+													<p className="session-pack__type">
+														{view.title}{" "}
+														<span className={view.badgeClass}>{view.fraction}</span>
+													</p>
+													{pack.valid_from ? (
+														<p className="session-pack__meta">
+															Оплата{" "}
+															<time dateTime={pack.valid_from}>
+																{formatDateRu(pack.valid_from)}
+															</time>
+															{payment
+																? ` · ${formatCentsRubles(payment.amount_cents)}`
+																: null}
+															{memberCount >= 2
+																? ` · ${familyMemberCountLabel(memberCount)}`
+																: null}
+														</p>
+													) : null}
+													{view.metaSecondary ? (
+														<p className="session-pack__meta session-pack__meta--secondary">
+															{view.metaSecondary}
+														</p>
+													) : null}
+													{view.rosterLine ? (
+														<p className="session-pack__family-roster">{view.rosterLine}</p>
+													) : null}
+												</div>
+											</li>
+										);
+									}
+									return (
+										<li
+											key={pack.id}
+											className={`session-pack session-pack--${pack.subscription_type === "monthly" ? "monthly" : "purchase"}`}
+										>
+											<div>
+												<p className="session-pack__type">
+													{subscriptionPackTypeLabel(pack.subscription_type)}{" "}
+													<span className={subscriptionPackBadgeClass(pack.subscription_type)}>
+														{packFraction(pack)}
+													</span>
 												</p>
-											) : (
-												<p className="session-pack__meta">Действующая оплата</p>
-											)}
-										</div>
-									</li>
-								))}
+												{pack.valid_from ? (
+													<p className="session-pack__meta">
+														Оплата <time dateTime={pack.valid_from}>{formatDateRu(pack.valid_from)}</time>
+														{pack.sessions_total != null
+															? ` · начислено ${pack.sessions_total} занятий`
+															: null}
+													</p>
+												) : (
+													<p className="session-pack__meta">Действующая оплата</p>
+												)}
+											</div>
+										</li>
+									);
+								})}
 							</ul>
 						)}
 
 						<h3 className="athletes-detail__visits-block-title">
-							История операций{" "}
+							История оплат{" "}
 							<span className="data-table__meta">
 								({(billing.activity ?? []).length} записей)
 							</span>
 						</h3>
+						{showFamilyFanoutHint ? (
+							<p className="billing-profile__hint payment-history-family-footnote">
+								При списании с <strong>семейного</strong> абонемента в ленте каждого участника связи
+								показываются все строки за одну явку (по одной на каждого).
+							</p>
+						) : null}
 						<div className="data-table-wrap data-table-wrap--stacked payment-history-wrap">
 							<table className="data-table payment-history-table">
 								<colgroup>
@@ -293,8 +362,16 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 											const displayDate = isDebit
 												? item.session_date
 												: item.paid_at;
+											const debitNote = isDebit ? sessionDebitNoteContent(item) : null;
 											return (
-												<tr key={rowKey}>
+												<tr
+													key={rowKey}
+													className={
+														showFamilyVisitsUi && isDebit
+															? "payment-history-row--family-debit"
+															: undefined
+													}
+												>
 													<td className="data-table__cell-primary" data-label="Дата">
 														{displayDate ? (
 															<time dateTime={displayDate}>
@@ -332,9 +409,26 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 															: "—"}
 													</td>
 													<td data-label="Примечание">
-														{isDebit
-															? item.group_name?.trim() || "—"
-															: item.note?.trim() || "—"}
+														{isDebit ? (
+															debitNote?.group || debitNote?.participant ? (
+																<>
+																	{debitNote.group ? (
+																		<span className="payment-history-table__group">
+																			{debitNote.group}
+																		</span>
+																	) : null}
+																	{debitNote.participant ? (
+																		<span className="payment-history-table__participant">
+																			{debitNote.participant}
+																		</span>
+																	) : null}
+																</>
+															) : (
+																"—"
+															)
+														) : (
+															item.note?.trim() || "—"
+														)}
 													</td>
 												</tr>
 											);
@@ -352,6 +446,7 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 				row={overviewRow}
 				submitting={recordSubmitting}
 				bannerError={recordBanner}
+				summaryVariant="athleteDetail"
 				onClose={() => {
 					setPaymentOpen(false);
 					setRecordBanner(null);
@@ -364,7 +459,7 @@ const AthleteVisitsSection: FC<AthleteVisitsSectionProps> = ({
 				open={tariffOpen}
 				row={overviewRow}
 				onClose={() => setTariffOpen(false)}
-				onSaved={() => void loadBilling()}
+				onSaved={() => void reload()}
 				onUnauthorized={onUnauthorized}
 			/>
 		</section>

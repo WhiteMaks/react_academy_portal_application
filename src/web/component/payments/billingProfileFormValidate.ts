@@ -50,6 +50,7 @@ export function validateBillingProfileForm(
 		session_amount_cents: sessionCents ?? undefined,
 		is_exempt: isExempt,
 		group_price_multiplier: multiplier ?? undefined,
+		round_tariff_to_hundreds: form.round_tariff_to_hundreds === "true",
 		training_access_when_in_debt:
 			form.training_access_when_in_debt as PatchAthleteBillingProfileV1Request["training_access_when_in_debt"]
 	};

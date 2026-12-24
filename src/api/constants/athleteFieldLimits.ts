@@ -3,8 +3,8 @@ import {LIST_QUERY_DEFAULT_LIMIT, LIST_QUERY_MAX_LIMIT} from "./listPagination";
 /** Синхронно с go `internal/model/athlete_limits.go` и migration 4. */
 export const ATHLETE_NAME_MAX_LEN = 100;
 export const ATHLETE_NOTE_MAX_LEN = 2000;
-/** Сырой ввод телефона (с пробелами); после нормализации на API ≤ 16. */
-export const ATHLETE_PHONE_INPUT_MAX_LEN = 32;
+/** Сырой ввод с маской (пробелы/скобки); до 15 цифр E.164; после API ≤ 16 символов. */
+export const ATHLETE_PHONE_INPUT_MAX_LEN = 36;
 
 /** identity_* — синхронно с go `internal/model/athlete_limits.go`. */
 export const ATHLETE_IDENTITY_SERIES_MAX_LEN = 20;
