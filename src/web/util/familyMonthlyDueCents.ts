@@ -5,7 +5,10 @@ export function familyMemberSlotCents(
 	familyDiscountCents: number,
 	slotIndex: number
 ): number {
-	const raw = monthlyDefaultCents - slotIndex * familyDiscountCents;
+	if (slotIndex <= 0) {
+		return monthlyDefaultCents > 0 ? monthlyDefaultCents : 0;
+	}
+	const raw = monthlyDefaultCents - familyDiscountCents;
 	return raw > 0 ? raw : 0;
 }
 
